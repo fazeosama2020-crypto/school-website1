@@ -1,6 +1,7 @@
 // ⏰ التذكيرات المجدولة (ملاحظة: off في مهام الإشراف تعني «من الجدول الرسمي» وليست «معطّلة») — يستدعيه GitHub Actions كل ٥ دقائق خلال الدوام (.github/workflows/school-cron.yml)
 // • ملخص الصباح: مهام الإشراف والمناوبة وحصص الانتظار لكل معلم
-// • قبل البداية بـ ١٥ دقيقة: تذكير بالإشراف/المناوبة وبحصة الانتظار
+// • قبل البداية بـ ١٥ دقيقة: تذكير بالإشراف/المناوبة
+// • قبل الحصة بـ ٥ دقائق (lesLead): تذكير المعلم بحصته الرسمية، وبالاحتياط الثابت، وبحصة الانتظار المسندة (les / sbx / sub)
 // • كل تذكير يُرسل مرة واحدة فقط: school-push-sent/{يوم}/{مفتاح}
 // • الإعدادات (اختيارية): school-push-cfg = {off, morning, duty, sub, lead, mornAt}
 const { sendTo, fbGet, fbPatch, ksa } = require("./_pushcore.js");
@@ -24,7 +25,7 @@ module.exports = async function handler(req, res) {
     const remD = ((hdc && hdc.rem) || {})[day]; const remote = !!remD;
     // التحضير بالحصص عن بعد: حصص اليوم (يحفظها الموقع عند تحديد اليوم) + مدة الحصة + ما حُضّر
     const [rplan, rcfg, ratt] = remote ? await Promise.all([fbGet(`school-rmt/plan/${day}`), fbGet("school-rmt/cfg"), fbGet(`school-rmt/att/${day}`)]) : [null, null, null];
-    const C = { morning: true, duty: true, sub: true, lead: 15, mornAt: "06:05", ...(cfg0 || {}) };
+    const C = { morning: true, duty: true, sub: true, les: true, sbx: true, lead: 15, lesLead: 5, mornAt: "06:05", ...(cfg0 || {}) };
     if (C.off) return res.status(200).json({ ok: true, skip: "off" });
     const D = duty || {}; if ((D.H || {})[day]) return res.status(200).json({ ok: true, skip: "holiday" });
     const times = ttc && Array.isArray(ttc.times) && ttc.times.length ? ttc.times : DEF_TIMES;
@@ -45,12 +46,25 @@ module.exports = async function handler(req, res) {
     }
     // عن بعد: لا تنبيهات احتياط
     const subs = remote ? [] : Object.entries(log || {}).filter(([, v]) => v && v.st === "sub" && v.sub != null && v.sub !== "" && !v.pm).map(([k, v]) => { const [, p, ck] = k.split("_"); return { k, p: +p, ck, ti: +v.sub }; });
+    // الجدول المعتمد: الحصص الرسمية والاحتياط الثابت لليوم
+    const tt = remote ? null : await fbGet("school-tt");
+    const dn = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"][wd];
+    const tdi = tt && Array.isArray(tt.D) ? tt.D.findIndex(x => String(x).replace("الإثنين", "الاثنين") === dn) : -1;
+    const subKey = new Set(subs.map(s => s.ti + "_" + s.p));
+    const fixSb = []; const lessons = [];
+    if (tt && tdi >= 0) {
+      const R = (tt.RS && tt.RS[tt.D[tdi]]) || (tt.R && tt.R[tt.D[tdi]]) || [];
+      for (let p = 0; p < times.length; p++) days(R[p]).slice(0, 6).forEach((ti, r) => { if (ti >= 0 && !subKey.has(ti + "_" + p)) fixSb.push({ ti, p, r: r + 1 }); });
+      Object.entries(tt.C || {}).forEach(([ck, G]) => arr(G && G[tdi]).forEach((c, p) => { if (!c || c[1] == null || +c[1] < 0) return; const g = (log || {})[`${tdi}_${p}_${ck}`]; if (g && (g.st === "sub" || g.st === "absent")) return; lessons.push({ ti: +c[1], p, ck, s: ((tt.SA || [])[c[0]]) || ((tt.S || [])[c[0]]) || "" }); }));
+    }
+    const LL = Math.max(1, +C.lesLead || 5);
+    const lwin = p => { const st = toMin(times[p] && times[p][0]); if (st == null) return 0; const left = st - nowM; return left > 0 && left <= LL + 4 ? left : 0; }; // +٤ دقائق هامش لتأخر جدولة GitHub
     // ① ملخص الصباح (مرة واحدة)
     if (C.morning && nowM >= toMin(C.mornAt) && nowM < toMin(C.mornAt) + 120) await once("morning", async () => {
       const by = {}; slots.forEach(s => s.tn.forEach(n => { (by[n] = by[n] || []).push(`${s.l} ${fmt(s.f)}${s.pl ? " (" + s.pl + ")" : ""}`); }));
       visits.forEach(v => v.names.forEach(n => { (by[n] = by[n] || []).push(`${v.l}${v.f ? " " + fmt(v.f) : ""}${v.d ? " (" + v.d + ")" : ""}`); }));
       let n = 0; for (const [name, L] of Object.entries(by)) { const r = await sendTo({ names: [name] }, { title: "📋 مهامك اليوم", body: L.join(" • "), url: "/#teacher:duty", urlA: "/#staff:duty", tag: "morning-duty" }); n += (r && r.sent) || 0; }
-      const bt = {}; subs.forEach(s => { (bt[s.ti] = bt[s.ti] || []).push(`الحصة ${ORD[s.p] || ar(s.p + 1)} ${cls(s.ck)}`); });
+      const bt = {}; subs.forEach(s => { (bt[s.ti] = bt[s.ti] || []).push(`الحصة ${ORD[s.p] || ar(s.p + 1)} ${cls(s.ck)}`); }); fixSb.forEach(s => { (bt[s.ti] = bt[s.ti] || []).push(`الحصة ${ORD[s.p] || ar(s.p + 1)} (احتياط ${ar(s.r)})`); });
       for (const [ti, L] of Object.entries(bt)) { const r = await sendTo({ ti: [+ti] }, { title: "🛡️ حصص الانتظار المسندة إليك اليوم", body: L.join(" • "), url: "/#teacher:sched", urlA: "/#staff:tt", tag: "morning-sub" }); n += (r && r.sent) || 0; }
       return n;
     });
@@ -60,9 +74,14 @@ module.exports = async function handler(req, res) {
     // ②ب قبل الزيارات بدقائق
     for (const v of visits) { const st = toMin(v.f); if (st == null) continue; const left = st - nowM;
       if (left > 0 && left <= C.lead) await once("vi-" + v.id + "-" + String(v.f).replace(":", ""), () => sendTo({ names: v.names }, { title: `⏰ ${v.l} الساعة ${fmt(v.f)}`, body: `${v.d ? v.d + " • " : ""}بعد ${ar(left)} دقيقة`, url: "/#teacher", tag: "vi-" + v.id, urgent: 1 })); }
-    // ③ قبل حصة الانتظار بدقائق
-    if (C.sub) for (const s of subs) { const st = toMin(times[s.p] && times[s.p][0]); if (st == null) continue; const left = st - nowM;
-      if (left > 0 && left <= C.lead) await once("sb-" + s.k, () => sendTo({ ti: [s.ti] }, { title: `⏰ حصة انتظار الساعة ${fmt(times[s.p][0])}`, body: `الحصة ${ORD[s.p] || ar(s.p + 1)} — فصل ${cls(s.ck)} • بعد ${ar(left)} دقيقة`, url: "/#teacher:sched", urlA: "/#staff:tt", tag: "sb-" + s.k, urgent: 1 })); }
+    // ③ قبل حصة الانتظار المسندة / الاحتياط الثابت / الحصة الرسمية بخمس دقائق
+    if (C.sub) for (const s of subs) { const left = lwin(s.p); if (!left) continue;
+      await once("sb-" + s.k, () => sendTo({ ti: [s.ti] }, { title: `⏰ حصة انتظار بعد ${ar(left)} دقائق`, body: `الحصة ${ORD[s.p] || ar(s.p + 1)} — فصل ${cls(s.ck)} • تبدأ ${fmt(times[s.p][0])} • وقّع الاستلام من الموقع`, url: "/#teacher:sbsign", tag: "sb-" + s.p, urgent: 1 })); }
+    if (C.sbx) for (const s of fixSb) { const left = lwin(s.p); if (!left) continue;
+      await once(`sx-${s.p}-${s.ti}`, () => sendTo({ ti: [s.ti] }, { title: `🛡️ احتياط ${ar(s.r)} بعد ${ar(left)} دقائق`, body: `الحصة ${ORD[s.p] || ar(s.p + 1)} • تبدأ ${fmt(times[s.p][0])} • كن جاهزًا ووقّع الاستلام`, url: "/#teacher:sbsign", tag: "sx-" + s.p })); }
+    if (C.les) { const byP = {}; lessons.forEach(l => { (byP[l.p] = byP[l.p] || []).push(l); });
+      for (const [p0, L] of Object.entries(byP)) { const p = +p0, left = lwin(p); if (!left) continue;
+        for (const l of L) await once(`ls-${p}-${l.ti}`, () => sendTo({ ti: [l.ti] }, { title: `⏰ حصتك ${ORD[p] || ar(p + 1)} بعد ${ar(left)} دقائق`, body: `${l.s ? l.s + " — " : ""}فصل ${cls(l.ck)} • تبدأ ${fmt(times[p][0])}`, url: "/#teacher:sbsign", tag: "ls-" + p })); } }
     // ④ الدوام عن بعد: تذكير المعلم عند بداية حصته بتحضير طلابه، وتنبيه بعد نهايتها إن لم يحضّر
     if (remote && rplan) { const L0 = Math.max(10, +(rcfg || {}).len || 35), G0 = Math.max(0, +(rcfg || {}).gap || 0), S0 = toMin(remD.s || "07:30") ?? 450;
       const rt = p => [S0 + p * (L0 + G0), S0 + p * (L0 + G0) + L0]; const hm2 = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -86,7 +105,7 @@ module.exports = async function handler(req, res) {
       const r = await sendTo(pr.length ? { names: pr } : { roles: ["a"] }, { title: "🧭 ملخص الأسبوع — لوحة القائد", body, url: "/#staff:lead", tag: "weekly" }); return r; });
     const marks = Object.fromEntries(Object.entries(mark).filter(([k]) => k.startsWith("school-push-sent/")));
     if (Object.keys(marks).length) await fbPatch(marks);
-    const dbg = (req.query || {}).debug ? { remote, rmtLessons: rplan ? Object.keys(rplan).length : 0, list: slots.map(s => `${s.f || "?"} ${s.l} ← ${s.tn.join("، ")}`), visits: visits.map(v => `${v.f || "?"} ${v.l} ← ${v.names.join("، ")}`), sb: subs.map(s => `ح${s.p + 1} ${s.ck} ← ${s.ti}`), lead: C.lead, now: nowM } : {};
+    const dbg = (req.query || {}).debug ? { remote, rmtLessons: rplan ? Object.keys(rplan).length : 0, list: slots.map(s => `${s.f || "?"} ${s.l} ← ${s.tn.join("، ")}`), visits: visits.map(v => `${v.f || "?"} ${v.l} ← ${v.names.join("، ")}`), les: lessons.length, fix: fixSb.length, sb: subs.map(s => `ح${s.p + 1} ${s.ck} ← ${s.ti}`), lead: C.lead, now: nowM } : {};
     return res.status(200).json({ ok: true, at: now.slice(11, 16), slots: slots.length, subs: subs.length, done: out, ...dbg });
   } catch (e) {
     return res.status(500).json({ ok: false, msg: e.message });
