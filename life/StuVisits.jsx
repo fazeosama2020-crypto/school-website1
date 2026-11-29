@@ -6,6 +6,7 @@
 // ══════════════════════════════════════════════════════════
 import { React, useState, useEffect, useMemo, obj, arr, ar, uid, esc, nrm, hDate, gDay, when, Av, loadPeople, loadStudents, loadSignals, printDoc, printHead, yearStart, dkey,
   LfStyle, Field, ListEd, PeoplePick, Loading, GRP, colOf } from "./core.jsx";
+import { ClassVisitsAdmin, MyClassVisits } from "./ClassVisits.jsx";
 
 const NZ = "school-zy", NR = "school-zy-rec";
 const LV = [[4, "متميز", "🌟", "#15803d"], [3, "متقدم", "👍", "#0369a1"], [2, "متوسط", "🙂", "#b45309"], [1, "يحتاج دعمًا", "🤝", "#b91c1c"]];
@@ -270,9 +271,10 @@ export function StudentVisits({ api, onBack }) {
 
 // ══════════ للمدير والوكيل في بوابة الإداريين: لوحة الإدارة + زياراتي ══════════
 export function ZyStaff({ api, me, canAll }) {
-  const [t, setT] = useState(canAll ? "adm" : "my");
+  const [t, setT] = useState(canAll ? "adm" : "my"); const [kind, setKind] = useState("cls");
   return <div style={{ display: "grid", gap: 12 }}>
-    {canAll && <div className="lf"><LfStyle /><div className="lf-tabs">{[["adm", "🗂️ لوحة الإدارة والتوزيع"], ["my", "👣 زياراتي أنا"]].map(([k, x]) => <button key={k} className={t === k ? "on" : ""} onClick={() => setT(k)}>{x}</button>)}</div></div>}
-    {t === "adm" ? <StuVisitsAdmin api={api} me={me} canAll={canAll} /> : <MyVisits api={api} me={me} />}
+    <div className="lf"><LfStyle /><div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>{[["cls", "🏫", "زيارات الفصول", "توزيع الفصول على الأعضاء • البنود والخلل والاتفاقات والشواهد"], ["stu", "👣", "زيارات الطلاب", "خمسة طلاب لكل عضو • المستوى ورأي المعلمين"]].map(([k, ic, x, d]) => <button key={k} onClick={() => setKind(k)} style={{ font: "inherit", cursor: "pointer", textAlign: "right", borderRadius: 16, padding: "10px 12px", display: "flex", gap: 10, alignItems: "center", border: kind === k ? "2px solid #b8860b" : "1.5px solid #e2e8f0", background: kind === k ? "linear-gradient(135deg,#0b2545,#0f766e)" : "#fff", color: kind === k ? "#fff" : "#0f172a" }}><span style={{ fontSize: 26 }}>{ic}</span><span><b style={{ display: "block", fontSize: 15 }}>{x}</b><small style={{ fontWeight: 700, opacity: .8 }}>{d}</small></span></button>)}</div>
+      {canAll && <div className="lf-tabs">{[["adm", "🗂️ لوحة الإدارة والتوزيع"], ["my", kind === "cls" ? "🏫 زياراتي أنا" : "👣 زياراتي أنا"]].map(([k, x]) => <button key={k} className={t === k ? "on" : ""} onClick={() => setT(k)}>{x}</button>)}</div>}</div>
+    {kind === "cls" ? (t === "adm" ? <ClassVisitsAdmin api={api} me={me} /> : <MyClassVisits api={api} me={me} />) : (t === "adm" ? <StuVisitsAdmin api={api} me={me} canAll={canAll} /> : <MyVisits api={api} me={me} />)}
   </div>;
 }
