@@ -205,6 +205,7 @@ const HealthPlan = React.lazy(() => import("./HealthPlan.jsx").then(m => ({ defa
 const MyTT = React.lazy(() => import("./MyTT.jsx").then(m => ({ default: m.MyTT })));
 const CoverTeacher = React.lazy(() => import("./LessonCover.jsx").then(m => ({ default: m.CoverTeacher })));
 const CoverAdmin = React.lazy(() => import("./LessonCover.jsx").then(m => ({ default: m.CoverAdmin })));
+const ExamSheet = React.lazy(() => import("./ExamSheet.jsx"));
 const SupVisitAdmin = React.lazy(() => import("./SupVisit.jsx").then(m => ({ default: m.SupVisitAdmin })));
 const SupVisitPublic = React.lazy(() => import("./SupVisit.jsx").then(m => ({ default: m.SupVisitPublic })));
 const SupVisitTeacher = React.lazy(() => import("./SupVisit.jsx").then(m => ({ default: m.SupVisitTeacher })));
@@ -35356,6 +35357,7 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
   if (view === "zy") return wrap("👣 زيارات الطلاب", <React.Suspense fallback={LF_WAIT}>{isStaff ? <LfZyStaff api={lifeApi(me.hash)} me={{ name: me.name, role: me.role }} canAll={["principal", "deputy"].includes(me.role)} /> : <LfZyMine api={lifeApi(me.hash)} me={{ name: me.name, role: me.role }} />}</React.Suspense>);
   if (view === "sigreq") return wrap("✍️ طلبات التوقيع", <SigReqs me={me} />);
   if (view === "comreg") return wrap("📁 لجاني وفرقي", <React.Suspense fallback={RD_WAIT}><Committees api={comApi()} ro meName={me.name} /></React.Suspense>);
+  if (view === "exam") return wrap("📝 كليشة اختبار", <React.Suspense fallback={RD_WAIT}><ExamSheet api={{ maGet, maPut, moeLogo: MOE_LOGO }} me={{ name: me.name }} /></React.Suspense>);
   if (view === "supv") return wrap("🎓 زيارات المشرف التربوي", <React.Suspense fallback={RD_WAIT}><SupVisitTeacher api={svApi()} me={{ name: me.name }} /></React.Suspense>);
   if (view === "sbsign") return wrap("🛡️ احتياطي اليوم وتوقيعه", <React.Suspense fallback={RD_WAIT}><SbTeacher api={sbApi()} me={{ name: me.name }} /></React.Suspense>);
   if (view === "plantasks") return wrap("📌 مهامي في الخطة والتقويم", <React.Suspense fallback={RD_WAIT}><MyTasks api={tkApi()} me={{ name: me.name }} /></React.Suspense>);
@@ -35566,6 +35568,7 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
             {ptTile("px", "🤝", "تبادل الزيارات", "زيارة زملاء التخصص ورصدها بنموذج متابعة الزيارات التبادلية (EA-PS-S-004)، ونتائج زياراتهم لحصصك", "#0d4f3c", "#12305a", () => setView("px"))}
             {ptTile("cv", "🎯", "زياراتي الصفية", "موعد زيارتك القادمة، وتقييمك ومؤشراتك وعناصر التقييم والملاحظات", "#0f766e", "#0891b2", () => setView("cv"))}
             {ptTile("supv", "🎓", "زيارات المشرف التربوي", "تقييم المشرف التربوي لحصتك وتعليقاته والتغذية الراجعة — اطّلع ووقّع واطبع", "#0b2545", "#c9a227", () => setView("supv"))}
+            {ptTile("exam", "📝", "كليشة اختبار", "صمّم ورقة اختبارك بالقالب الرسمي واطبعها A4 أو احفظها PDF", "#0b2545", "#0f766e", () => setView("exam"))}
             {ptTile("circ", "📜", "التعاميم", "تعاميم الإدارة للاطلاع والتوقيع — صور وملفات PDF بشكل كتاب", "#064e3b", "#d4a017", () => setView("circ"))}
             {ptTile("circd", "🔔", "تعاميمي اليومية", "التعاميم الموجهة إليك حسب وظيفتك وتخصصك: الاطلاع وتسجيل تنفيذ المطلوب", "#0b3d2e", "#b08d57", () => setView("circd"))}
           </div></div>
@@ -38182,7 +38185,7 @@ function MorningAttendancePage({ mode = "admin", onBack, section = "take", initT
     const tdk = maKey(new Date()); const [tt, tl, tab] = await Promise.all([maGet(TT_NODE), maGet(`${TT_LOG}/${tdk}`), maGet(`${TT_ABS}/${tdk}`)]); const T = ttFresh(tt); const ti = sttFindMe(T, me.name); if (ti < 0) { if (alive) setMyTT({ ti: -1 }); return; }
     const di = ttDayIdx(T, new Date()); const cks = Object.keys(T.C); const mine = cks.filter(ck => T.C[ck].some(d => d.some(c => c && c[1] === ti)));
     const p2 = di >= 0 ? cks.filter(ck => T.C[ck][di] && T.C[ck][di][1] && T.C[ck][di][1][1] === ti) : [];
-    const absL = Object.values(ptObj(tab)).filter(x => x && x.ti != null).sort((x, y) => (x.o || 0) - (y.o || 0)).map(x => +x.ti); const plan = di >= 0 ? sttPlan(T, di, absL, ptObj(tl), ttAbsRng(tab)) : {};
+    const absL = Object.values(ptObj(tab)).filter(x => x && x.ti != null).sort((x, y) => (x.o || 0) - (y.o || 0)).map(x => +x.ti); const plan = di >= 0 ? sttPlan(T, di, absL, ptObj(tl), ttAbsRng(tab), (await sttWkLoad(T, tdk))) : {};
     const subs = di >= 0 ? cks.filter(ck => { const k = ttK(di, 1, ck); const v = ptObj(tl)[k]; return (v && v.st === "sub" && +v.sub === ti) || (!v && plan[k] && plan[k].sub === ti); }) : [];
     if (alive) setMyTT({ ti, mine, p2, subs });
   } catch { if (alive) setMyTT({ ti: -1 }); } })(); return () => { alive = false; }; }, [isT, me && me.name]);
@@ -41803,7 +41806,7 @@ const TT_PDF = {"ver":"xlsx-1448-1006","at":1791314946596,"src":"جدول الم
 // الرصد في school-ttlog/{date}/{d_p_ck} = {st, ti, si, mins, out, tm, sub, lvl, note}
 // ══════════════════════════════════════════════════════════
 const TT_ABS = "school-tt-abs", TT_OLD = "school-tt-old";
-const TT_LVC = [null, { c: "#0284c7", bg: "#e0f2fe", l: "احتياط ١" }, { c: "#d97706", bg: "#fef3c7", l: "احتياط ٢" }, { c: "#9333ea", bg: "#f3e8ff", l: "احتياط ٣" }, { c: "#0f766e", bg: "#ccfbf1", l: "متفرّغ" }];
+const TT_LVC = [null, { c: "#0284c7", bg: "#e0f2fe", l: "احتياط ١" }, { c: "#d97706", bg: "#fef3c7", l: "احتياط ٢" }, { c: "#9333ea", bg: "#f3e8ff", l: "احتياط ٣" }, { c: "#0f766e", bg: "#ccfbf1", l: "متفرّغ" }, { c: "#be123c", bg: "#ffe4e6", l: "احتياط مرحّل" }];
 const ST2 = {
   ok: { l: "حضر", ic: "✅", c: "#15803d", bg: "#dcfce7" },
   late: { l: "تأخر عن الحصة", ic: "⏰", c: "#c2410c", bg: "#ffedd5" },
@@ -43813,7 +43816,7 @@ function HdTeacherView({ me }) {
     const cases = Object.values(ptObj(hf)).filter(c => c && c.h && c.h === me.hash);
     // جدولي اليوم + حصص الاحتياط
     const times = ttFixTimes(Array.isArray(ptObj(tc).times) ? ptObj(tc).times : TT_PDF.times).slice(0, T.P); const di = ttDayIdx(T, new Date()); const today = [];
-    if (ti >= 0 && di >= 0 && !maOff(tdk)) { const absL = Object.values(ptObj(tab)).filter(x => x && x.ti != null).sort((x, y) => (x.o || 0) - (y.o || 0)).map(x => +x.ti); const plan = sttPlan(T, di, absL, ptObj(tl), ttAbsRng(tab));
+    if (ti >= 0 && di >= 0 && !maOff(tdk)) { const absL = Object.values(ptObj(tab)).filter(x => x && x.ti != null).sort((x, y) => (x.o || 0) - (y.o || 0)).map(x => +x.ti); const plan = sttPlan(T, di, absL, ptObj(tl), ttAbsRng(tab), (await sttWkLoad(T, tdk)));
       Object.keys(T.C).forEach(ck => times.forEach((t, p) => { const c = T.C[ck][di] && T.C[ck][di][p]; if (!c || c[0] < 0) return; const v = ptObj(tl)[ttK(di, p, ck)]; const pk = plan[ttK(di, p, ck)];
         if (c[1] === ti) today.push({ p, ck, si: c[0], t, mine: 1, away: absL.includes(ti), v });
         else if ((v && v.st === "sub" && +v.sub === ti) || (!v && pk && pk.sub === ti)) today.push({ p, ck, si: c[0], t, sub: 1, firm: !!(v && v.st === "sub"), for: ttClean(T.T[c[1]]) }); })); }
@@ -45569,7 +45572,7 @@ async function ttRangeReport({ T, times, f, t, by, subName, secs, fs = 1.15 }) {
 }
 function TtNowBoard({ navigate, big = false }) {
   const [S, setS] = useState(null); const [now, setNow] = useState(new Date()); const [sel, setSel] = useState(null);
-  const load = async () => { const t = maKey(new Date()); const [a, c, l, ab, cvp] = await Promise.all([maGet(TT_NODE), maGet(TT_CFG), maGet(`${TT_LOG}/${t}`), maGet(`${TT_ABS}/${t}`), maGet(CV_PLAN)]); const T = ttFresh(a); const tm = ttFixTimes(c && Array.isArray(c.times) && c.times.length ? c.times : (T.times || TT_PDF.times)); ttFixCfg(c); setS({ T, times: ttTimesOn(t, tm.slice(0, T.P), T.P), log: ptObj(l), cv: hdRemDay(t) ? {} : cvDayMap(cvp, T, t), absR: ttAbsRng(ptObj(ab)), abs: hdRemDay(t) ? [] : Object.values(ptObj(ab)).filter(x => x && x.ti != null).sort((x, y) => (x.o || 0) - (y.o || 0)).map(x => +x.ti) }); };
+  const load = async () => { const t = maKey(new Date()); const [a, c, l, ab, cvp] = await Promise.all([maGet(TT_NODE), maGet(TT_CFG), maGet(`${TT_LOG}/${t}`), maGet(`${TT_ABS}/${t}`), maGet(CV_PLAN)]); const T = ttFresh(a); await sttWkLoad(T, t).catch(() => null); const tm = ttFixTimes(c && Array.isArray(c.times) && c.times.length ? c.times : (T.times || TT_PDF.times)); ttFixCfg(c); setS({ T, times: ttTimesOn(t, tm.slice(0, T.P), T.P), log: ptObj(l), cv: hdRemDay(t) ? {} : cvDayMap(cvp, T, t), absR: ttAbsRng(ptObj(ab)), abs: hdRemDay(t) ? [] : Object.values(ptObj(ab)).filter(x => x && x.ti != null).sort((x, y) => (x.o || 0) - (y.o || 0)).map(x => +x.ti) }); };
   useEffect(() => { load(); const a = setInterval(() => setNow(new Date()), 15000); const b = setInterval(load, 60000); return () => { clearInterval(a); clearInterval(b); }; }, []);
   // الرجوع تلقائياً للحصة الحالية بعد ٣ دقائق من التصفح
   useEffect(() => { if (sel == null) return; const t = setTimeout(() => setSel(null), 180000); return () => clearTimeout(t); }, [sel]);
@@ -45585,7 +45588,7 @@ function TtNowBoard({ navigate, big = false }) {
   const manual = p !== autoP;
   const [s0, e0] = [mlToMin(times[p][0]), mlToMin(times[p][1])];
   const prog = p === curP ? Math.min(100, Math.max(0, (nowM - s0) / Math.max(1, e0 - s0) * 100)) : e0 <= nowM ? 100 : 0;
-  const plan = sttPlan(T, di, abs, log, S.absR);
+  const plan = sttPlan(T, di, abs, log, S.absR, STT_WK[maKey(new Date())] || null);
   const cks = Object.keys(T.C).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
   const subName = si => si >= 0 ? (T.SA && T.SA[si]) || T.S[si] : "";
   const sc = si => TT_SUBC[si % TT_SUBC.length] || "#64748b";
@@ -45782,8 +45785,25 @@ const ttAbsLbl = (x, times) => { if (!x) return ""; const a = []; if (x.fromP !=
 const TT_SO = { ok: { l: "حضر الانتظار", ic: "✅", c: "#15803d", bg: "#dcfce7" }, late: { l: "تأخر عن الانتظار", ic: "⏰", c: "#c2410c", bg: "#ffedd5" }, left: { l: "ترك حصة الانتظار", ic: "🚪", c: "#7c3aed", bg: "#ede9fe" }, no: { l: "لم يحضر الانتظار", ic: "❌", c: "#b91c1c", bg: "#fee2e2" }, ref: { l: "لم يوافق / اعتذر", ic: "🙅", c: "#9d174d", bg: "#fce7f3" } };
 const TT_SO_ACT = ["تنبيه شفهي", "توجيه كتابي", "إشعار مدير المدرسة", "تكليف بديل آخر", "عذر مقبول"];
 const ttSoTxt = v => v && v.so && TT_SO[v.so] ? `${TT_SO[v.so].l}${v.so === "late" && v.som ? ` ${maAr(v.som)} د` : ""}${v.act ? ` — الإجراء: ${v.act}` : ""}` : "";
-// توزيع الاحتياط: أول غائب ← احتياط ١ ، الثاني ← احتياط ٢ ، الثالث ← احتياط ٣ ، ثم المتفرغون الأقل تغطية
-function sttPlan(T, d, absList, log, rng) {
+// ══ ⚖️ رصيد الاحتياط الأسبوعي (المرحّل) ══
+// نصاب المعلم = عدد مرات وروده في الاحتياط ١/٢/٣ في أيام الدوام • المنفَّذ = كل حصة أُسندت له فعلياً (st:"sub") في سجل المتابعة
+// الرصيد المرحّل = حصص احتياطه التي مضت − ما أُسند له منذ بداية الأسبوع (يُرحَّل حتى لو كان غائباً) • يسقط نهاية الأسبوع
+// يُحسب دائماً من السجلات الأصلية (لا عدّاد يُخزَّن) فلا يتراكم خطأ؛ وأيام الإجازة والدوام عن بُعد لا نصاب فيها
+const STT_WK = {};
+const sttWkAll = dk => { const D = maDate(dk); const g = D.getDay(); if (g > 4) return []; const out = []; for (let i = 0; i < 5; i++) { const x = new Date(D); x.setDate(D.getDate() - g + i); out.push(maKey(x)); } return out; };
+const sttWkOff = ds => { try { return maOff(ds) || hdRemDay(ds); } catch { return false; } };
+const sttSlotsOn = (T, di, t, upTo = 99) => { let n = 0; if (di < 0) return 0; for (let p = 0; p < Math.min(T.P, upTo); p++) if (sttRes(T, di, p).includes(t)) n++; return n; };
+const sttSubsIn = day => { const c = {}; Object.values(ptObj(day)).forEach(v => { if (v && v.st === "sub" && v.sub != null && v.sub !== "") c[+v.sub] = (c[+v.sub] || 0) + 1; }); return c; };
+function sttWkCalc(T, dk, L) {
+  const days = sttWkAll(dk), base = {}, per = {}, quota = {}, done = {};
+  days.forEach(ds => { const off = sttWkOff(ds); const di = off ? -1 : ttDayIdx(T, maDate(ds)); const cons = sttSubsIn(L[ds]); const sl = {}; if (di >= 0) T.T.forEach((_, t) => { const n = sttSlotsOn(T, di, t); if (n) sl[t] = n; }); per[ds] = { off, di, sl, cons };
+    Object.entries(sl).forEach(([t, n]) => { quota[t] = (quota[t] || 0) + n; });
+    if (ds < dk) { Object.entries(sl).forEach(([t, n]) => { base[t] = (base[t] || 0) + n; }); Object.entries(cons).forEach(([t, n]) => { base[t] = (base[t] || 0) - n; done[t] = (done[t] || 0) + n; }); } });
+  return { dk, days, base, per, quota, done };
+}
+async function sttWkLoad(T, dk) { const c = STT_WK[dk]; if (c && Date.now() - c.at < 120000) return c; const days = sttWkAll(dk); const prev = days.filter(x => x < dk); const L = prev.length ? ptObj(await fbRange(TT_LOG, prev[0], prev[prev.length - 1]).catch(() => null)) : {}; const r = { ...sttWkCalc(T, dk, L), at: Date.now() }; STT_WK[dk] = r; return r; }
+// توزيع الاحتياط: احتياط ١ ← ٢ ← ٣ ← أصحاب الرصيد المرحّل (الأعلى رصيداً) ← المتفرغون الأقل تغطية
+function sttPlan(T, d, absList, log, rng, wk) {
   const plan = {}; if (d < 0 || !T) return plan;
   const absSet = new Set(absList); const cover = {};
   Object.values(log || {}).forEach(v => { if (v && v.st === "sub" && v.sub != null) cover[v.sub] = (cover[v.sub] || 0) + 1; });
@@ -45794,10 +45814,16 @@ function sttPlan(T, d, absList, log, rng) {
     const res = sttRes(T, d, p); const busy = sttBusy(T, d, p);
     todo.forEach(({ a, ck, k }) => {
       let sub = null, lvl = 0;
-      for (let i = 0; i < res.length; i++) { const t = res[i]; if (t >= 0 && !absP(t) && !used.has(t) && !busy.has(t)) { sub = t; lvl = i + 1; break; } }
-      if (sub == null) { const fr = T.T.map((_, i) => i).filter(i => !busy.has(i) && !res.includes(i) && !absP(i) && !used.has(i)).sort((x, y) => (cover[x] || 0) - (cover[y] || 0)); if (fr.length) { sub = fr[0]; lvl = 4; } }
+      // سقف النصاب: لا يُسند للمعلم في الأسبوع أكثر من عدد حصص احتياطه في الجدول
+      const cap = t => !wk || ((wk.done[t] || 0) + (cover[t] || 0)) < (wk.quota[t] || 0);
+      for (let i = 0; i < res.length; i++) { const t = res[i]; if (t >= 0 && !absP(t) && !used.has(t) && !busy.has(t) && cap(t)) { sub = t; lvl = i + 1; break; } }
+      let cr = 0;
+      if (sub == null && wk) { const bal = t => cap(t) ? (wk.base[t] || 0) + sttSlotsOn(T, d, t, p) - (cover[t] || 0) : 0; const C = T.T.map((_, i) => i).filter(i => !busy.has(i) && !res.includes(i) && !absP(i) && !used.has(i) && bal(i) > 0).sort((x, y) => bal(y) - bal(x) || (cover[x] || 0) - (cover[y] || 0) || x - y); if (C.length) { sub = C[0]; lvl = 5; cr = bal(sub); } }
+      if (sub == null) { const left = t => wk ? (wk.quota[t] || 0) - (wk.done[t] || 0) - (cover[t] || 0) : 0; const fr = T.T.map((_, i) => i).filter(i => !busy.has(i) && !res.includes(i) && !absP(i) && !used.has(i) && cap(i)).sort((x, y) => left(y) - left(x) || (cover[x] || 0) - (cover[y] || 0) || x - y); if (fr.length) { sub = fr[0]; lvl = 4; if (wk) cr = left(sub); } }
+      let why = "";
+      if (sub == null) why = wk && T.T.some((_, i) => !busy.has(i) && !absP(i) && !used.has(i) && !cap(i)) ? "cap" : "none";
       if (sub != null) { used.add(sub); cover[sub] = (cover[sub] || 0) + 1; }
-      plan[k] = { a, ck, p, sub, lvl, done: false };
+      plan[k] = { a, ck, p, sub, lvl, done: false, ...(cr ? { cr } : {}), ...(why ? { why } : {}) };
     });
   }
   return plan;
@@ -45864,7 +45890,7 @@ const STT_CSS = `
 @media (max-width:640px){.stt-g th{min-width:78px}.stt-wk th{font-size:11px}.stt-hero{padding:16px 14px}}
 `;
 
-function SttSheet({ T, d, p, ck, cur, times, plan, abs, log, isToday, ro, onSave, onClear, onClose, subName }) {
+function SttSheet({ T, d, p, ck, cur, times, plan, abs, log, isToday, ro, onSave, onClear, onClose, subName, wk }) {
   const [si, ti] = T.C[ck][d][p];
   const st0 = cur.st === "sub" ? (cur.pm ? "perm" : "absent") : (cur.st || (abs.includes(ti) ? "absent" : ""));
   const nowM = new Date().getHours() * 60 + new Date().getMinutes();
@@ -45878,7 +45904,12 @@ function SttSheet({ T, d, p, ck, cur, times, plan, abs, log, isToday, ro, onSave
   const usedBy = {}; Object.entries(log).forEach(([k, v]) => { if (!v || v.st !== "sub" || v.sub == null) return; const [dd, pp, c2] = k.split("_"); if (+dd === d && +pp === p && c2 !== ck) usedBy[v.sub] = c2; });
   Object.values(plan).forEach(x => { if (x.p === p && x.ck !== ck && x.sub != null && usedBy[x.sub] == null) usedBy[x.sub] = x.ck; });
   const cover = {}; Object.values(log).forEach(v => { if (v && v.st === "sub" && v.sub != null) cover[v.sub] = (cover[v.sub] || 0) + 1; });
-  const free = T.T.map((_, i) => i).filter(i => !busy.has(i) && !res.includes(i) && !abs.includes(i)).sort((a, b) => (cover[a] || 0) - (cover[b] || 0));
+  const free0 = T.T.map((_, i) => i).filter(i => !busy.has(i) && !res.includes(i) && !abs.includes(i)).sort((a, b) => (cover[a] || 0) - (cover[b] || 0));
+  const capOf = i => !wk || ((wk.done[i] || 0) + (cover[i] || 0)) < (wk.quota[i] || 0);
+  const balOf = i => wk && capOf(i) ? (wk.base[i] || 0) + sttSlotsOn(T, d, i, p) - (cover[i] || 0) : 0;
+  const capWhy = i => wk && !capOf(i) ? `استوفى نصابه الأسبوعي (${maAr(wk.quota[i] || 0)})` : "";
+  const carryL = wk ? free0.filter(i => balOf(i) > 0).sort((a, b) => balOf(b) - balOf(a) || (cover[a] || 0) - (cover[b] || 0)) : [];
+  const free = free0.filter(i => !carryL.includes(i));
   const s = ST2[f.st];
   const save = () => {
     const hasCn = f.cnc || f.cnt.trim();
@@ -45900,10 +45931,10 @@ function SttSheet({ T, d, p, ck, cur, times, plan, abs, log, isToday, ro, onSave
       if (hard) return; const nm = ttClean(T.T[i]);
       const prev = f.sub !== "" && f.sub != null && +f.sub !== i ? +f.sub : null; let sw = 0;
       if (dis && mv != null && prev != null && window.confirm(`⇄ تبديل بين المعلمَين؟\n\nأ. ${nm} ← يغطي هذا الفصل\nأ. ${ttClean(T.T[prev])} ← يغطي ${maClassName(mv)} بدلاً منه\n\n(موافق = تبديل • إلغاء = خيارات أخرى)`)) sw = 1;
-      else if (dis && !window.confirm(mv != null ? `أ. ${nm} مكلّف بتغطية ${maClassName(mv)} في نفس الحصة.\n\nنقله إلى هذا الفصل؟ يُلغى تكليفه هناك ويُعاد اقتراح بديل لتلك الحصة.` : `أ. ${nm}: ${why} في هذا الوقت حسب الجدول.\n\nاختياره بديلاً رغم ذلك؟`)) return;
+      else if (dis && !window.confirm(mv != null ? `أ. ${nm} مكلّف بتغطية ${maClassName(mv)} في نفس الحصة.\n\nنقله إلى هذا الفصل؟ يُلغى تكليفه هناك ويُعاد اقتراح بديل لتلك الحصة.` : (String(why).startsWith("استوفى") ? `أ. ${nm} ${why}، والإسناد له يتجاوز نصابه.\n\nاختياره بديلاً رغم ذلك؟` : `أ. ${nm}: ${why} في هذا الوقت حسب الجدول.\n\nاختياره بديلاً رغم ذلك؟`))) return;
       setF({ ...f, sub: i, lvl, mv: dis && mv != null ? mv : "", sw, prev }); }}>
       <i>{L.l}</i>
-      <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", fontSize: 14.5, fontWeight: 900, color: "#0f172a" }}>{ttClean(T.T[i])}</b><small style={{ fontSize: 11.5, fontWeight: 800, color: dis ? "#b91c1c" : "#64748b" }}>{why || (cover[i] ? `غطّى اليوم ${maAr(cover[i])} حصة` : "متاح الآن ✓")}</small></span>
+      <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", fontSize: 14.5, fontWeight: 900, color: "#0f172a" }}>{ttClean(T.T[i])}</b><small style={{ fontSize: 11.5, fontWeight: 800, color: dis ? "#b91c1c" : "#64748b" }}>{why || (lvl === 5 ? `⚖️ رصيده المرحّل ${maAr(balOf(i))} حصة${cover[i] ? ` • غطّى اليوم ${maAr(cover[i])}` : ""}` : cover[i] ? `غطّى اليوم ${maAr(cover[i])} حصة` : "متاح الآن ✓")}</small></span>
       {+f.sub === i && f.sub !== "" ? <span style={{ fontSize: 20 }}>✔️</span> : dis && !hard ? <span style={{ fontSize: 12, fontWeight: 900, color: "#fff", background: mv != null ? "#7c3aed" : "#b45309", borderRadius: 999, padding: "4px 10px", whiteSpace: "nowrap" }}>{mv != null ? "↪️ اضغط لنقله هنا" : "اضغط لاختياره"}</span> : null}
     </button>); };
   return (
@@ -45941,8 +45972,9 @@ function SttSheet({ T, d, p, ck, cur, times, plan, abs, log, isToday, ro, onSave
         </div>}
         {(f.st === "absent" || f.st === "perm") && <div className="grid gap-2">
           <div style={{ fontSize: 13, fontWeight: 900, color: "#1e1b4b" }}>{f.st === "perm" ? "🛡️ تأمين الحصة: اختر المعلم الذي أمّن الحصة" : "🔄 اختر البديل من الاحتياط"}</div>
-          {res.map((t, i) => { const why = abs.includes(t) ? "🚫 غائب اليوم" : usedBy[t] != null ? `يغطي ${maClassName(usedBy[t])}` : busy.has(t) ? "لديه حصة" : ""; return <Cand key={i} i={t} lvl={i + 1} dis={!!why} why={why} hard={abs.includes(t)} mv={usedBy[t]} />; })}
-          {free.length > 0 && <details open={f.st === "perm" || undefined}><summary style={{ cursor: "pointer", fontSize: 12.5, fontWeight: 900, color: "#0f766e", padding: "6px 2px" }}>🟢 معلمون متفرّغون في هذه الحصة ({maAr(free.length)})</summary><div className="grid gap-2 mt-2">{free.map(i => <Cand key={i} i={i} lvl={4} mv={usedBy[i]} dis={usedBy[i] != null} why={usedBy[i] != null ? `يغطي ${maClassName(usedBy[i])}` : ""} />)}</div></details>}
+          {res.map((t, i) => { const why = abs.includes(t) ? "🚫 غائب اليوم" : usedBy[t] != null ? `يغطي ${maClassName(usedBy[t])}` : busy.has(t) ? "لديه حصة" : capWhy(t); return <Cand key={i} i={t} lvl={i + 1} dis={!!why} why={why} hard={abs.includes(t)} mv={usedBy[t]} />; })}
+          {carryL.length > 0 && <div className="grid gap-2"><div style={{ fontSize: 12.5, fontWeight: 900, color: "#be123c", padding: "4px 2px 0" }}>⚖️ احتياط مرحّل — عليهم حصص احتياط لم تُسند لهم هذا الأسبوع (الأعلى رصيداً أولاً)</div>{carryL.map(i => <Cand key={"c" + i} i={i} lvl={5} mv={usedBy[i]} dis={usedBy[i] != null} why={usedBy[i] != null ? `يغطي ${maClassName(usedBy[i])}` : ""} />)}</div>}
+          {free.length > 0 && <details open={f.st === "perm" || undefined}><summary style={{ cursor: "pointer", fontSize: 12.5, fontWeight: 900, color: "#0f766e", padding: "6px 2px" }}>🟢 معلمون متفرّغون في هذه الحصة ({maAr(free.length)})</summary><div className="grid gap-2 mt-2">{free.map(i => <Cand key={i} i={i} lvl={4} mv={usedBy[i]} dis={usedBy[i] != null || !!capWhy(i)} why={usedBy[i] != null ? `يغطي ${maClassName(usedBy[i])}` : capWhy(i)} />)}</div></details>}
           {f.st === "perm" && (() => { const others = T.T.map((_, i) => i).filter(i => i !== ti && !res.includes(i) && !free.includes(i)); return others.length ? <details><summary style={{ cursor: "pointer", fontSize: 12.5, fontWeight: 900, color: "#475569", padding: "6px 2px" }}>👥 بقية المعلمين ({maAr(others.length)}) — لديهم حصة أو غائبون</summary><div className="grid gap-2 mt-2">{others.map(i => <Cand key={i} i={i} lvl={4} dis={abs.includes(i) || usedBy[i] != null} why={abs.includes(i) ? "🚫 غائب اليوم" : usedBy[i] != null ? `يغطي ${maClassName(usedBy[i])}` : busy.has(i) ? "لديه حصة الآن (دمج/تأمين)" : ""} />)}</div></details> : null; })()}
           <button type="button" className={`stt-chip ${f.sub === "" ? "on" : ""}`} style={{ "--cc": "#b91c1c", justifySelf: "start" }} onClick={() => setF({ ...f, sub: "", lvl: 0 })}>{f.st === "perm" ? "بدون تأمين" : "بدون بديل"}</button>
           {f.sub !== "" && f.sub != null && <div className="grid gap-2" style={{ background: "#f8fafc", border: "1.5px solid #c7d2fe", borderRadius: 18, padding: 12 }}>
@@ -46128,6 +46160,40 @@ function TtCountModal({ T, by, onClose }) {
     </>}
   </div></div>;
 }
+// ⚖️ كشف رصيد الاحتياط الأسبوعي
+function SttBalPanel({ T, dateK, log, isToday, times }) {
+  const [L, setL] = useState(null); const [q, setQ] = useState(""); const [open, setOpen] = useState(null);
+  const days = sttWkAll(dateK);
+  useEffect(() => { let on = true; setL(null); if (!days.length) { setL({}); return; } fbRange(TT_LOG, days[0], days[days.length - 1]).then(r => { if (on) setL(ptObj(r)); }).catch(() => { if (on) setL({}); }); return () => { on = false; }; }, [dateK]);
+  if (!days.length) return <div className="ma-card p-6 text-center font-bold text-gray-400">اختر يوم دوام</div>;
+  if (!L) return <div className="ma-card p-6 text-center font-bold text-gray-400">⏳ جارٍ حساب الرصيد…</div>;
+  const LL = { ...L, [dateK]: log }; const W = sttWkCalc(T, dateK, LL);
+  const now = new Date(); const nowM = now.getHours() * 60 + now.getMinutes();
+  const ended = isToday ? (times || []).filter(t => mlToMin(t[1]) <= nowM).length : dateK < maKey(now) ? 99 : 0;
+  const diT = W.per[dateK] ? W.per[dateK].di : -1;
+  const R = T.T.map((n, t) => { const dd = W.days.map(ds => ({ ds, sl: W.per[ds].sl[t] || 0, cs: W.per[ds].cons[t] || 0, off: W.per[ds].off })); const quota = dd.reduce((a, x) => a + x.sl, 0), done = dd.reduce((a, x) => a + x.cs, 0);
+    const tdCons = W.per[dateK] ? W.per[dateK].cons[t] || 0 : 0; const carry = Math.max(0, (W.base[t] || 0) + sttSlotsOn(T, diT, t, ended) - tdCons);
+    return { t, n: ttClean(n), dd, quota, done, carry, rem: Math.max(0, quota - done), over: Math.max(0, done - quota) }; }).filter(r => r.quota || r.done).sort((a, b) => b.carry - a.carry || b.rem - a.rem || a.n.localeCompare(b.n, "ar"));
+  const F = R.filter(r => !q.trim() || r.n.includes(q.trim()));
+  const tot = R.reduce((a, r) => ({ q: a.q + r.quota, d: a.d + r.done, c: a.c + r.carry, r: a.r + r.rem }), { q: 0, d: 0, c: 0, r: 0 });
+  const dLbl = ds => `${maDay(maDate(ds))}`;
+  const print = () => { const w = window.open("", "_blank"); if (!w) return; w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كشف رصيد الاحتياط</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet"><style>@page{size:A4 landscape;margin:9mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Tajawal,Arial;font-size:11.5px;color:#0f172a}.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #c9a227;padding-bottom:6px;margin-bottom:8px}.hd img{height:54px}h1{color:#0b2545;font-size:17px;margin:0;text-align:center}table{width:100%;border-collapse:collapse}th{background:#0b2545;color:#fff;padding:5px;border:1px solid #0b2545}td{border:1px solid #94a3b8;padding:4px 6px;text-align:center}td.n{text-align:right;font-weight:800}.c{background:#ffe4e6;color:#be123c;font-weight:800}.ok{color:#15803d;font-weight:800}.off{background:#f1f5f9;color:#94a3b8}.ft{margin-top:8px;font-size:10.5px;color:#475569;line-height:1.8}</style></head><body><div class="hd"><div style="font-weight:800;font-size:10.5px;line-height:1.6">المملكة العربية السعودية<br>وزارة التعليم<br>${ptEsc(NQ_SCHOOL)}</div><div><h1>كشف رصيد الاحتياط الأسبوعي</h1><div style="text-align:center;font-weight:700;color:#c9a227">الأسبوع من ${ptEsc(dLbl(W.days[0]))} ${ptEsc(asmHij(maDate(W.days[0])))} إلى ${ptEsc(dLbl(W.days[W.days.length - 1]))} ${ptEsc(asmHij(maDate(W.days[W.days.length - 1])))}</div></div><img src="${MOE_LOGO}"></div><table><thead><tr><th>م</th><th>المعلم</th><th>النصاب</th>${W.days.map(ds => `<th>${ptEsc(dLbl(ds))}<br><small>احتياط / أُسند</small></th>`).join("")}<th>المنفّذ</th><th>المرحّل حتى الآن</th><th>المتبقي للأسبوع</th></tr></thead><tbody>${R.map((r, i) => `<tr><td>${maAr(i + 1)}</td><td class="n">${ptEsc(r.n)}</td><td>${maAr(r.quota)}</td>${r.dd.map(x => x.off ? `<td class="off">—</td>` : `<td>${maAr(x.sl)} / ${maAr(x.cs)}</td>`).join("")}<td class="ok">${maAr(r.done)}${r.over ? ` (+${maAr(r.over)})` : ""}</td><td class="${r.carry ? "c" : ""}">${maAr(r.carry)}</td><td>${maAr(r.rem)}</td></tr>`).join("")}</tbody></table><div class="ft">النصاب = حصص الاحتياط (١/٢/٣) في جدول المعلم لأيام الدوام • المنفّذ = الحصص التي أُسندت له فعلياً • المرحّل = حصص احتياط مضت ولم يُسند له ما يقابلها، ويُستدعى بها احتياطاً رابعاً وخامساً عند زيادة الغياب • يسقط الرصيد بنهاية الأسبوع.</div><div style="display:flex;justify-content:space-around;margin-top:22px;font-weight:800"><div>وكيل الشؤون التعليمية<br><br>..................</div><div>مدير المدرسة<br><br>..................</div></div><script>onload=()=>setTimeout(()=>print(),600)<\/script></body></html>`); w.document.close(); };
+  const card = (ic, l, v, c) => <div style={{ flex: "1 1 120px", background: "#fff", border: "1.5px solid #e2e8f0", borderRadius: 16, padding: "10px 12px", borderTop: `4px solid ${c}` }}><div style={{ fontSize: 12, fontWeight: 800, color: "#64748b" }}>{ic} {l}</div><b style={{ fontSize: 22, color: c }}>{maAr(v)}</b></div>;
+  return <div className="grid gap-3">
+    <div style={{ background: "linear-gradient(135deg,#0b2545,#1e3a8a 60%,#0f766e)", color: "#fff", borderRadius: 20, padding: "14px 16px", borderBottom: "4px solid #c9a227" }}><b style={{ fontSize: 18 }}>⚖️ رصيد الاحتياط الأسبوعي</b><div style={{ fontSize: 12.5, fontWeight: 700, opacity: .92, lineHeight: 1.8, marginTop: 4 }}>حصة الاحتياط لا تُحسب منفّذة إلا إذا أُسندت للمعلم فعلاً. ما مضى من احتياطه دون إسناد — ولو كان غائباً — يُرحَّل رصيداً، ويُستدعى به احتياطاً رابعاً وخامساً (الأعلى رصيداً أولاً) عند زيادة الغياب عن الاحتياط ١ و٢ و٣، ويظهر في «توزيع الاحتياط» لاعتماد الوكيل ثم يُنبَّه المعلم. يسقط الرصيد بنهاية الأسبوع.</div></div>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{card("📋", "نصاب الأسبوع", tot.q, "#0b2545")}{card("✅", "المنفّذ", tot.d, "#15803d")}{card("⚖️", "المرحّل الآن", tot.c, "#be123c")}{card("⏳", "المتبقي للأسبوع", tot.r, "#c9a227")}</div>
+    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><input className="ma-inp" style={{ flex: 1, minWidth: 180 }} value={q} onChange={e => setQ(e.target.value)} placeholder="🔎 بحث باسم المعلم" /><button className="ma-btn" onClick={print}>🖨 طباعة الكشف</button></div>
+    <div className="grid gap-2">{F.map(r => { const o = open === r.t; return <div key={r.t} style={{ background: "#fff", border: `1.5px solid ${r.carry ? "#fda4af" : "#e2e8f0"}`, borderRadius: 16, overflow: "hidden" }}>
+      <button type="button" onClick={() => setOpen(o ? null : r.t)} style={{ width: "100%", border: "none", background: "transparent", fontFamily: "inherit", cursor: "pointer", padding: "10px 12px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", textAlign: "right" }}>
+        <b style={{ flex: "1 1 160px", fontSize: 14.5 }}>{r.n}</b>
+        <span className="stt-lv" style={{ background: "#eef2ff", color: "#3730a3" }}>النصاب {maAr(r.quota)}</span>
+        <span className="stt-lv" style={{ background: "#dcfce7", color: "#15803d" }}>أُسند {maAr(r.done)}{r.over ? ` (+${maAr(r.over)})` : ""}</span>
+        <span className="stt-lv" style={{ background: r.carry ? "#be123c" : "#f1f5f9", color: r.carry ? "#fff" : "#64748b" }}>مرحّل {maAr(r.carry)}</span>
+        <span className="stt-lv" style={{ background: "#fef3c7", color: "#92400e" }}>متبقٍ {maAr(r.rem)}</span><span>{o ? "▲" : "▼"}</span></button>
+      {o && <div style={{ display: "grid", gridTemplateColumns: `repeat(${r.dd.length},1fr)`, gap: 4, padding: "0 10px 10px" }}>{r.dd.map(x => <div key={x.ds} style={{ textAlign: "center", borderRadius: 10, padding: "6px 2px", background: x.off ? "#f1f5f9" : x.ds === dateK ? "#eef2ff" : "#f8fafc", border: "1px solid #e2e8f0" }}><div style={{ fontSize: 11.5, fontWeight: 900, color: "#334155" }}>{dLbl(x.ds)}</div>{x.off ? <small style={{ color: "#94a3b8", fontWeight: 800 }}>إجازة</small> : <><div style={{ fontSize: 12, fontWeight: 800, color: "#3730a3" }}>احتياط {maAr(x.sl)}</div><div style={{ fontSize: 12, fontWeight: 800, color: x.cs ? "#15803d" : "#94a3b8" }}>أُسند {maAr(x.cs)}</div></>}</div>)}</div>}
+    </div>; })}{!F.length && <div className="ma-card p-6 text-center font-bold text-gray-400">لا توجد بيانات</div>}</div>
+  </div>;
+}
 function SchoolTimetablePage({ by = "الإدارة", canEdit = true, ro = false, me = null }) {
   const [tt, setTt] = useState(null); const [times0, setTimes0] = useState(null);
   const [dateK, setDateK] = useState(maKey(new Date()));
@@ -46135,7 +46201,8 @@ function SchoolTimetablePage({ by = "الإدارة", canEdit = true, ro = false
   const [view, setView] = useState(ro ? "tch" : "cls"); const [sel, setSel] = useState(""); const [mode, setMode] = useState("day");
   const [cell, setCell] = useState(null); const [addA, setAddA] = useState(false); const [q, setQ] = useState("");
   const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false); const [now, setNow] = useState(new Date()); const [showPlan, setShowPlan] = useState(null);
-  const [rr, setRr] = useState(null); const [cnt, setCnt] = useState(false);
+  const [rr, setRr] = useState(null); const [cnt, setCnt] = useState(false); const [wkS, setWkS] = useState(null);
+  useEffect(() => { if (!tt) return; let on = true; setWkS(null); sttWkLoad(ttFresh(tt), dateK).then(r => { if (on) setWkS(r); }).catch(() => { if (on) setWkS({ dk: dateK, err: 1 }); }); return () => { on = false; }; }, [tt, dateK]);
   const toast = t => { setMsg(t); setTimeout(() => setMsg(""), 3200); };
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t); }, []);
   const [tEd, setTEd] = useState(false); const [jEd, setJEd] = useState(false); const [xImp, setXImp] = useState(false);
@@ -46166,7 +46233,7 @@ function SchoolTimetablePage({ by = "الإدارة", canEdit = true, ro = false
   const curP = isToday ? times.findIndex(([a, b]) => nowM >= mlToMin(a) && nowM < mlToMin(b)) : -1;
   const absList = remD ? [] : Object.values(absO).filter(x => x && x.ti != null).sort((a, b) => (a.o || 0) - (b.o || 0)).map(x => +x.ti);
   const absRng = ttAbsRng(absO);
-  const plan = sttPlan(T, di, absList, log, absRng);
+  const plan = sttPlan(T, di, absList, log, absRng, wkS && wkS.dk === dateK && wkS.quota ? wkS : null);
   const subName = si => si >= 0 ? (T.SA && T.SA[si]) || T.S[si] : "—";
   const sc = si => TT_SUBC[si % TT_SUBC.length] || "#64748b";
   const canRec = !ro && (isToday || canEdit);
@@ -46357,22 +46424,23 @@ function SchoolTimetablePage({ by = "الإدارة", canEdit = true, ro = false
           {!absList.length ? <div style={{ fontSize: 12.5, fontWeight: 700, color: "#64748b" }}>عند إضافة غائب يستعرض الجدول تلقائياً <b style={{ color: TT_LVC[1].c }}>الاحتياط الأول</b> المتاح لحصصه، والغائب الثاني <b style={{ color: TT_LVC[2].c }}>الاحتياط الثاني</b>، والثالث <b style={{ color: TT_LVC[3].c }}>الاحتياط الثالث</b>.</div> : <>
             <div className="flex items-center gap-2 flex-wrap">
               <button className="ma-btn" onClick={() => setShowPlan(!openPlan)}>{openPlan ? "▾" : "▸"} توزيع الاحتياط ({maAr(planRows.length)} حصة{pending ? ` • ${maAr(pending)} بانتظار الاعتماد` : " • معتمد ✓"})</button>
-              {canRec && pending > 0 && <button className="ma-btn grn" disabled={busy} onClick={approve}>{busy ? "⏳" : "✅ اعتماد التوزيع"}</button>}
+              {canRec && pending > 0 && <button className="ma-btn grn" disabled={busy || !wkS} onClick={approve}>{busy || !wkS ? "⏳" : "✅ اعتماد التوزيع"}</button>}
               {canRec && planRows.some(x => x.done) && <button className="ma-btn" disabled={busy} title="يُلغى الاعتماد ويعود التوزيع مقترحاً لتعدّله ثم تعتمده من جديد" onClick={async () => { const D0 = planRows.filter(x => x.done); if (!window.confirm(`إلغاء اعتماد ${maAr(D0.length)} حصة احتياط وإعادتها مقترحة للتعديل؟`)) return; setBusy(true); for (const x of D0) await putLog(di, x.p, x.ck, null); setBusy(false); toast("↺ أُلغي الاعتماد — عدّل ثم اضغط «اعتماد التوزيع»"); }}>↺ إلغاء الاعتماد وإعادة التوزيع</button>}
               <button className="ma-btn gold" onClick={printSubs}>🖨 كشف الاحتياط</button>
             </div>
+            {planRows.some(x => !x.done && x.why === "cap") && <div style={{ background: "#fff1f2", border: "2px solid #fda4af", borderRadius: 14, padding: "10px 12px", fontWeight: 800, color: "#9f1239", fontSize: 13, lineHeight: 1.8 }}>⚠️ تنبيه للوكيل: {maAr(planRows.filter(x => !x.done && x.why === "cap").length)} حصة بلا بديل مقترح — كل المتاحين في وقتها استوفوا نصابهم الأسبوعي من الاحتياط، ولا يتجاوز النظام النصاب. اضغط الحصة لاختيار البديل يدوياً (يُطلب تأكيد عند تجاوز النصاب) أو اتركها بلا بديل.</div>}
             {openPlan && <div className="stt-pl">{planRows.map(x => { const [si] = T.C[x.ck][di][x.p]; const L = TT_LVC[x.lvl]; return <button key={x.ck + x.p} type="button" className="stt-pr" style={{ borderColor: L ? L.c + "66" : "#fecaca", background: x.done ? (L ? L.bg : "#fff") : "#fff", borderStyle: x.done ? "solid" : "dashed" }} onClick={() => setCell({ d: di, p: x.p, ck: x.ck })}>
               <span className="stt-lv" style={{ background: "#1e1b4b", color: "#fff" }}>الحصة {maAr(x.p + 1)}</span>
               <b style={{ fontSize: 13.5 }}>{maClassName(x.ck)}</b><span style={{ fontSize: 12.5, fontWeight: 800, color: sc(si) }}>{subName(si)}</span>
               <span style={{ fontSize: 12.5, fontWeight: 800, color: "#b91c1c" }}>بدل {ttClean(T.T[x.a])}</span>
-              <span style={{ marginRight: "auto", display: "flex", gap: 6, alignItems: "center" }}>{L ? <><span className="stt-lv" style={{ background: L.c, color: "#fff" }}>{L.l}</span><b style={{ fontSize: 14 }}>{ttClean(T.T[x.sub])}</b></> : <b style={{ color: "#b91c1c" }}>⚠️ لا يوجد بديل متاح</b>}{x.done ? <span title="معتمد">✅</span> : <span style={{ fontSize: 11, color: "#94a3b8", fontWeight: 800 }}>مقترح</span>}{canRec && <span className="stt-lv" style={{ background: "#eef2ff", color: "#3730a3" }}>✏️ تغيير البديل</span>}</span>
+              <span style={{ marginRight: "auto", display: "flex", gap: 6, alignItems: "center" }}>{L ? <><span className="stt-lv" style={{ background: L.c, color: "#fff" }}>{L.l}{x.cr ? (x.lvl === 4 ? ` • متبقٍ من نصابه ${maAr(x.cr)}` : ` • رصيده ${maAr(x.cr)}`) : ""}</span><b style={{ fontSize: 14 }}>{ttClean(T.T[x.sub])}</b></> : <b style={{ color: "#b91c1c" }}>⚠️ {x.why === "cap" ? "لا بديل — المتاحون استوفوا نصابهم" : "لا يوجد بديل متاح"}</b>}{x.done ? <span title="معتمد">✅</span> : <span style={{ fontSize: 11, color: "#94a3b8", fontWeight: 800 }}>مقترح</span>}{canRec && <span className="stt-lv" style={{ background: "#eef2ff", color: "#3730a3" }}>✏️ تغيير البديل</span>}</span>
             </button>; })}{!planRows.length && <div style={{ fontSize: 13, color: "#64748b", fontWeight: 700 }}>لا توجد حصص للغائبين في هذا اليوم</div>}</div>}
             {openPlan && canRec && planRows.length > 0 && <div style={{ fontSize: 12, fontWeight: 800, color: "#475569" }}>💡 اضغط أي حصة لتغيير معلم الاحتياط أو جعلها بلا بديل — حتى بعد الاعتماد، ويُحفظ التعديل فوراً.</div>}
             {!ro && planRows.some(x => x.sub != null && x.done) ? <SbTrackPanel T={T} rows={planRows} di={di} times={times} D={D} subName={subName} by={by} isToday={isToday} onEdit={x => setCell({ d: di, p: x.p, ck: x.ck })} /> : openPlan && planRows.some(x => x.sub != null) && <SttWaPanel T={T} rows={planRows} di={di} times={times} D={D} subName={subName} />}
           </>}
         </div>}
 
-        <div className="stt-seg">{[["cls", "🚪 الفصول"], ["tch", "👤 المعلمون"], ...(remD ? [] : [["res", "🛡️ الاحتياط"]]), ...(ro ? [] : [["log", "📒 سجل المتابعة"]])].map(([k, l]) => <button key={k} className={view === k ? "on" : ""} onClick={() => { setView(k); setSel(k === "tch" && ro && meIdx >= 0 ? String(meIdx) : ""); }}>{l}</button>)}</div>
+        <div className="stt-seg">{[["cls", "🚪 الفصول"], ["tch", "👤 المعلمون"], ...(remD ? [] : [["res", "🛡️ الاحتياط"]]), ...(ro ? [] : [["bal", "⚖️ رصيد الاحتياط"], ["log", "📒 سجل المتابعة"]])].map(([k, l]) => <button key={k} className={view === k ? "on" : ""} onClick={() => { setView(k); setSel(k === "tch" && ro && meIdx >= 0 ? String(meIdx) : ""); }}>{l}</button>)}</div>
 
         {view !== "res" && view !== "log" && <div className="grid gap-2">
           {view === "cls" ? <div className="stt-sc"><button className={`stt-chip ${sel === "" ? "on" : ""}`} onClick={() => setSel("")}>الكل</button>{cks.map(ck => <button key={ck} className={`stt-chip ${sel === ck ? "on" : ""}`} style={{ "--cc": MA_LV[+ck[0] - 1]?.c, color: sel === ck ? "#fff" : MA_LV[+ck[0] - 1]?.c }} onClick={() => setSel(ck)}>{maClassName(ck)}</button>)}</div>
@@ -46385,6 +46453,7 @@ function SchoolTimetablePage({ by = "الإدارة", canEdit = true, ro = false
         </div>}
 
         {view === "log" ? <SttLogPanel T={T} times={times} by={by} subName={subName} />
+          : view === "bal" ? <SttBalPanel T={T} dateK={dateK} log={log} curP={curP} isToday={isToday} times={times} />
           : di < 0 && mode !== "week" && view !== "res" ? <div className="ma-card p-8 text-center"><div style={{ fontSize: 44 }}>🌙</div><b>لا يوجد دوام في {maDay(D)}</b><div style={{ fontSize: 13, color: "#64748b", fontWeight: 700, marginTop: 4 }}>اختر يوماً من أيام الأسبوع بالأعلى</div></div>
           : view === "res" ? (di < 0 ? <div className="ma-card p-6 text-center font-bold text-gray-400">اختر يوم دوام</div> : <div className="grid gap-2">{times.map((t, p) => { const res = sttRes(T, di, p); return <div key={p} className={`stt-card ${p === curP ? "now" : ""}`} style={{ cursor: "default" }}><div className="pn"><b>{maAr(p + 1)}</b><small>{mlFmtT(t[0])}</small></div><div className="bx" style={{ "--sc": "#3730a3" }}><div className="grid gap-1">{res.map((ti, i) => { const L = TT_LVC[i + 1]; const cv = Object.entries(log).find(([k, v]) => v && v.st === "sub" && v.sub === ti && +k.split("_")[1] === p && +k.split("_")[0] === di) || Object.values(plan).find(x => x.sub === ti && x.p === p); const cck = cv ? (Array.isArray(cv) ? cv[0].split("_")[2] : cv.ck) : null; return <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><span className="stt-lv" style={{ background: L.c, color: "#fff", minWidth: 66, justifyContent: "center" }}>{L.l}</span><b style={{ fontSize: 14, color: absList.includes(ti) ? "#b91c1c" : "#0f172a", textDecoration: absList.includes(ti) ? "line-through" : "none" }}>{ttClean(T.T[ti])}</b>{cck && <span className="stt-lv" style={{ background: L.bg, color: L.c }}>🔄 {maClassName(cck)}</span>}</div>; })}</div></div></div>; })}</div>)
           : sel !== "" && mode === "day" ? <DayCards />
@@ -46395,7 +46464,7 @@ function SchoolTimetablePage({ by = "الإدارة", canEdit = true, ro = false
         <div style={{ fontSize: 11.5, fontWeight: 700, color: "#94a3b8", textAlign: "center" }}>المصدر: {T.src || "الجدول المدرسي"} • اضغط على أي حصة {ro ? "لعرض تفاصيلها" : "لرصد: حضر • تأخر • خرج من الفصل • غائب مع البديل"}</div>
       </div>
 
-      {cell && <SttSheet key={ttK(cell.d, cell.p, cell.ck)} T={T} d={cell.d} p={cell.p} ck={cell.ck} cur={cur} times={times} plan={cell.d === di ? plan : {}} abs={cell.d === di ? absList : []} log={cell.d === di ? log : {}} isToday={isToday && cell.d === di} ro={ro || !canRec || cell.d !== di} subName={si => T.S[si]} onClose={() => setCell(null)}
+      {cell && <SttSheet key={ttK(cell.d, cell.p, cell.ck)} wk={cell.d === di && wkS && wkS.dk === dateK && wkS.quota ? wkS : null} T={T} d={cell.d} p={cell.p} ck={cell.ck} cur={cur} times={times} plan={cell.d === di ? plan : {}} abs={cell.d === di ? absList : []} log={cell.d === di ? log : {}} isToday={isToday && cell.d === di} ro={ro || !canRec || cell.d !== di} subName={si => T.S[si]} onClose={() => setCell(null)}
         onSave={async (v, mv, swp) => { const ok = await putLog(cell.d, cell.p, cell.ck, v); if (!ok) return; let msg = "✅ تم الحفظ";
           if (mv && swp != null) { const k2 = ttK(cell.d, cell.p, mv); const o = log[k2] || {}; const pk = plan[k2] || {}; const [si2, ti2] = T.C[mv][cell.d][cell.p]; const lv2 = sttRes(T, cell.d, cell.p).indexOf(swp) + 1;
             await putLog(cell.d, cell.p, mv, { ...(o.st === "sub" ? o : { st: "sub", ti: pk.a != null ? pk.a : (o.ti != null ? o.ti : ti2), si: si2, note: "غياب المعلم" }), sub: swp, lvl: lv2 || 4 }); msg = `⇄ تم التبديل: أ. ${ttClean(T.T[v.sub])} هنا، وأ. ${ttClean(T.T[swp])} في ${maClassName(mv)}`; }
@@ -46451,7 +46520,7 @@ const asmDP = (cfg, k) => !!(k <= maKey(new Date()) && !maOff(k) && !hdRemDay(k)
 // أيام الحصر في فترة: الأيام التي فيها رصد + كل أيام الدوام منذ تفعيل الحضور الافتراضي
 const asmDays = (cfg, data, f, t) => { const S = new Set(Object.keys(ptObj(data)).filter(k => !maOff(k) && asmHas(ptObj(data)[k]))); const f0 = [cfg && cfg.dp !== 0 && cfg.dpFrom, ASM_DP_RULE].filter(Boolean).sort()[0]; if (f0 && f && t) { let d = maDate(f > f0 ? f : f0); const e = t < maKey(new Date()) ? t : maKey(new Date()); for (let i = 0; i < 400; i++) { const k = maKey(d); if (k > e) break; if (asmDP(cfg, k)) S.add(k); d = new Date(d.getTime() + 864e5); } } return [...S].sort(); };
 // دقائق التأخر عن وقت انتهاء الطابور
-const asmLateM = (r, cut) => { if (!r || !r.t || !(r.st === "l" || r.st === "lx")) return 0; const m = mlToMin(r.t) - mlToMin(cut || "07:05"); return m > 0 ? m : 0; };
+const asmLateM = (r, cut) => { if (!r || !r.t || !(r.st === "l" || r.st === "lx")) return 0; const m = mlToMin(r.t) - mlToMin(r.lc || cut || "07:05"); return m > 0 ? m : 0; }; // lc: وقت الحصر المعتمد عند الرفع من «حضوري»
 // الحالة الفعلية للمعلم في يوم
 const asmEff = (cfg, day, k, tk) => { const r = ptObj(day)[tk]; if (r && r.st) return { st: r.st, r }; if (asmDP(cfg, k)) return { st: "p", auto: true, dp: true }; if (asmHas(day) && asmPast(k, asmCut(cfg, day))) return { st: "a", auto: true }; return { st: null }; };
 function asmQGet() { try { return JSON.parse(localStorage.getItem(ASM_Q) || "{}") || {}; } catch { return {}; } }
@@ -47392,7 +47461,7 @@ function AssemblyPage({ by = "الإدارة", canEdit = true, ro = false, me = 
       L.forEach(t => { const r = t.rid ? rows.find(x => x.nid === licNormId(t.rid)) : null; if (r) { M[t.k] = r; used.add(r); } });
       rows.forEach(r => { if (used.has(r)) return; const k = cvMatch(r.n, dict); if (k && !M[k]) { M[k] = r; used.add(r); } });
       const items = L.map(t => { const cur = day[t.k]; return { t, r: M[t.k] || null, cur: cur && cur.st ? cur : null }; });
-      setHdi({ items, extra: rows.filter(x => !used.has(x)), cut: cfg.hdCut || "07:00", sel: {}, name: file.name });
+      setHdi({ items, extra: rows.filter(x => !used.has(x)), cut: cfg.hdCut || "07:30", sel: {}, name: file.name });
     } catch (e) { toast("تعذّر قراءة الملف: " + (e?.message || e)); }
     finally { setBusy(false); }
   };
@@ -47400,9 +47469,9 @@ function AssemblyPage({ by = "الإدارة", canEdit = true, ro = false, me = 
     const H = hdi; const o = {}; const n = { ...day }; const gs = []; let c = 0;
     H.items.forEach(it => { const v = hdVal(H, it); if (!v) return; const cur = day[it.t.k]; if (cur && cur.st === v) return;
       const hist = cur && cur.st ? [...maArr(cur.h), { st: cur.st, t: cur.t || "", by: cur.by || "", at: cur.at || 0, ...(cur.note ? { note: cur.note } : {}) }].slice(-6) : null;
-      const rec = { st: v, t: (it.r && it.r.a) || nowHM, by, at: Date.now(), src: "hd", ...(hist ? { h: hist } : {}) };
+      const rec = { st: v, t: (it.r && it.r.a) || nowHM, by, at: Date.now(), src: "hd", ...(v === "l" || v === "lx" ? { lc: H.cut } : {}), ...(hist ? { h: hist } : {}) };
       o[`${ASM_NODE}/${dateK}/${it.t.k}`] = rec; n[it.t.k] = rec; c++; if (v === "g") gs.push(it.t); });
-    if (H.cut !== (cfg.hdCut || "07:00")) saveCfg({ hdCut: H.cut });
+    if (H.cut !== (cfg.hdCut || "07:30")) saveCfg({ hdCut: H.cut });
     setHdi(null); if (!c) { toast("لا تغييرات للاعتماد"); return; }
     setDay(n); const ok = await asmWrite(o); setPend(Object.keys(asmQGet()).length);
     for (const t of gs) await syncAbs(t, true);
@@ -47604,11 +47673,11 @@ function AssemblyPage({ by = "الإدارة", canEdit = true, ro = false, me = 
       {hdi && (() => { const H = hdi; const vals = H.items.map(it => hdVal(H, it)); const cn = k => vals.filter(v => v === k).length; const setSel = (k, v) => setHdi(h => ({ ...h, sel: { ...h.sel, [k]: v } }));
         return <div style={{ position: "fixed", inset: 0, zIndex: 700, background: "rgba(15,23,42,.55)", display: "grid", placeItems: "center", padding: 10 }} onClick={() => setHdi(null)}><div className="ma-card" style={{ width: "min(680px,100%)", maxHeight: "90vh", overflow: "auto", padding: 14, display: "grid", gap: 10 }} onClick={e => e.stopPropagation()} dir="rtl">
           <div><b style={{ fontSize: 16 }}>📥 رصد الطابور من ملف «حضوري»</b><div style={{ fontSize: 12.5, fontWeight: 800, color: "#64748b" }}>{maDay(D)} {asmHij(D)} • {H.name}</div></div>
-          <div className="flex gap-2 flex-wrap items-center" style={{ fontSize: 13.5, fontWeight: 800 }}>من سجّل حضوره حتى الساعة<input type="time" className="ma-inp" style={{ width: 120, height: 38 }} value={H.cut} onChange={e => e.target.value && setHdi(h => ({ ...h, cut: e.target.value, sel: {} }))} />يُرصد ✅ حضر</div>
+          <div className="flex gap-2 flex-wrap items-center" style={{ fontSize: 13.5, fontWeight: 800 }}>من سجّل حضوره حتى الساعة<input type="time" className="ma-inp" style={{ width: 120, height: 38 }} value={H.cut} onChange={e => e.target.value && setHdi(h => ({ ...h, cut: e.target.value, sel: {} }))} />يُرصد ✅ حضر، ومن سجّل بعدها يُرصد ⏰ متأخر بوقت دخوله ودقائق تأخره تلقائياً</div>
           <div style={{ fontSize: 12.5, fontWeight: 800, color: "#14532d", background: "#f0fdf4", border: "1.5px solid #bbf7d0", borderRadius: 12, padding: "7px 10px", lineHeight: 1.8 }}>غيّر حالة أي معلم من القائمة قبل الاعتماد، أو اعتمد ثم عدّل من أزراره كالمعتاد. «بلا تغيير» يترك المعلم كما هو. من رُصد يدوياً قبل الرفع يبقى كما هو إلا إن غيّرته.</div>
           <div className="flex gap-2 flex-wrap">{["p", "l", "x", "g", "a"].map(k => <span key={k} style={{ background: ASM_ST[k].bg, color: ASM_ST[k].c, borderRadius: 999, padding: "3px 10px", fontWeight: 900, fontSize: 12.5, whiteSpace: "nowrap" }}>{ASM_ST[k].ic} {ASM_ST[k].l}: {maAr(cn(k))}</span>)}<span style={{ background: "#f1f5f9", color: "#475569", borderRadius: 999, padding: "3px 10px", fontWeight: 900, fontSize: 12.5 }}>بلا تغيير: {maAr(cn(""))}</span></div>
           <div className="grid gap-1">{H.items.map((it, i) => { const v = vals[i]; const S = ASM_ST[v]; const r = it.r; return <div key={it.t.k} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 8, alignItems: "center", padding: "6px 8px", borderRadius: 10, background: S ? S.bg + "99" : "#f8fafc" }}>
-            <div style={{ minWidth: 0 }}><b style={{ fontSize: 13.5 }}>{it.t.n}</b><div style={{ fontSize: 12, fontWeight: 800, color: "#64748b" }}>{r ? <>حضوري: {r.a ? `دخل ${maAr(r.a)}` : "لم يسجّل حضوره"}{r.st && !/^حضور$/.test(r.st) ? ` • ${r.st}` : ""}</> : <span style={{ color: "#b91c1c" }}>غير موجود في الملف</span>}{it.cur ? ` • مرصود سابقاً: ${ASM_ST[it.cur.st] ? ASM_ST[it.cur.st].l : ""}` : ""}</div></div>
+            <div style={{ minWidth: 0 }}><b style={{ fontSize: 13.5 }}>{it.t.n}</b><div style={{ fontSize: 12, fontWeight: 800, color: "#64748b" }}>{r ? <>حضوري: {r.a ? `دخل ${maAr(r.a)}${r.a > H.cut ? ` • تأخر ${maAr(mlToMin(r.a) - mlToMin(H.cut))} د` : ""}` : "لم يسجّل حضوره"}{r.st && !/^حضور$/.test(r.st) ? ` • ${r.st}` : ""}</> : <span style={{ color: "#b91c1c" }}>غير موجود في الملف</span>}{it.cur ? ` • مرصود سابقاً: ${ASM_ST[it.cur.st] ? ASM_ST[it.cur.st].l : ""}` : ""}</div></div>
             <select className="ma-inp" style={{ height: 36, padding: "0 6px", fontSize: 13, fontWeight: 800, width: 170, color: S ? S.c : "#475569" }} value={v} onChange={e => setSel(it.t.k, e.target.value)}><option value="">— بلا تغيير</option>{Object.entries(ASM_ST).map(([k, x]) => <option key={k} value={k}>{x.ic} {x.l}</option>)}</select>
           </div>; })}</div>
           {H.extra.length > 0 && <details style={{ fontSize: 12.5, fontWeight: 800, color: "#64748b" }}><summary style={{ cursor: "pointer" }}>في الملف {maAr(H.extra.length)} اسم ليس في قائمة الطابور (إداريون أو أسماء غير مربوطة)</summary><div style={{ marginTop: 6, lineHeight: 1.9 }}>{H.extra.map(x => `${x.n}${x.a ? " (" + maAr(x.a) + ")" : ""}`).join(" • ")}</div></details>}
@@ -48123,7 +48192,7 @@ function AdmOpsWatcher({ navigate }) {
   const load = async () => { try { const now = new Date(); const dk = maKey(now); if (maOff(dk)) { setX(null); return; } const nowM = now.getHours() * 60 + now.getMinutes();
     const [tt, ab, lg, D] = await Promise.all([maGet(TT_NODE), maGet(`${TT_ABS}/${dk}`), maGet(`${TT_LOG}/${dk}`), duLoad()]); const T = ttFresh(tt); const di = ttDayIdx(T, now);
     const absO = ptObj(ab); const absList = Object.values(absO).filter(x => x && x.ti != null).sort((a, b) => (a.o || 0) - (b.o || 0)).map(x => +x.ti);
-    const plan = di >= 0 ? sttPlan(T, di, absList, ptObj(lg), ttAbsRng(absO)) : {}; const pend = Object.values(plan).filter(x => !x.done);
+    const plan = di >= 0 ? sttPlan(T, di, absList, ptObj(lg), ttAbsRng(absO), (await sttWkLoad(T, dk))) : {}; const pend = Object.values(plan).filter(x => !x.done);
     if (Date.now() - hdRef.current.at > 600000) { try { const [h, nm] = await Promise.all([maGet(HD_NODE), maGet(HD_T)]); const N = ptObj(nm); const L = []; Object.entries(ptObj(h)).forEach(([hk, r]) => { const rec = ptObj(r)[dk]; if (rec && rec.ph !== "m" && /غياب/.test(String(rec.st || "")) && !/استئذان/.test(String(rec.st || ""))) L.push(ptObj(N[hk]).n || ""); }); hdRef.current = { at: Date.now(), L: L.filter(Boolean) }; } catch {} }
     const hdMiss = hdRef.current.L.filter(n => { const i = sttFindMe(T, n); return i >= 0 && !absList.includes(i); });
     const du = await opsDutyPending(D, dk, nowM);
