@@ -49166,7 +49166,10 @@ function NqImport({ subjects, si, onAdd, onClose }) {
     setErr(""); const out = [];
     for (const f of Array.from(files || [])) {
       try {
-        if (/\.json$/i.test(f.name) || f.type === "application/json") { const t = await f.text(); if (!nqDaftarParse(t)) throw new Error(`الملف ${f.name} ليس قالب أسئلة صالحاً`); setTxt(t); setMode("daftar"); continue; }
+        if (/\.json$/i.test(f.name) || f.type === "application/json") { const t = await f.text();
+          // ملف «اختبارات كاملة» (kind: nq-exams): يُستورد كل اختبار منفصلاً في قائمة الاختبارات
+          { let d0 = null; try { d0 = JSON.parse(t); } catch {} if (d0 && Array.isArray(d0.exams) && d0.exams.length) { window.dispatchEvent(new CustomEvent("nq-exams", { detail: t })); setErr(""); setBusy(""); onClose(); return; } }
+          if (!nqDaftarParse(t)) throw new Error(`الملف ${f.name} ليس قالب أسئلة صالحاً`); setTxt(t); setMode("daftar"); continue; }
         if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) out.push(...await nqPdfPages(f, (i, n) => setBusy(`📄 قراءة ${f.name}: صفحة ${maAr(i)} من ${maAr(n)}`)));
         else if (f.type.startsWith("image/")) { const p = await nqImgPage(f, f.name); if (p) out.push(p); }
       } catch (e) { setErr(e.message || String(e)); }
@@ -50000,7 +50003,8 @@ function NafesAdminPage({ by = "الإدارة" }) {
   const save = async E => { const v = { ...E, subjects: E.subjects.map(s => ({ name: s.name, questions: s.questions, ...(maArr(s.intro).length ? { intro: maArr(s.intro) } : {}) })), at: E.at || Date.now(), upd: Date.now() }; const ok = await maPut(`${NQ_EX}/${E.id}`, v); if (!ok) setMsg("⚠️ تعذّر الحفظ — تحقق من الاتصال"); else setEx(L => [v, ...(L || []).filter(x => x.id !== v.id)].sort((a, b) => (b.at || 0) - (a.at || 0))); };
   const create = async () => { const E = { id: "nq" + Date.now().toString(36), title: nt.trim() || "اختبار تدريبي جديد", subjects: NQ_SUBJ.map(n => ({ name: n, questions: [] })), cls: classes.map(c => c.ck), open: 1, once: 1, ...(NQ_G.length ? { allowAll: 1 } : {}), at: Date.now() }; await save(E); setNt(""); setEd(E); setScr("ed"); };
   // 📥 استيراد اختبارات جاهزة من ملف (.json) — كل اختبار بمادته وأسئلته وصوره ومفتاح الإجابة والتغذية الراجعة • تُستورد مغلقة للمراجعة ثم تُفتح للطلاب
-  const impFile = async f => { if (!f) return; try { const d = JSON.parse(await f.text()); const L = maArr(d && d.exams); if (!L.length) { setMsg("⚠️ الملف لا يحتوي على اختبارات نافس"); return; } let n = 0;
+  useEffect(() => { const h = async e => { setEd(null); setScr("list"); await impFile(null, e.detail); }; window.addEventListener("nq-exams", h); return () => window.removeEventListener("nq-exams", h); });
+  const impFile = async (f, txt0) => { if (!f && !txt0) return; try { const d = JSON.parse(txt0 || await f.text()); const L = maArr(d && d.exams); if (!L.length) { setMsg("⚠️ الملف لا يحتوي على اختبارات نافس"); return; } let n = 0;
     for (const x of L) { const g = String(x.grade || ""); const all = classes.map(c => c.ck); const cl = all.filter(k => !g || k.startsWith(g + "-"));
       const E = { id: "nq" + Date.now().toString(36) + n, title: x.title || "اختبار مستورد", subjects: maArr(x.subjects).map(s => ({ name: s.name || "", questions: maArr(s.questions).map(q => ({ ...q, id: q.id || nqUid(), options: [0, 1, 2, 3].map(i => (q.options && q.options[i]) || ""), correct: +q.correct || 0, grade: +q.grade || 2 })), ...(maArr(s.intro).length ? { intro: maArr(s.intro) } : {}) })), cls: cl.length ? cl : all, open: 0, once: 1, allowAll: 1, at: Date.now() + n };
       await save(E); n++; }
