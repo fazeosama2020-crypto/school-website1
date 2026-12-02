@@ -324,7 +324,7 @@ const RD_WAIT = <div style={{ minHeight: "50vh", display: "grid", placeItems: "c
 const rdApi = () => ({ maGet, maPut, fbPatch, stuHash, licNormId, asmK, MA_ROSTER, MA_META, maClasses, maClassName, RW_NODE,
   TT: async () => ttFresh(await maGet(TT_NODE)), ttFind: (T, n) => sttFindMe(T, n), staff: async () => ptVals(await maGet(PT_STAFF)),
   hasAI: () => !!nqKey(), ai: (p, o) => nqAI(p, o), print: (body, t, css) => inOpen(body, t, css), hdr: (t, sub) => inHdr(t, sub), sig: (by, mid) => inSig(by, mid),
-  logo: SCHOOL_LOGO, school: NQ_SCHOOL, logLogin: (st, src) => stuLoginLog(st, src) });
+  logo: SCHOOL_LOGO, moeLogo: MOE_LOGO, school: NQ_SCHOOL, logLogin: (st, src) => stuLoginLog(st, src) });
 const SL_WAIT = <div style={{ minHeight: "60vh", display: "grid", placeItems: "center", fontWeight: 800, color: "#1e3a8a" }}>✨ جارٍ تحميل درسي الذكي…</div>;
 // واجهة «درسي الذكي»: قاعدة البيانات + احتياط مفتاح الجهاز إن لم يُضبط المفتاح في Vercel بعد
 const slApi = () => ({ maGet, maPut, fbPatch, fbRange, directAI: nqKey() ? (p, imgs) => nqAI(p, { images: imgs, max: 6000 }) : null });
@@ -34323,7 +34323,7 @@ function DiagStudent({ me }) {
   useEffect(() => { dgLoad().then(setD).catch(() => setD({ err: 1 })); }, []);
   if (!D) return <div className="ma-card p-6 text-center font-bold" style={{ color: "#94a3b8" }}>⏳ جارٍ تحميل نتيجتك…</div>;
   const s = !D.err && (D.S.find(x => me.sid && x.sid === me.sid && x.ck === me.ck) || D.S.find(x => me.nh && x.nh === me.nh) || D.S.find(x => dgMatch(me.name, [{ name: x.n }]) && (!x.ck || x.ck === me.ck)));
-  if (!s) return <div className="dg"><style>{DG_CSS}</style><div className="dg-st"><div style={{ fontSize: 40 }}>🧪</div><b style={{ fontSize: 18 }}>الاختبارات التشخيصية</b><p style={{ fontWeight: 700, opacity: .9 }}>لا توجد لك نتيجة في الاختبار التشخيصي القبلي (طُبِّق على طلاب الصف الثالث المتوسط). إن كنت من طلاب الثالث فراجع الموجّه الطلابي.</p></div></div>;
+  if (!s) return <div className="dg"><style>{DG_CSS}</style><div className="dg-st"><div style={{ fontSize: 40 }}>🧪</div><b style={{ fontSize: 18 }}>الاختبارات التشخيصية</b><p style={{ fontWeight: 700, opacity: .9 }}>لا توجد لك نتيجة في الاختبار التشخيصي بعد. إن كنت من طلاب الثالث فراجع الموجّه الطلابي.</p></div></div>;
   const T = dgTot(s.pre), TP = dgTotPost(s); const has = dgHas(D, s); const lv = T ? DG_LV.find(x => T.pct >= x.min) : null;
   const better = T ? Math.round(D.S.filter(x => dgTot(x.pre) && dgTot(x.pre).pct < T.pct).length / D.S.filter(x => dgTot(x.pre)).length * 100) : 0;
   const best = DG_SUB.filter(x => s.pre[x.k] != null).sort((a, b) => s.pre[b.k] - s.pre[a.k])[0];
@@ -35301,6 +35301,15 @@ async function ipSnap() {
 }
 const ipApi = () => ({ maGet, maPut, fbPatch, snap: ipSnap });
 const extApi = () => ({ maGet, maPut, fb: FIREBASE_URL, logo: SCHOOL_LOGO, moeLogo: MOE_LOGO, print: printWindow, pdfImgs: (b, o) => wpPdfToImages(b, null, o), go: p => { if (p) window.location.hash = "#" + p; } });
+// 🗂️ قسم قابل للطي في بوابة المعلم (يُحفظ الفتح/الطي على الجهاز)
+function PtSec({ id, t, d, open0, n, children }) {
+  const [o, setO] = useState(() => { try { const v = localStorage.getItem("pt-sec-" + id); return v == null ? !!open0 : v === "1"; } catch { return !!open0; } });
+  const cnt = React.Children.toArray(children).filter(Boolean).length; if (!cnt) return null;
+  const tog = () => setO(x => { try { localStorage.setItem("pt-sec-" + id, x ? "0" : "1"); } catch {} return !x; });
+  return <div className="pt-sec"><button type="button" onClick={tog} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, border: "1.5px solid #e2e8f0", borderRadius: 16, padding: "10px 14px", background: o ? "linear-gradient(90deg,#0b2545,#1e3a8a)" : "#fff", color: o ? "#fff" : "#0b2545", cursor: "pointer", fontFamily: "inherit", textAlign: "right", marginBottom: o ? 10 : 0, borderBottom: o ? "3px solid #c9a227" : "1.5px solid #e2e8f0" }}>
+    <b style={{ fontSize: 16 }}>{t}</b><small style={{ flex: 1, fontWeight: 700, opacity: .8, fontSize: 12 }}>{d}</small><span style={{ fontSize: 12, fontWeight: 900, borderRadius: 999, padding: "1px 9px", background: o ? "rgba(255,255,255,.18)" : "#eef2ff" }}>{maAr(cnt)}</span><span style={{ fontWeight: 900 }}>{o ? "▲" : "▼"}</span></button>
+    {o && <div className="pt-tiles">{children}</div>}</div>;
+}
 function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], setClassList, saveClass, messages = [], onSendNote }) {
   const isStaff = kind === "staff";
   const [me, setMe] = useState(() => { try { const m = JSON.parse(localStorage.getItem("pam-staff") || "null"); return m && m.day === maKey(new Date()) && m.name ? m : null; } catch { return null; } });
@@ -35552,58 +35561,60 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
           <React.Suspense fallback={null}><SbBanner me={{ name: me.name }} api={sbApi()} onOpen={() => setView("sbsign")} /></React.Suspense>
           <React.Suspense fallback={null}><TaskBanner me={{ name: me.name }} api={tkApi()} onOpen={() => setView("plantasks")} /></React.Suspense>
           <SigReqBanner me={me} onOpen={() => setView("sigreq")} />
-          <div className="pt-sec"><h3>⏱️ دوامي وانضباطي</h3><div className="pt-tiles">
-            {ptTile("score", "🏆", "بطاقتي الشاملة وترتيبي", "نسبة انضباطي في الحضور والطابور والحصص والتحضير، وتفاصيل حضوري وملاحظاتي، وترتيبي بين زملائي", "#0f1e3d", "#d4a017", () => setView("score"))}
-            {ptTile("hd", "📈", "انضباطي اليومي", "نسبة انضباطك ودقائق التأخر والانصراف المبكر والاستئذان من «حضوري» مع الطابور وملاحظات الحصص", "#0f1e3d", "#0f766e", () => setView("hd"))}
-            {ptTile("trep", "📑", "تقاريري الدورية (الأداء والإنجاز)", "تقرير شهري معتمد من مدير المدرسة: الانضباط والحصص والطابور والتحضير ومنصة مدرستي والزيارات — مع تنزيل PDF", "#0f3b5f", "#c9a227", () => setView("trep"))}
-            {ptTile("hdrep", "📑", "تقريري للفترة", "تقرير حضورك للفترة التي اعتمدتها الإدارة: التأخر والغياب والانصراف المبكر مع الطباعة", "#78350f", "#d4a017", () => setView("hdrep"))}
-            {ptTile("asm", "🎺", "حضوري للطابور", "حضورك للطابور الصباحي خلال الأسبوع وعدد مرات عدم الحضور", "#6d28d9", "#be185d", () => setView("asm"))}
-            {ptTile("prep", "📘", "تحضيري", "نسبة إنجازي في التحضير الأسبوعي، وأيامي غير المحضّرة، وملاحظات الإدارة", "#123b6b", "#0f766e", () => setView("prep"))}
-            {ptTile("ttnotes", "📒", "ملاحظات متابعة حصصي", "التأخر عن الحصص والخروج والغياب والملاحظات المرصودة عليك — مع تقرير ملون للطباعة", "#4f46e5", "#c2410c", () => setView("ttnotes"))}
+          <PtSec id="day" t="📌 يومي" d="الجدول والاحتياط والتحضير والغياب والتعاميم" open0={true} n={10}>
             {ptTile("sched", "🗓️", "جدولي المدرسي", "حصصك اليوم والأسبوع، وحصص الاحتياط المسندة إليك", "#3730a3", "#0e7490", () => setView("sched"))}
-            {ptTile("duty", "🛡️", "الإشراف والمناوبة", "مهامك في الإشراف والمناوبة بطريقة بطاقات مع التذكير والملف الرسمي", "#0c4a6e", "#0f766e", () => setView("duty"))}
-            {ptTile("plr", "🌿", "مجتمعات التعلّم المهنية", "اجتماعات مجتمع مادتك: توقيع الحضور، ومتابعة التوصية السابقة، والتوصيات المسندة إليك", "#0b3d2e", "#c9a227", () => setView("plr"))}
-            {ptTile("pg", "📗", "سجلي في النمو المهني", "رتبتي ورخصتي، دوراتي وبرامجي مع الشهادات، تطويري الذاتي، والتوقيع على الحضور ومجموعة التعلم", "#0f5e57", "#b08d57", () => setView("pg"))}
-            {ptTile("diag", "🧪", "الاختبارات التشخيصية", "درجات طلاب فصولك في مادتك (قبلي) ومجموعات المعالجة وخريطة الأسئلة والخطة العلاجية ورصد البعدي", "#12305a", "#0d4f3c", () => setView("diag"))}
-            {ptTile("px", "🤝", "تبادل الزيارات", "زيارة زملاء التخصص ورصدها بنموذج متابعة الزيارات التبادلية (EA-PS-S-004)، ونتائج زياراتهم لحصصك", "#0d4f3c", "#12305a", () => setView("px"))}
-            {ptTile("cv", "🎯", "زياراتي الصفية", "موعد زيارتك القادمة، وتقييمك ومؤشراتك وعناصر التقييم والملاحظات", "#0f766e", "#0891b2", () => setView("cv"))}
-            {ptTile("supv", "🎓", "زيارات المشرف التربوي", "تقييم المشرف التربوي لحصتك وتعليقاته والتغذية الراجعة — اطّلع ووقّع واطبع", "#0b2545", "#c9a227", () => setView("supv"))}
-            {ptTile("exam", "📝", "كليشة اختبار", "صمّم ورقة اختبارك بالقالب الرسمي واطبعها A4 أو احفظها PDF", "#0b2545", "#0f766e", () => setView("exam"))}
-            {ptTile("circ", "📜", "التعاميم", "تعاميم الإدارة للاطلاع والتوقيع — صور وملفات PDF بشكل كتاب", "#064e3b", "#d4a017", () => setView("circ"))}
-            {ptTile("circd", "🔔", "تعاميمي اليومية", "التعاميم الموجهة إليك حسب وظيفتك وتخصصك: الاطلاع وتسجيل تنفيذ المطلوب", "#0b3d2e", "#b08d57", () => setView("circd"))}
-          </div></div>
-          <div className="pt-sec"><h3>🎓 طلابي</h3><div className="pt-tiles">
+            {ptTile("sbsign", "✍️", "احتياطي اليوم وتوقيعه", "حصصك واحتياطك اليوم مع التنبيه قبلها بخمس دقائق، وتوقيع استلام الاحتياط وملاحظات الإدارة", "#7c2d12", "#c9a227", () => setView("sbsign"))}
             {ptTile("attend", "📋", "غياب الحصة الثانية", "رصد غياب طلاب فصلك واعتماده باسمك", "#0d9488", "#14b8a6", () => setView("attend"))}
             {ptTile("students", "📒", "المتابعة اليومية للطلاب", "المشاركة والواجب والأدوات والسلوك يومياً — يراها ولي الأمر", "#d97706", "#f59e0b", () => setView("students"))}
-            {qrnOn && ptTile("quran", "📖", "حلقة القرآن الكريم", "افتح حصتك من الجدول ← 🟢 تسميع • 🔵 مراجعة لكل طالب • ملاحظات يومية • إحصاء الأسبوع للطالب وولي أمره والإدارة", "#0b3d2e", "#c9a227", () => setView("quran"))}
+            {ptTile("prep", "📘", "تحضيري", "نسبة إنجازي في التحضير الأسبوعي، وأيامي غير المحضّرة، وملاحظات الإدارة", "#123b6b", "#0f766e", () => setView("prep"))}
+            {ptTile("ttnotes", "📒", "ملاحظات متابعة حصصي", "التأخر عن الحصص والخروج والغياب والملاحظات المرصودة عليك — مع تقرير ملون للطباعة", "#4f46e5", "#c2410c", () => setView("ttnotes"))}
+            {ptTile("hd", "📈", "انضباطي اليومي", "نسبة انضباطك ودقائق التأخر والانصراف المبكر والاستئذان من «حضوري» مع الطابور وملاحظات الحصص", "#0f1e3d", "#0f766e", () => setView("hd"))}
+            {ptTile("circ", "📜", "التعاميم", "تعاميم الإدارة للاطلاع والتوقيع — صور وملفات PDF بشكل كتاب", "#064e3b", "#d4a017", () => setView("circ"))}
+            {ptTile("circd", "🔔", "تعاميمي اليومية", "التعاميم الموجهة إليك حسب وظيفتك وتخصصك: الاطلاع وتسجيل تنفيذ المطلوب", "#0b3d2e", "#b08d57", () => setView("circd"))}
+            {ptTile("beh", "📝", "الملاحظات السلوكية", "سجّل ملاحظة سلوكية لطالب بلمستين — تُحفظ فوراً", "#7c3aed", "#db2777", () => setView("beh"))}
+          </PtSec>
+          <PtSec id="stu" t="🎓 طلابي ودرجاتهم" d="الدرجات والتشخيصي والنتائج والمستويات" open0={true} n={13}>
+            {ptTile("grades", "📝", "رصد الدرجات وتحليلها", "اختر المادة ونوع الاختبار والفصل والدرجة العظمى، ارصد الدرجات ثم احفظ لتحصل على التحليل والتقرير والمقارنة", "#1e3a8a", "#0f766e", () => setView("grades"))}
             {ptTile("pfr", "📈", "لوحتي ونتائج طلابي", "نتائج طلابك في الفترة الأولى والاختبارات التشخيصية: الأضعف والأفضل واقتراح برنامج علاجي، ومدى تقدم ملف أدائك", "#0b2545", "#c9a227", () => setView("pfr"))}
             {ptTile("achrec", "📚", "سجل التحصيل الدراسي", "خطة تحسين التحصيل وحصر الواقع الدراسي بالأرقام؛ للاطلاع والتوقيع إن كنت عضوًا في لجنة التحصيل", "#0b2545", "#0d9488", () => setView("achrec"))}
-            {ptTile("comreg", "📁", "لجاني وفرقي", "اللجان والفرق المدرسية التي أنت عضو فيها: الأهداف والمهام وقرار التشكيل والاجتماعات، والتوقيع الإلكتروني", "#0b2545", "#7a5c12", () => setView("comreg"))}
-            {ptTile("lcover", "🛡️", "تأمين حصة", "اضغط الحصة التي تريد تأمينها من جدولك واختر زميلًا متاحًا ليوافق ويوقّع، واطّلع على الطلبات الواردة إليك", "#0b2545", "#1e3a8a", () => setView("lcover"))}
-            {ptTile("sbsign", "✍️", "احتياطي اليوم وتوقيعه", "حصصك واحتياطك اليوم مع التنبيه قبلها بخمس دقائق، وتوقيع استلام الاحتياط وملاحظات الإدارة", "#7c2d12", "#c9a227", () => setView("sbsign"))}
-            {ptTile("plantasks", "🗂️", "مهامي في الخطة والتقويم", "مهام تنفيذ برامج الخطة التشغيلية وشواهد التقويم الخارجي المسندة إليك: حدّث الإنجاز وارفع الشواهد واطّلع على تغذية المدير الراجعة", "#0b2545", "#c9a227", () => setView("plantasks"))}
-            {ptTile("tint", "🤝", "مقابلاتي", "موعد مقابلتك مع إدارة المدرسة وأهدافها ومتطلباتها، والمحاور المفوضة إليك، والتوقيع والتغذية الراجعة", "#0b2545", "#7a5c12", () => setView("tint"))}
+            {ptTile("formative", "📘", "التقويم التكويني", "إعداد سجلك الخاص للدرجات وطباعته", "#2563eb", "#3b82f6", () => setView("formative"))}
+            {ptTile("diag", "🧪", "الاختبارات التشخيصية", "درجات طلاب فصولك في مادتك (قبلي) ومجموعات المعالجة وخريطة الأسئلة والخطة العلاجية ورصد البعدي", "#12305a", "#0d4f3c", () => setView("diag"))}
+            {ptTile("nafes", "🎯", "نتائج الاختبارات التدريبية لطلابي", "طلاب فصولك في مادتك حسب الجدول: الدرجات وتحليل الإجابات والمهارات ومن بقي", "#1e3a8a", "#0f766e", () => setView("nafes"))}
+            {ptTile("qiraa", "🎙️", "اختبار القراءة الجهرية", "يقرأ الطالب النص بصوته فيقيّمه الموقع: الدقة والطلاقة والأخطاء والمستوى — مع مراجعتك واعتمادك وقائمة الضعف", "#0b2545", "#c9a227", () => setView("qiraa"))}
+            {ptTile("readwk", "📖", "حصر الضعف القرائي", "ضعف شديد / متوسط • المهارات • العلاج • المتابعة", "#c2410c", "#f59e0b", () => setView("readwk"))}
+            {ptTile("classify", "🏷️", "تصنيف الطلاب", "المستوى الدراسي • السلوك • الحضور مع الملاحظات", "#7c3aed", "#a855f7", () => setView("classify"))}
+            {ptTile("stlv", "📊", "سجل مستويات الطلاب", "مميز • جيد • متوسط • متدنٍ — مع الملاحظات وطباعة السجل باسمك", "#6d28d9", "#db2777", () => setView("stlv"))}
+            {ptTile("conduct", "🚸", "متابعة السلوك اليومي", "رصد مخالفة طالب أو مخالفة على الفصل مع صورتين — يُحفظ حتى لو انقطع الاتصال", "#1e3a8a", "#0f766e", () => setView("conduct"))}
+            {qrnOn && ptTile("quran", "📖", "حلقة القرآن الكريم", "افتح حصتك من الجدول ← 🟢 تسميع • 🔵 مراجعة لكل طالب • ملاحظات يومية • إحصاء الأسبوع للطالب وولي أمره والإدارة", "#0b3d2e", "#c9a227", () => setView("quran"))}
+            {["principal", "deputy", "counselor", "admin"].includes(me.role) && ptTile("absalert", "🚨", "حد الغياب واستدعاء أولياء الأمور", "من بلغ غيابه ٥ أيام فأكثر ومن اقترب • حالة استدعاء ولي الأمر وحجوزاته • استدعاء جماعي بضغطة", "#7f1d1d", "#dc2626", () => setView("absalert"))}
+          </PtSec>
+          <PtSec id="me" t="📈 أدائي ونموي المهني" d="بطاقتي وتقاريري والزيارات والنمو المهني" open0={false} n={11}>
+            {ptTile("score", "🏆", "بطاقتي الشاملة وترتيبي", "نسبة انضباطي في الحضور والطابور والحصص والتحضير، وتفاصيل حضوري وملاحظاتي، وترتيبي بين زملائي", "#0f1e3d", "#d4a017", () => setView("score"))}
+            {ptTile("hdrep", "📑", "تقريري للفترة", "تقرير حضورك للفترة التي اعتمدتها الإدارة: التأخر والغياب والانصراف المبكر مع الطباعة", "#78350f", "#d4a017", () => setView("hdrep"))}
+            {ptTile("trep", "📑", "تقاريري الدورية (الأداء والإنجاز)", "تقرير شهري معتمد من مدير المدرسة: الانضباط والحصص والطابور والتحضير ومنصة مدرستي والزيارات — مع تنزيل PDF", "#0f3b5f", "#c9a227", () => setView("trep"))}
+            {ptTile("asm", "🎺", "حضوري للطابور", "حضورك للطابور الصباحي خلال الأسبوع وعدد مرات عدم الحضور", "#6d28d9", "#be185d", () => setView("asm"))}
+            {ptTile("cv", "🎯", "زياراتي الصفية", "موعد زيارتك القادمة، وتقييمك ومؤشراتك وعناصر التقييم والملاحظات", "#0f766e", "#0891b2", () => setView("cv"))}
+            {ptTile("supv", "🎓", "زيارات المشرف التربوي", "تقييم المشرف التربوي لحصتك وتعليقاته والتغذية الراجعة — اطّلع ووقّع واطبع", "#0b2545", "#c9a227", () => setView("supv"))}
+            {ptTile("px", "🤝", "تبادل الزيارات", "زيارة زملاء التخصص ورصدها بنموذج متابعة الزيارات التبادلية (EA-PS-S-004)، ونتائج زياراتهم لحصصك", "#0d4f3c", "#12305a", () => setView("px"))}
+            {ptTile("plr", "🌿", "مجتمعات التعلّم المهنية", "اجتماعات مجتمع مادتك: توقيع الحضور، ومتابعة التوصية السابقة، والتوصيات المسندة إليك", "#0b3d2e", "#c9a227", () => setView("plr"))}
+            {ptTile("pg", "📗", "سجلي في النمو المهني", "رتبتي ورخصتي، دوراتي وبرامجي مع الشهادات، تطويري الذاتي، والتوقيع على الحضور ومجموعة التعلم", "#0f5e57", "#b08d57", () => setView("pg"))}
             {ptTile("pf", "🏅", "ملف الأداء الوظيفي", "عناصر الأداء الـ11: ست صور شواهد لكل عنصر مع تعليقك، وتغذية راجعة من زملائك، وطباعة ملف إنجاز مميز", "#0b2545", "#1e3a8a", () => setView("pf"))}
+            {ptTile("tint", "🤝", "مقابلاتي", "موعد مقابلتك مع إدارة المدرسة وأهدافها ومتطلباتها، والمحاور المفوضة إليك، والتوقيع والتغذية الراجعة", "#0b2545", "#7a5c12", () => setView("tint"))}
+          </PtSec>
+          <PtSec id="more" t="🧰 أدوات وتكليفات" d="كليشة الاختبار، درسي الذكي، المناوبة، اللجان، المهام، المبادرات والبطاقات" open0={false} n={12}>
+            {ptTile("exam", "📝", "كليشة اختبار", "صمّم ورقة اختبارك بالقالب الرسمي واطبعها A4 أو احفظها PDF", "#0b2545", "#0f766e", () => setView("exam"))}
+            {ptTile("smart", "✨", "درسي الذكي", "صوّر درسك أو اختره من الفهرس: أهداف وفق المنهج، مهارات تفكير عليا، ربط بالحياة، خطة سير الحصة ووضع عرض للسبورة", "#1e3a8a", "#c9a227", () => setView("smart"))}
+            {ptTile("nbooks", "📚", "مراجع نافس", "اعرض مرجع مادتك بسبورة ذكية، وسجّل «تم شرح الصفحة»، وتابع تقدّمك ودخول طلابك وحلولهم", "#5b21b6", "#7c3aed", () => setView("nbooks"))}
+            {ptTile("duty", "🛡️", "الإشراف والمناوبة", "مهامك في الإشراف والمناوبة بطريقة بطاقات مع التذكير والملف الرسمي", "#0c4a6e", "#0f766e", () => setView("duty"))}
+            {ptTile("lcover", "🛡️", "تأمين حصة", "اضغط الحصة التي تريد تأمينها من جدولك واختر زميلًا متاحًا ليوافق ويوقّع، واطّلع على الطلبات الواردة إليك", "#0b2545", "#1e3a8a", () => setView("lcover"))}
+            {ptTile("comreg", "📁", "لجاني وفرقي", "اللجان والفرق المدرسية التي أنت عضو فيها: الأهداف والمهام وقرار التشكيل والاجتماعات، والتوقيع الإلكتروني", "#0b2545", "#7a5c12", () => setView("comreg"))}
+            {ptTile("plantasks", "🗂️", "مهامي في الخطة والتقويم", "مهام تنفيذ برامج الخطة التشغيلية وشواهد التقويم الخارجي المسندة إليك: حدّث الإنجاز وارفع الشواهد واطّلع على تغذية المدير الراجعة", "#0b2545", "#c9a227", () => setView("plantasks"))}
             {ptTile("zyt", "🗣️", "رأيي في طلابي (زيارات الطلاب)", "اكتب رأيك في مستوى طلاب فصولك الذين يزورهم أعضاء الإدارة واطّلع على زياراتهم", "#0369a1", "#38bdf8", () => setView("zyt"))}
             {ptTile("zy", "👣", "زياراتي للطلاب", "إن كنت عضوًا في دورة زيارات: طلابك المسندون إليك وتسجيل زياراتهم", "#6d28d9", "#a78bfa", () => setView("zy"))}
             {ptTile("ini", "🚀", "مبادرات المدرسة", "دوّن مبادرتك ووثّقها بالصور مع شعار مبتكر بالذكاء الاصطناعي", "#1d4ed8", "#d4af37", () => setView("ini"))}
             {ptTile("actcards", "🏆", "بطاقات تنفيذ المسابقات والبرامج", "النشاط الطلابي • نموذجا إدارة تعليم جدة طبق الأصل • طباعة و PDF لبطاقة أو مجموعة • بطاقتان في الصفحة", "#003845", "#3aa58a", () => setView("actcards"))}
-            {ptTile("classify", "🏷️", "تصنيف الطلاب", "المستوى الدراسي • السلوك • الحضور مع الملاحظات", "#7c3aed", "#a855f7", () => setView("classify"))}
-            {ptTile("stlv", "📊", "سجل مستويات الطلاب", "مميز • جيد • متوسط • متدنٍ — مع الملاحظات وطباعة السجل باسمك", "#6d28d9", "#db2777", () => setView("stlv"))}
-            {ptTile("qiraa", "🎙️", "اختبار القراءة الجهرية", "يقرأ الطالب النص بصوته فيقيّمه الموقع: الدقة والطلاقة والأخطاء والمستوى — مع مراجعتك واعتمادك وقائمة الضعف", "#0b2545", "#c9a227", () => setView("qiraa"))}
-            {ptTile("grades", "📝", "رصد الدرجات وتحليلها", "اختر المادة ونوع الاختبار والفصل والدرجة العظمى، ارصد الدرجات ثم احفظ لتحصل على التحليل والتقرير والمقارنة", "#1e3a8a", "#0f766e", () => setView("grades"))}
-            {ptTile("readwk", "📖", "حصر الضعف القرائي", "ضعف شديد / متوسط • المهارات • العلاج • المتابعة", "#c2410c", "#f59e0b", () => setView("readwk"))}
-            {ptTile("formative", "📘", "التقويم التكويني", "إعداد سجلك الخاص للدرجات وطباعته", "#2563eb", "#3b82f6", () => setView("formative"))}
-            {ptTile("nafes", "🎯", "نتائج الاختبارات التدريبية لطلابي", "طلاب فصولك في مادتك حسب الجدول: الدرجات وتحليل الإجابات والمهارات ومن بقي", "#1e3a8a", "#0f766e", () => setView("nafes"))}
-            {ptTile("smart", "✨", "درسي الذكي", "صوّر درسك أو اختره من الفهرس: أهداف وفق المنهج، مهارات تفكير عليا، ربط بالحياة، خطة سير الحصة ووضع عرض للسبورة", "#1e3a8a", "#c9a227", () => setView("smart"))}
-            {ptTile("nbooks", "📚", "مراجع نافس", "اعرض مرجع مادتك بسبورة ذكية، وسجّل «تم شرح الصفحة»، وتابع تقدّمك ودخول طلابك وحلولهم", "#5b21b6", "#7c3aed", () => setView("nbooks"))}
-            {["principal", "deputy", "counselor", "admin"].includes(me.role) && ptTile("absalert", "🚨", "حد الغياب واستدعاء أولياء الأمور", "من بلغ غيابه ٥ أيام فأكثر ومن اقترب • حالة استدعاء ولي الأمر وحجوزاته • استدعاء جماعي بضغطة", "#7f1d1d", "#dc2626", () => setView("absalert"))}
             {["principal", "deputy"].includes(me.role) && ptTile("nbadm", "📊", "مراجع نافس – متابعة الإدارة", "إنجاز المعلمين أسبوعًا بأسبوع • تنبيهات الاختبارات • دخول الطلاب وحلولهم", "#9a3412", "#f59e0b", () => setView("nbadm"))}
-          </div></div>
-          <div className="pt-sec"><h3>📝 السلوك</h3><div className="pt-tiles">
-            {ptTile("beh", "📝", "الملاحظات السلوكية", "سجّل ملاحظة سلوكية لطالب بلمستين — تُحفظ فوراً", "#7c3aed", "#db2777", () => setView("beh"))}
-            {ptTile("conduct", "🚸", "متابعة السلوك اليومي", "رصد مخالفة طالب أو مخالفة على الفصل مع صورتين — يُحفظ حتى لو انقطع الاتصال", "#1e3a8a", "#0f766e", () => setView("conduct"))}
-          </div></div>
+          </PtSec>
           </div>
         )}
       </div>
@@ -35717,7 +35728,7 @@ function GuardianPortal({ onBack }) {
   const updNote = nx => setD(p => ({ ...p, notes: p.notes.map(y => y.id === nx.id ? nx : y) }));
   const excSt = s => s === "ok" ? ["✅ مقبول", "#dcfce7", "#15803d"] : s === "no" ? ["❌ مرفوض", "#fee2e2", "#b91c1c"] : ["⏳ قيد المراجعة", "#fef3c7", "#b45309"];
   const disc = gdDisc(d);
-  const tabs = [["file", "🧾 الملف الشامل"], ["p1", "🎓 نتائج الفترة"], ["qrn", "📖 حلقة القرآن"], ["tt", "🗓️ جدولي"], ["perf", "📈 تقريري"], ...(String(me.ck || "")[0] === "3" ? [["diag", "🧪 التشخيصي"]] : []), ["nafes", "🎯 نافس"], ["pnotes", "📒 ملاحظات الحصص"], ["level", "📊 المستوى"], ["week", "🏅 الأسبوع والأوسمة"], ["grades", "📘 الدرجات"], ["abs", `🚫 الغياب${d ? ` (${maAr(d.abs.length)})` : ""}`], ["late", `⏰ التأخر${d ? ` (${maAr(d.lat.length)})` : ""}`], ["beh", `📝 السلوك${d && d.bn ? ` (${maAr(d.bn.length)})` : ""}`], ["alerts", `📨 التنبيهات والدعوات${d && d.reps && d.reps.filter(GD_PENDING).length ? ` (${maAr(d.reps.filter(GD_PENDING).length)} جديد)` : ""}`], ["daily", "📒 المتابعة اليومية"], ["ann", "📣 الإعلانات"], ["exc", "📝 الأعذار"], ["note", "💬 ملاحظة للمدرسة"]];
+  const tabs = [["file", "🧾 الملف الشامل"], ["grades", "📊 درجاتي ومستواي"], ["p1", "🎓 نتائج الفترة"], ["qrn", "📖 حلقة القرآن"], ["tt", "🗓️ جدولي"], ["perf", "📈 تقريري"], ["pnotes", "📒 ملاحظات الحصص"], ["level", "📊 المستوى"], ["week", "🏅 الأسبوع والأوسمة"], ["abs", `🚫 الغياب${d ? ` (${maAr(d.abs.length)})` : ""}`], ["late", `⏰ التأخر${d ? ` (${maAr(d.lat.length)})` : ""}`], ["beh", `📝 السلوك${d && d.bn ? ` (${maAr(d.bn.length)})` : ""}`], ["alerts", `📨 التنبيهات والدعوات${d && d.reps && d.reps.filter(GD_PENDING).length ? ` (${maAr(d.reps.filter(GD_PENDING).length)} جديد)` : ""}`], ["daily", "📒 المتابعة اليومية"], ["ann", "📣 الإعلانات"], ["exc", "📝 الأعذار"], ["note", "💬 ملاحظة للمدرسة"]];
   return (
     <div className="ma pt px-3 md:px-6 py-5" dir="rtl" style={{ minHeight: "100vh", background: disc ? disc.b.bg : "linear-gradient(180deg,#eff6ff,#f8fafc)", transition: "background .6s" }}>
       <style>{MA_CSS + PT_CSS + GD_CSS + (typeof scCSS !== "undefined" ? scCSS : "") + (disc ? `.gd-hero{box-shadow:0 0 0 3px ${disc.b.c2},0 24px 50px -30px ${disc.b.c}!important}.gd-tabs .on{background:${disc.b.c}!important;border-color:${disc.b.c}!important}` : "")}</style>
@@ -35771,7 +35782,7 @@ function GuardianPortal({ onBack }) {
         <div className="gd-tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><GdIco n={GD_TABI[k] || "file"} s={16} />{String(l).replace(/^[^؀-ۿ]+/, "")}</button>)}</div>
         {!d ? <div className="p-10 text-center font-bold text-gray-400">جاري التحميل…</div> : (
           <div className="grid gap-3">
-            {tab === "file" && <GuardianDossier me={me} d={d} setTab={setTab} onRep={v => setD(x => ({ ...x, reps: [v, ...maArr(x.reps)] }))} />}{tab === "p1" && <React.Suspense fallback={RD_WAIT}><PeriodStudent api={perApi()} me={me} /></React.Suspense>}{tab === "qrn" && <React.Suspense fallback={RD_WAIT}><QuranStudent api={qrnApi()} me={me} /></React.Suspense>}{tab === "perf" && <GuardianPerf me={me} />}{tab === "nafes" && <NqStudentResults me={me} />}{tab === "diag" && <DiagStudent me={me} />}{tab === "pnotes" && <GuardianPeriodNotes me={me} />}
+            {tab === "file" && <GuardianDossier me={me} d={d} setTab={setTab} onRep={v => setD(x => ({ ...x, reps: [v, ...maArr(x.reps)] }))} />}{tab === "p1" && <React.Suspense fallback={RD_WAIT}><PeriodStudent api={perApi()} me={me} /></React.Suspense>}{tab === "qrn" && <React.Suspense fallback={RD_WAIT}><QuranStudent api={qrnApi()} me={me} /></React.Suspense>}{tab === "perf" && <GuardianPerf me={me} />}{tab === "pnotes" && <GuardianPeriodNotes me={me} />}
             {tab === "level" && (d.cls.length ? d.cls.map((r, i) => (
               <div key={i} className="pt-item">
                 <div className="flex items-center justify-between flex-wrap gap-2"><b style={{ fontSize: 15 }}>📚 {r.subject || "تقييم عام"} <small style={{ fontSize: 12, color: "#7c3aed" }}>{pLabel(r.pm, r.pk)}</small></b><span style={{ fontSize: 12, fontWeight: 800, color: "#64748b" }}>👤 {r.teacher}{r.at ? " • " + ptWhen(r.at) : ""}</span></div>
@@ -35783,7 +35794,7 @@ function GuardianPortal({ onBack }) {
             {tab === "daily" && <GuardianDaily me={me} />}
             {tab === "tt" && <GuardianTT me={me} />}
             {tab === "week" && <GuardianWeek me={me} reps={d.reps} />}
-            {tab === "grades" && <><React.Suspense fallback={null}><StudentMarks api={rdApi()} me={{ ...me, sid: me.sid || "n" + asmK(me.name) }} /></React.Suspense><GuardianGrades me={me} /></>}
+            {(tab === "grades" || tab === "diag" || tab === "nafes") && <StuGradesHub me={me} sub0={tab === "diag" ? "diag" : tab === "nafes" ? "nq" : "marks"} />}
             {tab === "abs" && <NoticeBanner k="exc" />}
             {tab === "abs" && (() => { const excS = absExcSet(d.sx, d.exc); const n = d.abs.length, en = d.abs.filter(k => excS.has(k)).length; const sx = d.sx; return <div className="pt-item grid gap-2">
               <div className="flex items-center gap-2 flex-wrap"><span className="gd-ch" style={{ background: "#fee2e2", color: "#b91c1c" }}><GdIco n="ban" /></span><b style={{ fontSize: 16 }}>الغياب: {maAr(n)} {n === 1 ? "يوم" : "أيام"}</b>{sx && sx.days ? <span className="gd-tag" style={{ background: "#f1f5f9", color: "#334155" }}>{maAr(Math.round(1000 * n / sx.days) / 10)}٪ من {maAr(sx.days)} يوم دراسي مرصود</span> : null}{en > 0 && <span className="gd-tag" style={{ background: "#dcfce7", color: "#15803d" }}>بعذر مقبول: {maAr(en)}</span>}{n - en > 0 && <span className="gd-tag" style={{ background: "#fee2e2", color: "#b91c1c" }}>بدون عذر: {maAr(n - en)}</span>}</div>
@@ -38045,6 +38056,52 @@ function GuardianDaily({ me }) {
   );
 }
 
+// 📆 إحصائية الغياب والتأخر الصباحي بين تاريخين — من سجلات التحضير الصباحي (MA_ATT) والتأخر (MA_LATE)
+function MaRangeStats({ classes }) {
+  const td = maKey(new Date()); const m1 = (() => { const d = new Date(); d.setDate(1); return maKey(d); })();
+  const [f, setF] = useState(m1); const [t, setT] = useState(td); const [D, setD] = useState(null); const [busy, setBusy] = useState(false); const [q, setQ] = useState(""); const [ck, setCk] = useState("");
+  const load = async () => { if (!f || !t || f > t) return; setBusy(true); try { const [A, L] = await Promise.all([fbRange(MA_ATT, f, t), fbRange(MA_LATE, f, t)]); const days = Object.keys(ptObj(A)).filter(k => k >= f && k <= t && !maOff(k)).sort(); setD({ f, t, days, A: Object.fromEntries(days.map(k => [k, maNormDay(A[k])])), L: Object.fromEntries(Object.entries(ptObj(L)).map(([k, v]) => [k, Object.values(ptObj(v)).filter(x => x && x.id)])) }); } catch { setD({ f, t, days: [], A: {}, L: {}, err: 1 }); } setBusy(false); };
+  useEffect(() => { load(); }, []);
+  const pick = (a, b) => { setF(a); setT(b); };
+  const qk = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return maKey(d); };
+  const card = (v, l, c) => <div style={{ flex: "1 1 130px", background: "#fff", border: "1.5px solid #e2e8f0", borderTop: `4px solid ${c}`, borderRadius: 16, padding: "10px 12px" }}><b style={{ fontSize: 24, color: c }}>{v}</b><div style={{ fontSize: 12.5, fontWeight: 800, color: "#64748b" }}>{l}</div></div>;
+  let body = null;
+  if (D) {
+    const cls = classes.filter(c => !ck || c.ck === ck);
+    const byC = cls.map(c => { const recs = D.days.map(k => D.A[k] && D.A[k][c.ck]).filter(Boolean); const ab = recs.reduce((a, r) => a + r.absent.length, 0), tot = recs.reduce((a, r) => a + (r.total || 0), 0); const lt = D.days.reduce((a, k) => a + maArr(D.L[k]).filter(e => e.ck === c.ck).length, 0); return { ...c, ab, tot, days: recs.length, rate: tot ? ab / tot : 0, lt }; });
+    const perDay = D.days.map(k => { const v = Object.entries(ptObj(D.A[k])).filter(([c]) => !ck || c === ck).map(([, r]) => r); return { k, ab: v.reduce((a, r) => a + r.absent.length, 0), tot: v.reduce((a, r) => a + (r.total || 0), 0), lt: maArr(D.L[k]).filter(e => !ck || e.ck === ck).length }; });
+    const S = {}; D.days.forEach(k => Object.entries(ptObj(D.A[k])).forEach(([c, r]) => { if (ck && c !== ck) return; r.absent.forEach(a => { const id = a.id || a.name; const x = S[id] = S[id] || { id, name: a.name, ck: c, ab: 0, lt: 0, days: [] }; x.ab++; x.days.push(k); }); }));
+    D.days.forEach(k => maArr(D.L[k]).forEach(e => { if (ck && e.ck !== ck) return; const id = e.id; const x = S[id] = S[id] || { id, name: e.name || "", ck: e.ck, ab: 0, lt: 0, days: [] }; x.lt++; if (!x.name && e.name) x.name = e.name; }));
+    const stu = Object.values(S).filter(x => !q.trim() || String(x.name).includes(q.trim())).sort((a, b) => b.ab - a.ab || b.lt - a.lt);
+    const tAb = perDay.reduce((a, d) => a + d.ab, 0), tTot = perDay.reduce((a, d) => a + d.tot, 0), tLt = perDay.reduce((a, d) => a + d.lt, 0); const maxD = Math.max(1, ...perDay.map(d => d.ab)); const maxC = Math.max(1, ...byC.map(x => x.ab));
+    const pc = v => maAr((v * 100).toFixed(1)) + "٪"; const badge = n => n >= 10 ? ["#7f1d1d", "#fee2e2"] : n >= 5 ? ["#b91c1c", "#fee2e2"] : n >= 3 ? ["#b45309", "#fef3c7"] : ["#334155", "#f1f5f9"];
+    const print = () => printWindow(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>إحصائية الغياب</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet"><style>@page{size:A4;margin:10mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Tajawal,Arial;font-size:11.5px}.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #c9a227;padding-bottom:6px}.hd img{height:54px}h1{color:#0b2545;font-size:17px;margin:0;text-align:center}h2{background:#0b2545;color:#fff;font-size:12.5px;padding:4px 10px;border-radius:6px;margin:10px 0 5px}table{width:100%;border-collapse:collapse}th{background:#e2e8f0;color:#0b2545;padding:4px;border:1px solid #94a3b8}td{border:1px solid #94a3b8;padding:4px;text-align:center}.k{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.k div{border:1.5px solid #cbd5e1;border-radius:8px;padding:5px;text-align:center}.k b{display:block;font-size:17px;color:#0b2545}</style></head><body>
+<div class="hd"><div style="font-weight:800;font-size:10.5px;line-height:1.6">المملكة العربية السعودية<br>وزارة التعليم<br>${NQ_SCHOOL}</div><div><h1>إحصائية غياب وتأخر الطلاب</h1><div style="text-align:center;font-weight:800;color:#c9a227">من ${maHijri(maDate(D.f))} إلى ${maHijri(maDate(D.t))}${ck ? " — " + maClassName(ck) : ""}</div></div><img src="${MOE_LOGO}"></div>
+<div class="k"><div><b>${maAr(D.days.length)}</b>أيام دراسية</div><div><b>${maAr(tAb)}</b>حالة غياب</div><div><b>${tTot ? pc(tAb / tTot) : "—"}</b>نسبة الغياب</div><div><b>${maAr(Object.values(S).filter(x => x.ab).length)}</b>طالباً غاب</div><div><b>${maAr(tLt)}</b>حالة تأخر</div></div>
+<h2>حسب الفصل</h2><table><tr><th>الفصل</th><th>أيام محضّرة</th><th>الغياب</th><th>نسبة الغياب</th><th>التأخر</th></tr>${byC.map(x => `<tr><td>${maClassName(x.ck)}</td><td>${maAr(x.days)}</td><td>${maAr(x.ab)}</td><td>${x.tot ? pc(x.rate) : "—"}</td><td>${maAr(x.lt)}</td></tr>`).join("")}</table>
+<h2>الطلاب الأكثر غياباً</h2><table><tr><th>م</th><th>الطالب</th><th>الفصل</th><th>أيام الغياب</th><th>التأخر</th></tr>${stu.filter(x => x.ab).slice(0, 60).map((x, i) => `<tr><td>${maAr(i + 1)}</td><td style="text-align:right">${x.name}</td><td>${maClassName(x.ck)}</td><td>${maAr(x.ab)}</td><td>${maAr(x.lt)}</td></tr>`).join("")}</table>
+<script>onload=()=>setTimeout(()=>print(),600)<\/script></body></html>`);
+    body = <>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{card(maAr(D.days.length), "يوم دراسي", "#0b2545")}{card(maAr(tAb), "حالة غياب", "#b91c1c")}{card(tTot ? pc(tAb / tTot) : "—", "نسبة الغياب", "#c2410c")}{card(maAr(Object.values(S).filter(x => x.ab).length), "طالباً غاب يوماً فأكثر", "#7c3aed")}{card(maAr(tLt), "حالة تأخر صباحي", "#b45309")}</div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><button className="ma-btn" onClick={print}>🖨 طباعة / PDF</button></div>
+      <div className="ma-card p-3"><b style={{ color: "#0b2545" }}>📅 الغياب حسب اليوم</b><div style={{ display: "grid", gap: 4, marginTop: 8 }}>{perDay.map(d => <div key={d.k} style={{ display: "grid", gridTemplateColumns: "150px 1fr 90px", gap: 8, alignItems: "center", fontSize: 12.5, fontWeight: 800 }}><span>{maDay(maDate(d.k))} {maHijri(maDate(d.k))}</span><div style={{ background: "#f1f5f9", borderRadius: 99, height: 12 }}><div style={{ width: `${d.ab / maxD * 100}%`, background: "linear-gradient(90deg,#f87171,#b91c1c)", height: 12, borderRadius: 99 }} /></div><span style={{ color: "#b91c1c" }}>{maAr(d.ab)}{d.tot ? ` (${pc(d.ab / d.tot)})` : ""}</span></div>)}{!perDay.length && <span className="text-gray-400 font-bold">لا توجد سجلات تحضير في هذه الفترة</span>}</div></div>
+      <div className="ma-card p-3" style={{ overflowX: "auto" }}><b style={{ color: "#0b2545" }}>🏫 حسب الفصل</b><table style={{ width: "100%", minWidth: 520, borderCollapse: "collapse", marginTop: 8, fontSize: 13 }}><thead><tr style={{ background: "#0b2545", color: "#fff" }}>{["الفصل", "أيام محضّرة", "الغياب", "", "نسبة الغياب", "التأخر"].map((h, i) => <th key={i} style={{ padding: 6 }}>{h}</th>)}</tr></thead><tbody>{byC.map(x => <tr key={x.ck} style={{ borderBottom: "1px solid #e2e8f0", textAlign: "center", fontWeight: 700 }}><td style={{ padding: 6, fontWeight: 900 }}>{maClassName(x.ck)}</td><td>{maAr(x.days)}</td><td style={{ color: "#b91c1c", fontWeight: 900 }}>{maAr(x.ab)}</td><td style={{ width: "25%" }}><div style={{ background: "#f1f5f9", borderRadius: 99, height: 10 }}><div style={{ width: `${x.ab / maxC * 100}%`, background: "#ef4444", height: 10, borderRadius: 99 }} /></div></td><td>{x.tot ? pc(x.rate) : "—"}</td><td style={{ color: "#b45309" }}>{maAr(x.lt)}</td></tr>)}</tbody></table></div>
+      <div className="ma-card p-3"><div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><b style={{ color: "#0b2545", flex: 1 }}>👤 الطلاب ({maAr(stu.length)})</b><input className="ma-inp" style={{ maxWidth: 220 }} value={q} onChange={e => setQ(e.target.value)} placeholder="🔎 بحث باسم الطالب" /></div>
+        <div style={{ display: "grid", gap: 5, marginTop: 8 }}>{stu.slice(0, 200).map((x, i) => { const [c, bg] = badge(x.ab); return <div key={x.id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", border: "1px solid #e2e8f0", borderRadius: 12, padding: "6px 10px", background: "#fff" }}><b style={{ minWidth: 26, color: "#94a3b8" }}>{maAr(i + 1)}</b><b style={{ flex: "1 1 180px" }}>{x.name}</b><span style={{ fontSize: 12, fontWeight: 800, color: "#64748b" }}>{maClassName(x.ck)}</span><span style={{ background: bg, color: c, borderRadius: 99, padding: "2px 10px", fontWeight: 900, fontSize: 12.5 }}>غياب {maAr(x.ab)}</span>{x.lt > 0 && <span style={{ background: "#fef3c7", color: "#92400e", borderRadius: 99, padding: "2px 10px", fontWeight: 900, fontSize: 12.5 }}>تأخر {maAr(x.lt)}</span>}</div>; })}</div></div>
+    </>;
+  }
+  return <div className="grid gap-3">
+    <div className="ma-card p-3" style={{ display: "grid", gap: 8, borderTop: "4px solid #c9a227" }}><b style={{ color: "#0b2545", fontSize: 15 }}>📆 إحصائية الغياب والتأخر بين تاريخين</b>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end" }}>
+        <label style={{ display: "grid", gap: 2, fontSize: 12.5, fontWeight: 800, color: "#475569" }}>من<input type="date" className="ma-inp" value={f} max={t} onChange={e => setF(e.target.value)} /></label>
+        <label style={{ display: "grid", gap: 2, fontSize: 12.5, fontWeight: 800, color: "#475569" }}>إلى<input type="date" className="ma-inp" value={t} min={f} onChange={e => setT(e.target.value)} /></label>
+        <label style={{ display: "grid", gap: 2, fontSize: 12.5, fontWeight: 800, color: "#475569" }}>الفصل<select className="ma-inp" value={ck} onChange={e => setCk(e.target.value)}><option value="">جميع الفصول</option>{classes.map(c => <option key={c.ck} value={c.ck}>{maClassName(c.ck)}</option>)}</select></label>
+        <button className="ma-btn grn" disabled={busy || !f || !t || f > t} onClick={load}>{busy ? "⏳" : "📊 عرض الإحصائية"}</button></div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{[["آخر ٧ أيام", qk(7), td], ["آخر ٣٠ يوماً", qk(30), td], ["هذا الشهر", m1, td]].map(([l, a, b]) => <button key={l} type="button" className="ma-btn" style={{ padding: "4px 10px", fontSize: 12.5 }} onClick={() => pick(a, b)}>{l}</button>)}</div>
+      {D && <div style={{ fontSize: 12.5, fontWeight: 800, color: "#64748b" }}>الفترة المعروضة: {maHijri(maDate(D.f))} — {maHijri(maDate(D.t))}{D.err ? " • ⚠️ تعذّر التحميل" : ""}</div>}</div>
+    {busy && !D ? <div className="ma-card p-6 text-center font-bold text-gray-400">⏳</div> : body}
+  </div>;
+}
 const MA_LOCK = "school-mattend-lock";
 function MorningAttendancePage({ mode = "admin", onBack, section = "take", initTab }) {
   const [absAct, setAbsAct] = useState(false);
@@ -38498,7 +38555,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{background:#0f766e
         {!isT && (
           <div className="p-3">
             <div className="ma-tabs">
-              {(isStats ? [["stats", "📊 إحصائية اليوم"], ["late", "🌅 التأخر الصباحي"], ["weekly", "📈 الحصر الأسبوعي"], ["arch", "🗂 الأرشيف"]] : [["take", "📝 التحضير"], ["manage", "👥 الفصول والطلاب"]]).map(([k, l]) => <button key={k} className={`ma-tab ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}>{l}</button>)}
+              {(isStats ? [["stats", "📊 إحصائية اليوم"], ["late", "🌅 التأخر الصباحي"], ["weekly", "📈 الحصر الأسبوعي"], ["range", "📆 بين تاريخين"], ["arch", "🗂 الأرشيف"]] : [["take", "📝 التحضير"], ["manage", "👥 الفصول والطلاب"]]).map(([k, l]) => <button key={k} className={`ma-tab ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}>{l}</button>)}
               <button type="button" className="ma-tab" style={{ background: "linear-gradient(135deg,#0b2545,#13315c)", color: "#f3d77a", borderColor: "#c9a227" }} onClick={() => setAbsAct(true)}>📂 إجراءات معالجة الغياب</button>
             </div>
           </div>
@@ -38736,6 +38793,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{background:#0f766e
       })()}
 
       {/* ═══ الحصر الأسبوعي ═══ */}
+      {tab === "range" && !isT && <MaRangeStats classes={classes} />}
       {tab === "weekly" && !isT && (() => {
         const dayRecs = k => (wk && wk[k]) || {};
         const byClass = classes.map(c => {
@@ -39871,6 +39929,14 @@ function fgCalcPublic(sheet, st) {
   const groups = maArr(sheet.groups).map(g => { const cs = cols.filter(x => x.c.groupId === g.id); const got = cs.reduce((a, x) => a + (x.v == null ? 0 : x.v * w(x.c)), 0); const max = cs.reduce((a, x) => a + (+x.c.max || 0) * w(x.c), 0); return { g, cs, got: Math.round(got * 100) / 100, max: Math.round(max * 100) / 100, any: cs.some(x => x.v != null) }; });
   const total = Math.round(groups.reduce((a, x) => a + x.got, 0) * 100) / 100, max = Math.round(groups.reduce((a, x) => a + x.max, 0) * 100) / 100;
   return { groups, total, max, any: groups.some(x => x.any) };
+}
+// 📊 درجاتي ومستواي — مكان واحد لكل نتائج الطالب: الاختبارات المصححة (مع إحصاء الفصل والتقرير) • التشخيصي • التدريبية • التقويم التكويني
+function StuGradesHub({ me, sub0 = "marks" }) {
+  const [s, setS] = useState(sub0); useEffect(() => setS(sub0), [sub0]);
+  const T = [["marks", "📝 الاختبارات المصححة"], ["diag", "🧪 التشخيصي"], ["nq", "🎯 الاختبارات التدريبية"], ["form", "📘 التقويم التكويني"]];
+  return <div className="grid gap-3"><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{T.map(([k, l]) => <button key={k} type="button" onClick={() => setS(k)} style={{ fontFamily: "inherit", fontWeight: 900, fontSize: 13.5, cursor: "pointer", borderRadius: 999, padding: "7px 14px", border: s === k ? "2px solid #c9a227" : "1.5px solid #cbd5e1", background: s === k ? "#0b2545" : "#fff", color: s === k ? "#fff" : "#0b2545" }}>{l}</button>)}</div>
+    {s === "marks" && <React.Suspense fallback={RD_WAIT}><StudentMarks api={rdApi()} me={{ ...me, sid: me.sid || "n" + asmK(me.name) }} /></React.Suspense>}
+    {s === "diag" && <DiagStudent me={me} />}{s === "nq" && <NqStudentResults me={me} />}{s === "form" && <GuardianGrades me={me} />}</div>;
 }
 function GuardianGrades({ me }) {
   const [L, setL] = useState(null);
