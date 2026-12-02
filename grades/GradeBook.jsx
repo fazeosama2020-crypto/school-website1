@@ -280,12 +280,36 @@ export function GradeBook({ api, me, admin = false }) {
 }
 
 
+// إحصاء مواد الطالب: المتوسط • متوسط الفصل • التطور (آخر اختبار − أول اختبار)
+const pctOf = x => typeof x.v === "number" && x.mx ? x.v / x.mx * 100 : null;
+const avgAll = L => { const v = L.map(pctOf).filter(v => v != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+const subjStats = (L, CS) => [...new Set(L.map(x => x.s))].map(s => { const X = L.filter(x => x.s === s).sort((a, b) => (a.d || "").localeCompare(b.d || "")); const P = X.map(pctOf).filter(v => v != null); const C = X.map(x => CS[x.id] && CS[x.id].avg).filter(v => v != null);
+  return { s, n: X.length, avg: P.length ? P.reduce((a, b) => a + b, 0) / P.length : null, cAvg: C.length ? C.reduce((a, b) => a + b, 0) / C.length : null, tr: P.length > 1 ? P[P.length - 1] - P[0] : null }; }).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
+function printStuReport(api, me, L, CS, RL) {
+  const S = subjStats(L, CS); const ov = avgAll(L); const ob = ov == null ? null : bandOf(ov);
+  const w = window.open("", "_blank"); if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة"); return; }
+  const lv = b => b ? `<span class="pl" style="background:${b.bg};color:${b.c}">${b.t}</span>` : "—";
+  w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير مستوى الطالب — ${esc(me.name)}</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet"><style>@page{size:A4;margin:10mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}body{font-family:Tajawal,Arial;font-size:12px;color:#0f172a;margin:0}
+.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid ${GOLD};padding-bottom:6px}.hd img{height:56px}h1{margin:0;color:${NAVY};font-size:18px;text-align:center}h2{background:${NAVY};color:#fff;font-size:13px;padding:5px 10px;border-radius:6px;margin:12px 0 6px;border-bottom:2px solid ${GOLD}}
+table{width:100%;border-collapse:collapse}th{background:#e2e8f0;color:${NAVY};padding:5px;border:1px solid #94a3b8}td{border:1px solid #94a3b8;padding:5px;text-align:center}.pl{border-radius:8px;padding:1px 8px;font-weight:800}
+.k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.k div{border:1.5px solid #cbd5e1;border-radius:10px;padding:6px;text-align:center}.k b{display:block;font-size:18px;color:${NAVY}}.nt{margin-top:10px;font-weight:800;line-height:1.9}</style></head><body>
+<div class="hd"><div style="font-weight:800;line-height:1.6;font-size:11px">المملكة العربية السعودية<br>وزارة التعليم<br>${esc(api.school || "")}</div><div><h1>تقرير مستوى الطالب في الاختبارات</h1><div style="text-align:center;font-weight:800;color:${GOLD}">${esc(me.name)} — ${esc(api.maClassName ? api.maClassName(me.ck) : me.ck)}</div></div>${api.moeLogo ? `<img src="${api.moeLogo}">` : "<span></span>"}</div>
+<div class="k"><div><b>${ov == null ? "—" : f1(ov) + "٪"}</b>المتوسط العام</div><div><b>${ob ? ob.t : "—"}</b>التقدير</div><div><b>${ar(L.length)}</b>اختبارات مرصودة</div><div><b>${ar(S.length)}</b>مواد</div></div>
+<h2>المستوى حسب المادة</h2><table><tr><th>المادة</th><th>عدد الاختبارات</th><th>متوسط الطالب</th><th>متوسط الفصل</th><th>التقدير</th><th>التطور</th></tr>${S.map(x => `<tr><td style="font-weight:800">${esc(x.s)}</td><td>${ar(x.n)}</td><td>${x.avg == null ? "—" : f1(x.avg) + "٪"}</td><td>${x.cAvg == null ? "—" : f1(x.cAvg) + "٪"}</td><td>${lv(x.avg == null ? null : bandOf(x.avg))}</td><td>${x.tr == null ? "—" : (x.tr >= 0 ? "▲ " : "▼ ") + f1(Math.abs(x.tr))}</td></tr>`).join("")}</table>
+<h2>تفاصيل الاختبارات</h2><table><tr><th>التاريخ</th><th>المادة</th><th>النوع</th><th>الدرجة</th><th>النسبة</th><th>التقدير</th><th>متوسط الفصل</th><th>الترتيب</th></tr>${L.map(x => { const p = pctOf(x); const c = CS[x.id]; return `<tr><td>${esc(dAr(x.d))}</td><td>${esc(x.s)}</td><td>${esc(x.ty || "")}</td><td>${x.v === "غ" ? "غائب" : `${f1(x.v)} / ${ar(x.mx)}`}</td><td>${p == null ? "—" : f1(p) + "٪"}</td><td>${lv(p == null ? null : bandOf(p))}</td><td>${c ? f1(c.avg) + "٪" : "—"}</td><td>${c && c.rank ? `${ar(c.rank)} من ${ar(c.n)}` : "—"}</td></tr>`; }).join("")}</table>
+${RL && RL.length ? `<h2>اختبار القراءة الجهرية</h2><table><tr><th>النص</th><th>الدرجة</th><th>دقة القراءة</th><th>الأخطاء</th></tr>${RL.map(({ t, last }) => `<tr><td>${esc(t.title)}</td><td>${ar(last.m.score)} / ١٠٠</td><td>${ar(last.m.acc)}٪</td><td>${ar(last.m.errs)}</td></tr>`).join("")}</table>` : ""}
+<div class="nt">${S.filter(x => x.avg != null && x.avg < 65).length ? `🎯 مواد تحتاج إلى دعم ومتابعة: ${S.filter(x => x.avg != null && x.avg < 65).map(x => esc(x.s)).join("، ")}.` : "🌟 مستوى الطالب جيد في جميع المواد — نوصي بالاستمرار والمحافظة على التميز."}</div>
+<script>onload=()=>setTimeout(()=>print(),600)<\/script></body></html>`); w.document.close();
+}
+
 // ══════════ درجات الطالب في صفحته وصفحة ولي أمره ══════════
 // لكل اختبار مرصود: الدرجة • النسبة • عدد الأخطاء (الدرجات المفقودة) • المستوى — ومعها نتائج اختبار القراءة الجهرية
 export function StudentMarks({ api, me }) {
-  const [L, setL] = useState(null); const [RL, setRL] = useState([]); const [fs, setFs] = useState("");
+  const [L, setL] = useState(null); const [RL, setRL] = useState([]); const [fs, setFs] = useState(""); const [CS, setCS] = useState({});
   useEffect(() => { let on = true; (async () => {
     const m = obj(await api.maGet(`${IX}/${me.ck}/${ixKey(me.sid)}`)); const list = Object.entries(m).map(([id, x]) => ({ id, ...x })).filter(x => x && x.s).sort((a, b) => (b.d || "").localeCompare(a.d || "") || (b.at || 0) - (a.at || 0)); on && setL(list);
+    // إحصاء الفصل لكل اختبار (متوسط الفصل • أعلى درجة • ترتيب الطالب) — يُحسب ولا تُعرض درجات الآخرين
+    try { const C = {}; await Promise.all(list.map(async x => { const r = await api.maGet(`${NODE}/${x.id}`); const V = Object.values(obj(r && r.marks)).filter(v => typeof v === "number"); if (!V.length) return; const mx = +(r.max || x.mx) || 1; const avg = V.reduce((a, b) => a + b, 0) / V.length; C[x.id] = { n: V.length, avg: avg / mx * 100, top: Math.max(...V), rank: typeof x.v === "number" ? 1 + V.filter(v => v > x.v).length : null }; })); on && setCS(C); } catch {}
     try { const T = arr(await api.maGet(RD.TXT)); const out = []; await Promise.all(T.map(async t => { const r = await api.maGet(`${RD.RES}/${t.id}/${me.ck}_${ixKey(me.sid)}`); const fx = rdFixRec(r, rdTokens(t.body)); const tr = arr(fx && fx.tries).filter(x => x.m && !x.rej); if (tr.length) out.push({ t, last: tr[tr.length - 1], n: tr.length, first: tr[0] }); })); on && setRL(out.sort((a, b) => (b.last.at || 0) - (a.last.at || 0))); } catch {}
   })(); return () => { on = false; }; }, [me.sid, me.ck]);
   const box = { background: "#fff", border: "1px solid #e2e8f0", borderRadius: 18, padding: 14, boxShadow: "0 10px 24px -22px rgba(11,37,69,.6)" };
@@ -299,13 +323,21 @@ export function StudentMarks({ api, me }) {
       <div style={{ flex: "1 1 200px" }}><b style={{ fontSize: 17 }}>📝 درجات الاختبارات</b><div style={{ fontSize: 12.5, fontWeight: 700, opacity: .85 }}>{ar(L.length)} اختباراً مرصوداً{avg != null ? ` • متوسط النسبة ${f1(avg)}٪` : ""}</div></div>
       {subs.length > 1 && <select className="gb-inp" style={{ width: 170, minHeight: 38 }} value={fs} onChange={e => setFs(e.target.value)}><option value="">جميع المواد</option>{subs.map(x => <option key={x}>{x}</option>)}</select>}</div>
     {!L.length && <div style={{ ...box, textAlign: "center", color: "#94a3b8", fontWeight: 800 }}>لم تُرصد درجات اختبارات بعد</div>}
+    {L.length > 0 && (() => { const S = subjStats(L, CS); const ov = avgAll(L); const ob = ov == null ? null : bandOf(ov); const best = S.filter(x => x.avg != null).sort((a, b) => b.avg - a.avg); const cAvg = (() => { const v = L.map(x => CS[x.id] && CS[x.id].avg).filter(v => v != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; })();
+      return <div style={{ ...box, display: "grid", gap: 10, borderTop: `4px solid ${GOLD}` }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", alignItems: "center" }}><b style={{ fontSize: 16, color: NAVY }}>📊 مستواي العام</b><button className="gb-btn" style={{ background: NAVY, color: "#fff", borderColor: NAVY }} onClick={() => printStuReport(api, me, L, CS, RL)}>🖨️ تقريري (طباعة / PDF)</button></div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{cell(ov == null ? "—" : f1(ov) + "٪", "متوسط نسبي", ob && ob.c)}{cell(ob ? ob.t : "—", "التقدير", ob && ob.c)}{cell(cAvg == null ? "—" : f1(cAvg) + "٪", "متوسط فصلي")}{cell(ar(L.length), "اختبار مرصود")}{best.length > 0 && cell(best[0].s, "أقوى مادة", "#15803d")}{best.length > 1 && cell(best[best.length - 1].s, "تحتاج دعماً", "#dc2626")}</div>
+        {ov != null && cAvg != null && <div style={{ fontSize: 13, fontWeight: 800, color: ov >= cAvg ? "#15803d" : "#b45309" }}>{ov >= cAvg ? `👏 مستواك أعلى من متوسط فصلك بـ ${f1(ov - cAvg)} نقطة` : `💪 مستواك أقل من متوسط فصلك بـ ${f1(cAvg - ov)} نقطة — ركّز على المواد التي تحتاج دعماً`}</div>}
+        <div style={{ overflowX: "auto" }}><table className="gb-tbl" style={{ minWidth: 520 }}><thead><tr><th>المادة</th><th>الاختبارات</th><th>متوسطي</th><th>متوسط الفصل</th><th>التقدير</th><th>التطور</th></tr></thead><tbody>{S.map(x => { const b = x.avg == null ? null : bandOf(x.avg); return <tr key={x.s}><td style={{ fontWeight: 900 }}>{x.s}</td><td>{ar(x.n)}</td><td style={{ fontWeight: 900, color: b ? b.c : "#64748b" }}>{x.avg == null ? "—" : f1(x.avg) + "٪"}</td><td>{x.cAvg == null ? "—" : f1(x.cAvg) + "٪"}</td><td>{b ? <span className="gb-lv" style={{ background: b.bg, color: b.c }}>{b.t}</span> : "—"}</td><td style={{ fontWeight: 800, color: x.tr == null ? "#94a3b8" : x.tr >= 0 ? "#15803d" : "#dc2626" }}>{x.tr == null ? "—" : `${x.tr >= 0 ? "▲" : "▼"} ${f1(Math.abs(x.tr))}`}</td></tr>; })}</tbody></table></div>
+      </div>; })()}
     {F.map(x => { const ab = x.v === "غ"; const p = ab ? null : x.v / x.mx * 100; const b = p == null ? null : bandOf(p); const er = ab ? null : Math.max(0, Math.round((x.mx - x.v) * 100) / 100);
       return <div key={x.id} style={{ ...box, borderRight: `6px solid ${b ? b.c : "#94a3b8"}`, display: "grid", gap: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", alignItems: "center" }}><b style={{ fontSize: 15.5, color: NAVY }}>📚 {x.s} <span className="gb-lv" style={{ background: "#fef3c7", color: "#92400e" }}>{x.ty}</span></b><span style={{ fontSize: 12, fontWeight: 800, color: "#64748b" }}>{dAr(x.d)}{x.t ? ` • 👤 ${x.t}` : ""}</span></div>
         {x.ti && <div style={{ fontSize: 12.5, fontWeight: 700, color: "#475569" }}>{x.ti}</div>}
         {ab ? <div style={{ fontWeight: 900, color: "#b45309" }}>غائب عن الاختبار</div> : <>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{cell(<>{f1(x.v)}<small style={{ fontSize: 12, color: "#64748b" }}> / {ar(x.mx)}</small></>, "الدرجة", b.c)}{cell(f1(p) + "٪", "النسبة", b.c)}{cell(f1(er), "عدد الأخطاء", er ? "#dc2626" : "#15803d")}{cell(<span className="gb-lv" style={{ background: b.bg, color: b.c, fontSize: 13 }}>{b.t}</span>, "المستوى")}</div>
-          <div className="gb-bar"><i style={{ width: `${p}%`, background: b.c }} /></div></>}
+          <div className="gb-bar"><i style={{ width: `${p}%`, background: b.c }} /></div>
+          {CS[x.id] && <div style={{ fontSize: 12.5, fontWeight: 800, color: "#475569" }}>👥 متوسط الفصل {f1(CS[x.id].avg)}٪ • أعلى درجة {f1(CS[x.id].top)} • ترتيبك {ar(CS[x.id].rank)} من {ar(CS[x.id].n)}</div>}</>}
       </div>; })}
     {RL.length > 0 && <div style={{ ...box, display: "grid", gap: 8 }}><b style={{ fontSize: 15.5, color: NAVY }}>🎙️ اختبار القراءة الجهرية</b>
       {RL.map(({ t, last, n, first }) => { const M = last.m; const lv = RLV[M.lv] || RLV.s; const d = n > 1 ? M.score - first.m.score : null;
