@@ -202,7 +202,9 @@ export function Command({ api, me = {} }) {
   const due = L.filter(s => s.aa.due);
   const has = k => L.some(s => s.r[k] != null);
   const ivOf = sid => X.iv.filter(v => arr(v.sids).includes(sid));
-  const saveIv = async v => { const x = { ...v, id: v.id || uid(), at: v.at || Date.now(), up: Date.now(), by: v.by || me.name || "" }; await api.maPut(`${N.IV}/${x.id}`, x); setX(o => ({ ...o, iv: [x, ...o.iv.filter(y => y.id !== x.id)] })); setIvEd(null); };
+  const saveIv = async v => { const x = { ...v, id: v.id || uid(), at: v.at || Date.now(), up: Date.now(), by: v.by || me.name || "" }; await api.maPut(`${N.IV}/${x.id}`, x);
+    // إشعار المعلم المسؤول عند إسناد خطة جديدة إليه (تظهر له في «حالاتي في خطط التدخل»)
+    const prev = X.iv.find(y => y.id === x.id); if (x.owner && api.pushIv && (!prev || prev.owner !== x.owner)) api.pushIv({ to: { names: [x.owner] }, title: "🛠️ خطة تدخل جديدة مسندة إليك", body: `${x.title || "خطة تدخل"} — ${arr(x.sids).length} طالب`, url: "/#teacher:cases" }); setX(o => ({ ...o, iv: [x, ...o.iv.filter(y => y.id !== x.id)] })); setIvEd(null); };
   const delIv = async v => { if (!window.confirm(`حذف خطة «${v.title}»؟`)) return; await api.maPut(`${N.IV}/${v.id}`, null); setX(o => ({ ...o, iv: o.iv.filter(y => y.id !== v.id) })); setIvEd(null); };
   const addNote = async (sid, t) => { const id = uid(); const n = { t, by: me.name || "", at: Date.now() }; await api.maPut(`${N.NOTE}/${ixKey(sid)}/${id}`, n); setX(o => ({ ...o, notes: { ...o.notes, [ixKey(sid)]: { ...obj(o.notes[ixKey(sid)]), [id]: n } } })); };
   const notesOf = sid => Object.values(obj(X.notes[ixKey(sid)])).filter(Boolean).sort((a, b) => b.at - a.at);
@@ -294,7 +296,8 @@ export function Command({ api, me = {} }) {
           <div className="cm-iv-h"><b>{v.title}</b><span className="cm-pill" style={{ background: st[1], color: "#fff" }}>{st[0]}</span></div>
           <small className="cm-muted">👤 {v.owner || "—"}، 👥 {ar(arr(v.sids).length)} طالب، 📅 {v.due ? dAr(v.due) : "—"}</small>
           {im && <div className="cm-imp"><span>{im.lbl}</span><b>{im.pre != null ? ar(im.pre) : "—"}</b><i>←</i><b>{im.now != null ? ar(im.now) : "—"}</b>{dlt != null && <em style={{ color: dlt > 0 ? "#15803d" : dlt < 0 ? "#b91c1c" : "#64748b" }}>{dlt > 0 ? "▲ تحسّن " : dlt < 0 ? "▼ تراجع " : "بلا تغيّر "}{ar(Math.abs(dlt))}</em>}</div>}
-          {v.note && <p className="cm-ivn">{v.note}</p>}</div>; })}
+          {v.note && <p className="cm-ivn">{v.note}</p>}
+          {(() => { const lg = Object.values(obj(v.log)).sort((a, b) => b.at - a.at); const PM = Object.values(obj(v.pm)).filter(x => x != null); return <small className="cm-muted" style={{ display: "block", marginTop: 4 }}>{lg.length ? `📝 ${ar(lg.length)} إجراء من المعلم • آخرها: ${lg[0].ty} — ${lg[0].t}` : "📝 لم يسجّل المعلم إجراءات بعد"}{PM.length ? ` • إعادة القياس: ${ar(Math.round(PM.reduce((a, b) => a + b, 0) / PM.length))}٪ (${ar(PM.length)} طالب)` : ""}</small>; })()}</div>; })}
         {!X.iv.length && <div className="cm-empty">لا توجد خطط تدخل بعد.</div>}</div>
     </div>}
 
