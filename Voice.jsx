@@ -95,11 +95,7 @@ function VoiceForm({ api, me, src, onDone }) {
     <div className="vc-card"><div className="vc-h"><i>١</i>نوع مشاركتك</div><div className="vc-ty">{TYPES.map(([k, l, ic, c]) => <button key={k} type="button" className={t === k ? "on" : ""} style={{ "--c": c }} onClick={() => setT(k)}><b>{ic}</b>{l}</button>)}</div></div>
     <div className="vc-card"><div className="vc-h"><i>٢</i>المجال</div><div className="vc-ax">{AXES.map(([k, l, ic]) => <button key={k} type="button" className={ax === k ? "on" : ""} onClick={() => setAx(k)}>{ic} {l}</button>)}</div></div>
     <div className="vc-card"><div className="vc-h"><i>٣</i>اكتب رأيك بالتفصيل</div><textarea className="vc-inp" rows={5} maxLength={1500} value={txt} onChange={e => setTxt(e.target.value)} placeholder={t === "cmp" ? "صف المشكلة: ماذا حدث؟ ومتى؟ وما الذي تقترحه لمعالجتها؟" : t === "req" ? "ما الذي تحتاجه من المدرسة؟" : t === "thx" ? "لمن توجّه الشكر؟ وعلى ماذا؟" : "شاركنا فكرتك لتحسين المدرسة…"} /><div className="vc-note" style={{ textAlign: "left" }}>{ar(txt.length)} / ١٥٠٠</div></div>
-    <div className="vc-card"><div className="vc-h"><i>٤</i>قيّم جودة عمل المدرسة</div>
-      <div className="vc-rr" style={{ borderBottom: "none" }}><b style={{ fontSize: 15 }}>التقييم العام {rt ? <span className="vc-pill" style={{ background: "#fef3c7", color: "#92400e" }}>{RL[rt]}</span> : null}</b><Stars v={rt} set={setRt} /></div>
-      <div className="vc-note" style={{ margin: "4px 0" }}>تقييم المجالات (اختياري):</div>
-      {RATE_AX.map(([k, l]) => <div key={k} className="vc-rr"><b>{l}</b><Stars sm v={rx[k] || 0} set={n => setRx(p => { const q = { ...p }; if (n) q[k] = n; else delete q[k]; return q; })} /></div>)}</div>
-    <div className="vc-card"><div className="vc-h"><i>٥</i>بياناتك</div>
+    <div className="vc-card"><div className="vc-h"><i>٤</i>بياناتك</div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>{["ولي أمر", "طالب"].map(r => <button key={r} type="button" className={"vc-btn s" + (role === r ? " p" : "")} onClick={() => setRole(r)}>{r === "طالب" ? "🎒" : "👨‍👦"} {r}</button>)}
         <label style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 800, fontSize: 13, marginInlineStart: "auto" }}><input type="checkbox" checked={anon} onChange={e => setAnon(e.target.checked)} style={{ width: 18, height: 18 }} /> 🔒 إرسال دون اسم</label></div>
       {logged ? <div className="vc-note">الطالب: <b style={{ color: NAVY }}>{me.name}</b>{anon ? " — لن يظهر اسمك ورقمك للإدارة، ويبقى ربط المشاركة بحسابك لتصلك ردود المدرسة." : ""}</div> : null}
@@ -108,6 +104,10 @@ function VoiceForm({ api, me, src, onDone }) {
         {!logged && role !== "طالب" && <input className="vc-inp" value={stu} onChange={e => setStu(e.target.value)} placeholder="اسم الطالب وصفّه (اختياري)" />}
         <input className="vc-inp" inputMode="tel" value={ph} onChange={e => setPh(e.target.value)} placeholder="رقم الجوال للتواصل (اختياري)" /></div>}
     </div>
+    <div className="vc-card"><div className="vc-h"><i>٥</i>ختاماً: قيّم جودة عمل المدرسة من ٥</div>
+      <div className="vc-rr" style={{ borderBottom: "none" }}><b style={{ fontSize: 15 }}>التقييم العام {rt ? <span className="vc-pill" style={{ background: "#fef3c7", color: "#92400e" }}>{RL[rt]}</span> : null}</b><Stars v={rt} set={setRt} /></div>
+      <div className="vc-note" style={{ margin: "4px 0" }}>تقييم المجالات (اختياري):</div>
+      {RATE_AX.map(([k, l]) => <div key={k} className="vc-rr"><b>{l}</b><Stars sm v={rx[k] || 0} set={n => setRx(p => { const q = { ...p }; if (n) q[k] = n; else delete q[k]; return q; })} /></div>)}</div>
     {err && <div className="vc-card" style={{ background: "#fef2f2", color: "#991b1b", fontWeight: 800, borderColor: "#fecaca" }}>⚠️ {err}</div>}
     <button className="vc-btn p" style={{ fontSize: 16, padding: "12px 18px" }} disabled={busy} onClick={send}>{busy ? "⏳ جارٍ الإرسال…" : "📨 إرسال مشاركتي"}</button>
   </div>;
