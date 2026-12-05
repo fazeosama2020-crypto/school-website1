@@ -205,6 +205,14 @@ const HealthPlan = React.lazy(() => import("./HealthPlan.jsx").then(m => ({ defa
 const MyTT = React.lazy(() => import("./MyTT.jsx").then(m => ({ default: m.MyTT })));
 const CoverTeacher = React.lazy(() => import("./LessonCover.jsx").then(m => ({ default: m.CoverTeacher })));
 const CoverAdmin = React.lazy(() => import("./LessonCover.jsx").then(m => ({ default: m.CoverAdmin })));
+const TeacherCases = React.lazy(() => import("./Impact.jsx").then(m => ({ default: m.TeacherCases })));
+const CasesBanner = React.lazy(() => import("./Impact.jsx").then(m => ({ default: m.CasesBanner })));
+const ParentWeekly = React.lazy(() => import("./Impact.jsx").then(m => ({ default: m.ParentWeekly })));
+const ExecWeek = React.lazy(() => import("./Impact.jsx").then(m => ({ default: m.ExecWeek })));
+const MadrasatiAdmin = React.lazy(() => import("./Madrasati.jsx").then(m => ({ default: m.MadrasatiAdmin })));
+const MadrasatiAlert = React.lazy(() => import("./Madrasati.jsx").then(m => ({ default: m.MadrasatiAlert })));
+const mdrApi = () => ({ maGet, maPut, fbPatch, MA_ROSTER, maClassName, xlsx: loadXLSX, print: printWindow, school: NQ_SCHOOL, moeLogo: MOE_LOGO });
+const impApi = () => ({ maGet, maPut, fbRange, MA_ATT, MA_LATE, BN_NODE, MA_ROSTER, maClassName, tt: async () => ttFresh(await maGet(TT_NODE)), push: o => pushSend(o), print: printWindow, school: NQ_SCHOOL, moeLogo: MOE_LOGO });
 const ExamSheet = React.lazy(() => import("./ExamSheet.jsx"));
 const SupVisitAdmin = React.lazy(() => import("./SupVisit.jsx").then(m => ({ default: m.SupVisitAdmin })));
 const SupVisitPublic = React.lazy(() => import("./SupVisit.jsx").then(m => ({ default: m.SupVisitPublic })));
@@ -304,7 +312,7 @@ const pfApi = () => ({ maGet, maPut, D: PERFORMANCE_DOMAINS, print: printWindow,
 // 🧭 مركز القيادة والإنذار المبكر: يقرأ الحضور والسلوك (inLoad/inCompute) والغياب السنوي وبقية البيانات من قاعدة الموقع
 const SchoolPulse = React.lazy(() => import("./Pulse.jsx").then(m => ({ default: m.SchoolPulse })));
 const pulseApi = () => ({ ...absApi(), inLoad, inCompute, maClassName, fbRange });
-const cmdApi = absHash => ({ ...absApi(), inLoad, inCompute, maClassName, absHash });
+const cmdApi = absHash => ({ ...absApi(), inLoad, inCompute, maClassName, absHash, pushIv: o => pushSend(o) });
 // 🩺 صحة البيانات ⚙️ إعدادات المدرسة
 const lifeApi = hash => ({ maGet, maPut, MA_ROSTER, MA_META, PT_STAFF, LIC_NODE, ttGet: async () => ttFresh(await maGet(TT_NODE)), ttFind: (T, n) => sttFindMe(T, n), maClasses, maClassName, inLoad, inCompute, SP, logo: SCHOOL_LOGO, hash: hash || "", stuHash });
 const dhApi = go => ({ maGet, maPut, fbRange, MA_ROSTER, MA_META, MA_ATT, MA_LATE, BN_NODE, PT_STAFF, ANN_NODE, CR_NODE, maClasses, maClassName, maOff, go });
@@ -34084,11 +34092,18 @@ const PT_ICP = {
   sun: "M12 3v3|M5.6 7.6l1.4 1.4|M18.4 7.6L17 9|M3 16h18|M7 16a5 5 0 0 1 10 0|M5 20h14", clock: "M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0|M12 7v5l3 2", bars: "M4 20V11|M10 20V4|M16 20v-7|M21 20H3",
   siren: "M12 3l10 18H2z|M12 10v4|M12 17h.01", mail: "M3 5h18v14H3z|M3 6l9 7 9-7", bookok: "M4 4h11a3 3 0 0 1 3 3v14H7a3 3 0 0 1-3-3z|M8 12l2 2 4-4", radio: "M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0|M7.8 7.8a6 6 0 0 0 0 8.4|M16.2 7.8a6 6 0 0 1 0 8.4|M4.9 4.9a10 10 0 0 0 0 14.2|M19.1 4.9a10 10 0 0 1 0 14.2",
   users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2|M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z|M22 21v-2a4 4 0 0 0-3-3.9|M16 3.1a4 4 0 0 1 0 7.8", repeat: "M17 2l4 4-4 4|M3 11V9a4 4 0 0 1 4-4h14|M7 22l-4-4 4-4|M21 13v2a4 4 0 0 1-4 4H3",
+  sign: "M3 18c2.5-.5 3.5-4 5.5-4s1 3.5 3 3.5 2.5-2.5 4.5-2.5|M3 21h18|M14.5 3.5l3 3L10 14H7v-3z", mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z|M5 11a7 7 0 0 0 14 0|M12 18v3|M8 21h8",
+  quran: "M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2z|M12 6.5v14|M7 9h2|M15 9h2", sheet: "M4 4h16v16H4z|M4 9.5h16|M4 15h16|M10 4v16", trend: "M3 17l6-6 4 4 8-8|M14 7h7v7",
+  bell: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9|M13.7 21a2 2 0 0 1-3.4 0", spark: "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z|M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z",
+  examdoc: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z|M14 3v5h5|M9 14l2 2 4-4", eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z|M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
+  map: "M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z|M9 4v14|M15 6v14", rocket: "M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2|M9 15l-3-3a12 12 0 0 1 9-9c2 0 5 1 6 2 1 1 2 4 2 6a12 12 0 0 1-9 9z|M15 9m-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0",
+  chat: "M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z|M8 11h.01|M12 11h.01|M16 11h.01", folder: "M3 6h6l2 2h10v12H3z|M3 10h18", swap: "M7 4L3 8l4 4|M3 8h13|M17 20l4-4-4-4|M21 16H8", leaf: "M5 21c0-9 6-15 16-16-1 10-7 16-16 16z|M5 21l7-7",
   pen: "M12 20h9|M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z", flask: "M9 3h6|M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3|M7.5 15h9", tv: "M3 5h18v12H3z|M8 21h8|M12 17v4", medal: "M12 15m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0|M8 3l3 6|M16 3l-3 6|M10.5 15l1 1 2-2",
 };
 const PT_ICO = { hd: "chart", hdadmin: "chart", weekly: "chart", score: "trophy", scoreadm: "trophy", hdrep: "report", asm: "flag", prep: "book", prepadm: "book", formative: "pen", readwk: "book", ttnotes: "clip", sched: "cal", tt: "clock", ttnow: "tv",
   duty: "shield", dutyadm: "shield", cv: "target", cvadm: "target", nafes: "target", circ: "scroll", circadmin: "scroll", attend: "ucheck", students: "note", classify: "tag", clsum: "tag", beh: "alert", nbooks: "books", nbadm: "bars", stlv: "bars", stats: "bars",
-  mytasks: "check", admtasks: "check", late: "sun", warn: "siren", absalert: "siren", inbox: "mail", dplan: "bookok", pnotes: "radio", conduct: "users", alrep: "repeat", asmrank: "medal", px: "users", pxadm: "users", diag: "flask", diagadm: "flask", pg: "bookok", pgadm: "bookok", plr: "users", plradm: "users" };
+  mytasks: "check", admtasks: "check", late: "sun", warn: "siren", absalert: "siren", inbox: "mail", dplan: "bookok", pnotes: "radio", conduct: "users", alrep: "repeat", asmrank: "medal", px: "users", pxadm: "users", diag: "flask", diagadm: "flask", pg: "bookok", pgadm: "bookok", plr: "leaf", plradm: "leaf",
+  sbsign: "sign", cases: "target", grades: "sheet", pfr: "trend", achrec: "books", qiraa: "mic", quran: "quran", quranadm: "quran", circd: "bell", circdadm: "bell", smart: "spark", exam: "examdoc", supv: "eye", zy: "map", zyt: "chat", comreg: "users", lcover: "swap", plantasks: "check", ini: "rocket", actcards: "trophy", tint: "chat", pf: "folder", trep: "report" };
 const PtIco = ({ id }) => { const k = PT_ICO[id]; const d = k && PT_ICP[k]; if (!d) return null; return <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d.split("|").map((x, i) => <path key={i} d={x} />)}</svg>; };
 // قائمة أقسام بوابة الموظفين (لمصفوفة الصلاحيات في «إعدادات المدرسة»)
 const PT_TILE_LIST = [["command", "🧭", "مركز القيادة والإنذار المبكر"], ["dhealth", "🩺", "صحة البيانات"], ["zy", "👣", "زيارات الطلاب"], ["zyt", "🗣️", "رأيي في طلابي (زيارات الطلاب)"], ["meet", "🤝", "اللقاءات الطلابية"], ["ini", "🚀", "مبادرات المدرسة"], ["pulse", "📈", "مؤشر أداء المدرسة الأسبوعي"], ["ext", "📋", "ملف شواهد التقويم الخارجي"], ["trep", "📑", "التقارير الدورية للمعلمين"], ["health", "🩺", "البرامج الصحية المدرسية"], ["opplan", "🗂️", "متابعة الخطة التشغيلية"], ["ipadm", "🎯", "خطة التحسين المدرسي"], ["admtasks", "📌", "المهام اليومية للإداريين"], ["mytasks", "📌", "مهامي اليومية"], ["late", "🌅", "سجل التأخر الصباحي"], ["rmtadm", "🏠", "التحضير بالحصص (عن بعد)"], ["dutyadm", "🛡️", "الإشراف والمناوبة"], ["duty", "🛡️", "مهامي في الإشراف والمناوبة"], ["asm", "🎺", "حضور المعلمين للطابور"], ["sched", "🗓️", "الجدول المدرسي"], ["ttnow", "📺", "الحصص الآن"], ["pnotes", "📡", "حصر ملاحظات الحصص (مباشر)"], ["tt", "🗓️", "متابعة الحصص اليومية"], ["stats", "📊", "الإحصائية اليومية"], ["weekly", "📈", "الحصر الأسبوعي"], ["clsum", "🏷️", "خلاصة تصنيف الطلاب"], ["asmrank", "🎺", "مفاضلة الطابور"], ["scoreadm", "🏆", "ترتيب المعلمين الشامل"], ["prepadm", "📘", "تحليل تحضير المعلمين"], ["pxadm", "🤝", "تبادل الزيارات بين المعلمين"], ["cvadm", "🎯", "الزيارات الصفية"], ["quranadm", "📖", "حلقات القرآن الكريم"], ["actcards", "🏆", "بطاقات تنفيذ المسابقات والبرامج"], ["beh", "📝", "الملاحظات السلوكية اليومية"], ["conduct", "🚸", "متابعة السلوك اليومي"], ["circdadm", "📨", "التعاميم اليومية"], ["circd", "🔔", "تعاميمي"], ["circadmin", "📜", "التعاميم"], ["hdadmin", "📈", "سجل الانضباط اليومي (حضوري)"], ["alrep", "🔁", "تقرير الغياب والتأخر المتكرر"], ["warn", "🚨", "الإنذار المبكر وملف الطالب"], ["plradm", "🌿", "سجل مجتمعات التعلّم المهنية"], ["pgadm", "📗", "سجل النمو المهني"], ["pushadm", "🔔", "إشعارات الجوال"], ["smartadm", "✨", "درسي الذكي – الإدارة"], ["smart", "✨", "درسي الذكي"], ["qiraa", "🎙️", "اختبار القراءة الجهرية — لوحة المدرسة"], ["grades", "📝", "رصد الدرجات وتحليلها"], ["diagadm", "🧪", "الاختبارات التشخيصية"], ["dplan", "📘", "خطة وسجل الانضباط المدرسي"], ["absact", "📂", "إجراءات معالجة الغياب"], ["absx", "📋", "تصنيف الغياب: بعذر / بدون عذر"], ["inbox", "📨", "أعذار وملاحظات أولياء الأمور"], ["score", "🏆", "بطاقتي الشاملة وترتيبي"], ["hd", "📈", "انضباطي اليومي"], ["hdrep", "📑", "تقريري للفترة"], ["prep", "📘", "تحضيري"], ["ttnotes", "📒", "ملاحظات متابعة حصصي"], ["plr", "🌿", "مجتمعات التعلّم المهنية"], ["pg", "📗", "سجلي في النمو المهني"], ["diag", "🧪", "الاختبارات التشخيصية"], ["px", "🤝", "تبادل الزيارات"], ["cv", "🎯", "زياراتي الصفية"], ["circ", "📜", "التعاميم"], ["attend", "📋", "غياب الحصة الثانية"], ["students", "📒", "المتابعة اليومية للطلاب"], ["quran", "📖", "حلقة القرآن الكريم"], ["classify", "🏷️", "تصنيف الطلاب"], ["stlv", "📊", "سجل مستويات الطلاب"], ["readwk", "📖", "حصر الضعف القرائي"], ["formative", "📘", "التقويم التكويني"], ["nafes", "🎯", "نتائج الاختبارات التدريبية لطلابي"], ["nbooks", "📚", "مراجع نافس"], ["absalert", "🚨", "حد الغياب واستدعاء أولياء الأمور"], ["nbadm", "📊", "مراجع نافس – متابعة الإدارة"]];
@@ -35315,12 +35330,15 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
   const [me, setMe] = useState(() => { try { const m = JSON.parse(localStorage.getItem("pam-staff") || "null"); return m && m.day === maKey(new Date()) && m.name ? m : null; } catch { return null; } });
   const [view, setView] = useState(initView);
   const [sum, setSum] = useState(null);
-  const [qrnOn, setQrnOn] = useState(false);
+  const [qrnOn, setQrnOn] = useState(false); const [coreT, setCoreT] = useState(false);
   // ⭐ المفضلة والإخفاء ودليل أول دخول لكل مستخدم
   const uiP = usePrefs({ maGet, maPut }, me ? "st_" + String(me.hash || me.name || "").slice(0, 24) : null);
   const [ptEdit, setPtEdit] = useState(false); const [ptCust, setPtCust] = useState(false); const [ptTour, setPtTour] = useState(false);
   useEffect(() => { if (me && me.name && uiP.ok && !uiP.tour) setPtTour(true); }, [me && me.name, uiP.ok]);
-  useEffect(() => { if (!me || !me.name || kind === "staff") return; let a = true; (async () => { try { const [c, t] = await Promise.all([maGet("school-qrn-cfg"), maGet(TT_NODE)]); const T = ttFresh(t); const ti = sttFindMe(T, me.name); const C = c || {}; if (a) setQrnOn(!!((ti >= 0 && C.on && C.on[T.T[ti]]) || maArr(C.nm).some(n => n && String(me.name).includes(n)))); } catch {} })(); return () => { a = false; }; }, [me && me.name]);
+  useEffect(() => { if (!me || !me.name || kind === "staff") return; let a = true; (async () => { try { const [c, t] = await Promise.all([maGet("school-qrn-cfg"), maGet(TT_NODE)]); const T = ttFresh(t); const ti = sttFindMe(T, me.name); const C = c || {};
+      // معلمو المواد الأساسية (لغتي • الرياضيات • العلوم • الإنجليزي) — تظهر لهم التشخيصية والتدريبية ومراجع نافس
+      if (a && ti >= 0) { const sub = new Set(); Object.values(T.C || {}).forEach(G => maArr(G).forEach(d => maArr(d).forEach(x => { if (Array.isArray(x) && +x[1] === ti && T.S && T.S[x[0]]) sub.add(T.S[x[0]]); }))); setCoreT([...sub].some(n => /لغتي|لغة عربية|العربية|رياض|علوم|انجليز|إنجليز|English/i.test(n))); }
+      if (a) setQrnOn(!!((ti >= 0 && C.on && C.on[T.T[ti]]) || maArr(C.nm).some(n => n && String(me.name).includes(n)))); } catch {} })(); return () => { a = false; }; }, [me && me.name]);
   const grad = isStaff ? "linear-gradient(160deg,#7c2d12,#c2410c 50%,#f59e0b)" : "linear-gradient(160deg,#134e4a,#0f766e 50%,#14b8a6)";
   const login = async (v) => {
     const r = await ptStaffLogin(v); if (r.err) return r.err;
@@ -35366,6 +35384,9 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
   if (view === "zy") return wrap("👣 زيارات الطلاب", <React.Suspense fallback={LF_WAIT}>{isStaff ? <LfZyStaff api={lifeApi(me.hash)} me={{ name: me.name, role: me.role }} canAll={["principal", "deputy"].includes(me.role)} /> : <LfZyMine api={lifeApi(me.hash)} me={{ name: me.name, role: me.role }} />}</React.Suspense>);
   if (view === "sigreq") return wrap("✍️ طلبات التوقيع", <SigReqs me={me} />);
   if (view === "comreg") return wrap("📁 لجاني وفرقي", <React.Suspense fallback={RD_WAIT}><Committees api={comApi()} ro meName={me.name} /></React.Suspense>);
+  if (view === "cases") return wrap("🛠️ حالاتي في خطط التدخل", <React.Suspense fallback={RD_WAIT}><TeacherCases api={impApi()} me={{ name: me.name }} /></React.Suspense>);
+  if (view === "madrasati" && isStaff) return wrap("📲 منصة مدرستي — متابعة دخول الطلاب", <React.Suspense fallback={RD_WAIT}><MadrasatiAdmin api={mdrApi()} me={{ name: me.name }} /></React.Suspense>);
+  if (view === "execweek" && isStaff && ["principal", "deputy", "counselor"].includes(me.role)) return wrap("📊 التقرير التنفيذي الأسبوعي", <React.Suspense fallback={RD_WAIT}><ExecWeek api={impApi()} /></React.Suspense>);
   if (view === "exam") return wrap("📝 كليشة اختبار", <React.Suspense fallback={RD_WAIT}><ExamSheet api={{ maGet, maPut, moeLogo: MOE_LOGO }} me={{ name: me.name }} /></React.Suspense>);
   if (view === "supv") return wrap("🎓 زيارات المشرف التربوي", <React.Suspense fallback={RD_WAIT}><SupVisitTeacher api={svApi()} me={{ name: me.name }} /></React.Suspense>);
   if (view === "sbsign") return wrap("🛡️ احتياطي اليوم وتوقيعه", <React.Suspense fallback={RD_WAIT}><SbTeacher api={sbApi()} me={{ name: me.name }} /></React.Suspense>);
@@ -35479,10 +35500,12 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
             <div className="pt-tiles">
               <PtFavBar edit={ptEdit} onEdit={() => ptEdit ? setPtEdit(false) : setPtCust(true)} onTour={() => setPtTour(true)} />
               {["principal", "deputy", "counselor"].includes(me.role) && !PT_UI.off.command && <button className="cmd-feat" style={{ gridColumn: "1/-1" }} onClick={() => setView("command")}><span className="cmd-feat-i">🧭</span><span className="cmd-feat-t"><b>مركز القيادة والإنذار المبكر <em>جديد</em></b><small>كل بيانات الطالب في صورة واحدة: الحضور • السلوك • الدرجات • القراءة • نافس — مؤشر خطر بأسبابه، خريطة مهارات، خطط تدخل يُقاس أثرها، وملخص الأحد</small></span><span className="cmd-feat-go">افتح ‹</span></button>}
+              {["principal", "deputy", "counselor"].includes(me.role) && <button className="cmd-feat" style={{ gridColumn: "1/-1", background: "linear-gradient(135deg,#0b2545,#0f766e)" }} onClick={() => setView("execweek")}><span className="cmd-feat-i">📊</span><span style={{ flex: 1, textAlign: "right" }}><b style={{ display: "block", fontSize: 16 }}>التقرير التنفيذي الأسبوعي</b><small style={{ fontWeight: 700, opacity: .9 }}>مؤشرات الأسبوع مقارنة بالسابق • الاستثناءات • استخدام المعلمين • تفاعل أولياء الأمور • خطط التدخل</small></span><b>←</b></button>}
               {["principal", "deputy"].includes(me.role) && <div style={{ gridColumn: "1/-1" }}><LeaderStrip onOpen={() => setView("lead")} /></div>}
               {ptTile("zy", "👣", "زيارات الطلاب", ["principal", "deputy"].includes(me.role) ? "وزّع الطلاب على الأعضاء (٥ لكل عضو) وتابع الزيارات وآراء المعلمين" : "طلابك المسندون إليك: قابلهم واستمع إليهم وسجّل الزيارة", "#6d28d9", "#a78bfa", () => setView("zy"))}
               {ptTile("meet", "🤝", "اللقاءات الطلابية", "خطّط اللقاء واختر المشاركين والطلاب باقتراحات ذكية • المحضر والدعوة والصور", "#0f766e", "#2dd4bf", () => setView("meet"))}
               {ptTile("ini", "🚀", "مبادرات المدرسة", "دوّن المبادرة ووثّقها بالصور • شعار مبتكر بالذكاء الاصطناعي • تقرير وملصق", "#1d4ed8", "#d4af37", () => setView("ini"))}
+              {isStaff && ptTile("madrasati", "📲", "منصة مدرستي", "رفع كشف إدارة التعليم • مطابقة الأسماء • تنبيه الطلاب غير الداخلين • متابعة التأكيد والطباعة", "#0b2545", "#0e7490", () => setView("madrasati"))}
               {["principal", "deputy"].includes(me.role) && ptTile("dhealth", "🩺", "صحة البيانات", "فصول لم ترصد • طلاب مكررون أو بلا هوية • درجات خارج المدى • نتائج لا تطابق طالبًا • أقسام توقف تحديثها", "#0f766e", "#14b8a6", () => setView("dhealth"))}
               {["principal", "deputy"].includes(me.role) && ptTile("pulse", "📈", "مؤشر أداء المدرسة الأسبوعي", "مقارنة الأسابيع في الحضور والتأخر والسلوك والمعلمين والدرجات والقراءة ونافس والقرآن — أين تتجه المدرسة؟", "#0b2545", "#c9a227", () => setView("pulse"))}
               {["principal", "deputy"].includes(me.role) && ptTile("ext", "📋", "ملف شواهد التقويم الخارجي", "المؤشرات ودلالات التحقق والشواهد — متحقق/جزئي/غير متحقق، رفع الشواهد، وطباعة الملف بغلاف المدرسة", "#0b2545", "#c9a227", () => setView("ext"))}
@@ -35557,6 +35580,7 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
           </div>
           <PtFavBar edit={ptEdit} onEdit={() => ptEdit ? setPtEdit(false) : setPtCust(true)} onTour={() => setPtTour(true)} />
           <React.Suspense fallback={null}><CoverBanner me={{ name: me.name }} api={lcApi()} onOpen={() => setView("lcoverin")} /></React.Suspense>
+          <React.Suspense fallback={null}><CasesBanner api={impApi()} me={{ name: me.name }} onOpen={() => setView("cases")} /></React.Suspense>
           <React.Suspense fallback={null}><SupVisitBanner me={{ name: me.name }} api={svApi()} onOpen={() => setView("supv")} /></React.Suspense>
           <React.Suspense fallback={null}><SbBanner me={{ name: me.name }} api={sbApi()} onOpen={() => setView("sbsign")} /></React.Suspense>
           <React.Suspense fallback={null}><TaskBanner me={{ name: me.name }} api={tkApi()} onOpen={() => setView("plantasks")} /></React.Suspense>
@@ -35564,28 +35588,28 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
           <PtSec id="day" t="📌 يومي" d="الجدول والاحتياط والتحضير والغياب والتعاميم" open0={true} n={10}>
             {ptTile("sched", "🗓️", "جدولي المدرسي", "حصصك اليوم والأسبوع، وحصص الاحتياط المسندة إليك", "#3730a3", "#0e7490", () => setView("sched"))}
             {ptTile("sbsign", "✍️", "احتياطي اليوم وتوقيعه", "حصصك واحتياطك اليوم مع التنبيه قبلها بخمس دقائق، وتوقيع استلام الاحتياط وملاحظات الإدارة", "#7c2d12", "#c9a227", () => setView("sbsign"))}
+            {ptTile("prep", "📘", "تحضيري", "نسبة إنجازي في التحضير الأسبوعي، وأيامي غير المحضّرة، وملاحظات الإدارة", "#123b6b", "#0f766e", () => setView("prep"))}
             {ptTile("attend", "📋", "غياب الحصة الثانية", "رصد غياب طلاب فصلك واعتماده باسمك", "#0d9488", "#14b8a6", () => setView("attend"))}
             {ptTile("students", "📒", "المتابعة اليومية للطلاب", "المشاركة والواجب والأدوات والسلوك يومياً — يراها ولي الأمر", "#d97706", "#f59e0b", () => setView("students"))}
-            {ptTile("prep", "📘", "تحضيري", "نسبة إنجازي في التحضير الأسبوعي، وأيامي غير المحضّرة، وملاحظات الإدارة", "#123b6b", "#0f766e", () => setView("prep"))}
+            {ptTile("beh", "📝", "الملاحظات السلوكية", "سجّل ملاحظة سلوكية لطالب بلمستين — تُحفظ فوراً", "#7c3aed", "#db2777", () => setView("beh"))}
             {ptTile("ttnotes", "📒", "ملاحظات متابعة حصصي", "التأخر عن الحصص والخروج والغياب والملاحظات المرصودة عليك — مع تقرير ملون للطباعة", "#4f46e5", "#c2410c", () => setView("ttnotes"))}
             {ptTile("hd", "📈", "انضباطي اليومي", "نسبة انضباطك ودقائق التأخر والانصراف المبكر والاستئذان من «حضوري» مع الطابور وملاحظات الحصص", "#0f1e3d", "#0f766e", () => setView("hd"))}
-            {ptTile("circ", "📜", "التعاميم", "تعاميم الإدارة للاطلاع والتوقيع — صور وملفات PDF بشكل كتاب", "#064e3b", "#d4a017", () => setView("circ"))}
             {ptTile("circd", "🔔", "تعاميمي اليومية", "التعاميم الموجهة إليك حسب وظيفتك وتخصصك: الاطلاع وتسجيل تنفيذ المطلوب", "#0b3d2e", "#b08d57", () => setView("circd"))}
-            {ptTile("beh", "📝", "الملاحظات السلوكية", "سجّل ملاحظة سلوكية لطالب بلمستين — تُحفظ فوراً", "#7c3aed", "#db2777", () => setView("beh"))}
+            {ptTile("circ", "📜", "التعاميم", "تعاميم الإدارة للاطلاع والتوقيع — صور وملفات PDF بشكل كتاب", "#064e3b", "#d4a017", () => setView("circ"))}
           </PtSec>
           <PtSec id="stu" t="🎓 طلابي ودرجاتهم" d="الدرجات والتشخيصي والنتائج والمستويات" open0={true} n={13}>
             {ptTile("grades", "📝", "رصد الدرجات وتحليلها", "اختر المادة ونوع الاختبار والفصل والدرجة العظمى، ارصد الدرجات ثم احفظ لتحصل على التحليل والتقرير والمقارنة", "#1e3a8a", "#0f766e", () => setView("grades"))}
+            {ptTile("cases", "🛠️", "حالاتي في خطط التدخل", "طلاب أُسندوا إليك من مركز القيادة: سجّل إجراءاتك وأعد قياسهم ليظهر الأثر", "#7f1d1d", "#c9a227", () => setView("cases"))}
             {ptTile("pfr", "📈", "لوحتي ونتائج طلابي", "نتائج طلابك في الفترة الأولى والاختبارات التشخيصية: الأضعف والأفضل واقتراح برنامج علاجي، ومدى تقدم ملف أدائك", "#0b2545", "#c9a227", () => setView("pfr"))}
-            {ptTile("achrec", "📚", "سجل التحصيل الدراسي", "خطة تحسين التحصيل وحصر الواقع الدراسي بالأرقام؛ للاطلاع والتوقيع إن كنت عضوًا في لجنة التحصيل", "#0b2545", "#0d9488", () => setView("achrec"))}
             {ptTile("formative", "📘", "التقويم التكويني", "إعداد سجلك الخاص للدرجات وطباعته", "#2563eb", "#3b82f6", () => setView("formative"))}
-            {ptTile("diag", "🧪", "الاختبارات التشخيصية", "درجات طلاب فصولك في مادتك (قبلي) ومجموعات المعالجة وخريطة الأسئلة والخطة العلاجية ورصد البعدي", "#12305a", "#0d4f3c", () => setView("diag"))}
-            {ptTile("nafes", "🎯", "نتائج الاختبارات التدريبية لطلابي", "طلاب فصولك في مادتك حسب الجدول: الدرجات وتحليل الإجابات والمهارات ومن بقي", "#1e3a8a", "#0f766e", () => setView("nafes"))}
+            {coreT && ptTile("diag", "🧪", "الاختبارات التشخيصية", "درجات طلاب فصولك في مادتك (قبلي) ومجموعات المعالجة وخريطة الأسئلة والخطة العلاجية ورصد البعدي", "#12305a", "#0d4f3c", () => setView("diag"))}
+            {coreT && ptTile("nafes", "🎯", "نتائج الاختبارات التدريبية لطلابي", "طلاب فصولك في مادتك حسب الجدول: الدرجات وتحليل الإجابات والمهارات ومن بقي", "#1e3a8a", "#0f766e", () => setView("nafes"))}
             {ptTile("qiraa", "🎙️", "اختبار القراءة الجهرية", "يقرأ الطالب النص بصوته فيقيّمه الموقع: الدقة والطلاقة والأخطاء والمستوى — مع مراجعتك واعتمادك وقائمة الضعف", "#0b2545", "#c9a227", () => setView("qiraa"))}
             {ptTile("readwk", "📖", "حصر الضعف القرائي", "ضعف شديد / متوسط • المهارات • العلاج • المتابعة", "#c2410c", "#f59e0b", () => setView("readwk"))}
+            {qrnOn && ptTile("quran", "📖", "حلقة القرآن الكريم", "افتح حصتك من الجدول ← 🟢 تسميع • 🔵 مراجعة لكل طالب • ملاحظات يومية • إحصاء الأسبوع للطالب وولي أمره والإدارة", "#0b3d2e", "#c9a227", () => setView("quran"))}
             {ptTile("classify", "🏷️", "تصنيف الطلاب", "المستوى الدراسي • السلوك • الحضور مع الملاحظات", "#7c3aed", "#a855f7", () => setView("classify"))}
             {ptTile("stlv", "📊", "سجل مستويات الطلاب", "مميز • جيد • متوسط • متدنٍ — مع الملاحظات وطباعة السجل باسمك", "#6d28d9", "#db2777", () => setView("stlv"))}
             {ptTile("conduct", "🚸", "متابعة السلوك اليومي", "رصد مخالفة طالب أو مخالفة على الفصل مع صورتين — يُحفظ حتى لو انقطع الاتصال", "#1e3a8a", "#0f766e", () => setView("conduct"))}
-            {qrnOn && ptTile("quran", "📖", "حلقة القرآن الكريم", "افتح حصتك من الجدول ← 🟢 تسميع • 🔵 مراجعة لكل طالب • ملاحظات يومية • إحصاء الأسبوع للطالب وولي أمره والإدارة", "#0b3d2e", "#c9a227", () => setView("quran"))}
             {["principal", "deputy", "counselor", "admin"].includes(me.role) && ptTile("absalert", "🚨", "حد الغياب واستدعاء أولياء الأمور", "من بلغ غيابه ٥ أيام فأكثر ومن اقترب • حالة استدعاء ولي الأمر وحجوزاته • استدعاء جماعي بضغطة", "#7f1d1d", "#dc2626", () => setView("absalert"))}
           </PtSec>
           <PtSec id="me" t="📈 أدائي ونموي المهني" d="بطاقتي وتقاريري والزيارات والنمو المهني" open0={false} n={11}>
@@ -35604,7 +35628,7 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
           <PtSec id="more" t="🧰 أدوات وتكليفات" d="كليشة الاختبار، درسي الذكي، المناوبة، اللجان، المهام، المبادرات والبطاقات" open0={false} n={12}>
             {ptTile("exam", "📝", "كليشة اختبار", "صمّم ورقة اختبارك بالقالب الرسمي واطبعها A4 أو احفظها PDF", "#0b2545", "#0f766e", () => setView("exam"))}
             {ptTile("smart", "✨", "درسي الذكي", "صوّر درسك أو اختره من الفهرس: أهداف وفق المنهج، مهارات تفكير عليا، ربط بالحياة، خطة سير الحصة ووضع عرض للسبورة", "#1e3a8a", "#c9a227", () => setView("smart"))}
-            {ptTile("nbooks", "📚", "مراجع نافس", "اعرض مرجع مادتك بسبورة ذكية، وسجّل «تم شرح الصفحة»، وتابع تقدّمك ودخول طلابك وحلولهم", "#5b21b6", "#7c3aed", () => setView("nbooks"))}
+            {coreT && ptTile("nbooks", "📚", "مراجع نافس", "اعرض مرجع مادتك بسبورة ذكية، وسجّل «تم شرح الصفحة»، وتابع تقدّمك ودخول طلابك وحلولهم", "#5b21b6", "#7c3aed", () => setView("nbooks"))}
             {ptTile("duty", "🛡️", "الإشراف والمناوبة", "مهامك في الإشراف والمناوبة بطريقة بطاقات مع التذكير والملف الرسمي", "#0c4a6e", "#0f766e", () => setView("duty"))}
             {ptTile("lcover", "🛡️", "تأمين حصة", "اضغط الحصة التي تريد تأمينها من جدولك واختر زميلًا متاحًا ليوافق ويوقّع، واطّلع على الطلبات الواردة إليك", "#0b2545", "#1e3a8a", () => setView("lcover"))}
             {ptTile("comreg", "📁", "لجاني وفرقي", "اللجان والفرق المدرسية التي أنت عضو فيها: الأهداف والمهام وقرار التشكيل والاجتماعات، والتوقيع الإلكتروني", "#0b2545", "#7a5c12", () => setView("comreg"))}
@@ -35728,7 +35752,7 @@ function GuardianPortal({ onBack }) {
   const updNote = nx => setD(p => ({ ...p, notes: p.notes.map(y => y.id === nx.id ? nx : y) }));
   const excSt = s => s === "ok" ? ["✅ مقبول", "#dcfce7", "#15803d"] : s === "no" ? ["❌ مرفوض", "#fee2e2", "#b91c1c"] : ["⏳ قيد المراجعة", "#fef3c7", "#b45309"];
   const disc = gdDisc(d);
-  const tabs = [["file", "🧾 الملف الشامل"], ["grades", "📊 درجاتي ومستواي"], ["p1", "🎓 نتائج الفترة"], ["qrn", "📖 حلقة القرآن"], ["tt", "🗓️ جدولي"], ["perf", "📈 تقريري"], ["pnotes", "📒 ملاحظات الحصص"], ["level", "📊 المستوى"], ["week", "🏅 الأسبوع والأوسمة"], ["abs", `🚫 الغياب${d ? ` (${maAr(d.abs.length)})` : ""}`], ["late", `⏰ التأخر${d ? ` (${maAr(d.lat.length)})` : ""}`], ["beh", `📝 السلوك${d && d.bn ? ` (${maAr(d.bn.length)})` : ""}`], ["alerts", `📨 التنبيهات والدعوات${d && d.reps && d.reps.filter(GD_PENDING).length ? ` (${maAr(d.reps.filter(GD_PENDING).length)} جديد)` : ""}`], ["daily", "📒 المتابعة اليومية"], ["ann", "📣 الإعلانات"], ["exc", "📝 الأعذار"], ["note", "💬 ملاحظة للمدرسة"]];
+  const tabs = [["file", "🧾 الملف الشامل"], ["wk", "📬 ملخص الأسبوع"], ["grades", "📊 درجاتي ومستواي"], ["p1", "🎓 نتائج الفترة"], ["qrn", "📖 حلقة القرآن"], ["tt", "🗓️ جدولي"], ["perf", "📈 تقريري"], ["pnotes", "📒 ملاحظات الحصص"], ["level", "📊 المستوى"], ["week", "🏅 الأسبوع والأوسمة"], ["abs", `🚫 الغياب${d ? ` (${maAr(d.abs.length)})` : ""}`], ["late", `⏰ التأخر${d ? ` (${maAr(d.lat.length)})` : ""}`], ["beh", `📝 السلوك${d && d.bn ? ` (${maAr(d.bn.length)})` : ""}`], ["alerts", `📨 التنبيهات والدعوات${d && d.reps && d.reps.filter(GD_PENDING).length ? ` (${maAr(d.reps.filter(GD_PENDING).length)} جديد)` : ""}`], ["daily", "📒 المتابعة اليومية"], ["ann", "📣 الإعلانات"], ["exc", "📝 الأعذار"], ["note", "💬 ملاحظة للمدرسة"]];
   return (
     <div className="ma pt px-3 md:px-6 py-5" dir="rtl" style={{ minHeight: "100vh", background: disc ? disc.b.bg : "linear-gradient(180deg,#eff6ff,#f8fafc)", transition: "background .6s" }}>
       <style>{MA_CSS + PT_CSS + GD_CSS + (typeof scCSS !== "undefined" ? scCSS : "") + (disc ? `.gd-hero{box-shadow:0 0 0 3px ${disc.b.c2},0 24px 50px -30px ${disc.b.c}!important}.gd-tabs .on{background:${disc.b.c}!important;border-color:${disc.b.c}!important}` : "")}</style>
@@ -35771,6 +35795,7 @@ function GuardianPortal({ onBack }) {
               : <div className="gd-ok" style={{ flex: "1 1 260px" }}><GdIco n="star" s={24} /><div><b>وضع منتظم — بارك الله فيه</b>لا توجد تنبيهات على الغياب أو التأخر أو السلوك</div></div>}
             <button type="button" className={"gd-bell" + (fresh.length ? " on" : "")} onClick={() => { setBell(!bell); if (!bell) markSeen(); }}><GdIco n="bell" s={24} /><span>{fresh.length ? `${maAr(fresh.length)} جديد` : "آخر المستجدات"}</span></button>
           </div>
+          {me.sid && <React.Suspense fallback={null}><MadrasatiAlert api={mdrApi()} me={{ sid: me.sid, name: me.name }} /></React.Suspense>}
           {me.sid && <ExwBanner sid={me.sid} />}
           {me.sid && <PushBell who={{ uid: "s_" + me.sid, n: me.name, r: "s", ck: me.ck }} />}
           {typeof Notification !== "undefined" && Notification.permission === "default" && <button type="button" className="ma-btn" style={{ justifySelf: "start", display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => Notification.requestPermission().then(() => setBell(b => b))}><GdIco n="bell" s={16} /> تفعيل الإشعارات على الجهاز</button>}
@@ -35794,7 +35819,7 @@ function GuardianPortal({ onBack }) {
             {tab === "daily" && <GuardianDaily me={me} />}
             {tab === "tt" && <GuardianTT me={me} />}
             {tab === "week" && <GuardianWeek me={me} reps={d.reps} />}
-            {(tab === "grades" || tab === "diag" || tab === "nafes") && <StuGradesHub me={me} sub0={tab === "diag" ? "diag" : tab === "nafes" ? "nq" : "marks"} />}
+            {tab === "wk" && <React.Suspense fallback={RD_WAIT}><ParentWeekly api={impApi()} me={{ ...me, sid: me.sid || "n" + asmK(me.name) }} /></React.Suspense>}{(tab === "grades" || tab === "diag" || tab === "nafes") && <StuGradesHub me={me} sub0={tab === "diag" ? "diag" : tab === "nafes" ? "nq" : "marks"} />}
             {tab === "abs" && <NoticeBanner k="exc" />}
             {tab === "abs" && (() => { const excS = absExcSet(d.sx, d.exc); const n = d.abs.length, en = d.abs.filter(k => excS.has(k)).length; const sx = d.sx; return <div className="pt-item grid gap-2">
               <div className="flex items-center gap-2 flex-wrap"><span className="gd-ch" style={{ background: "#fee2e2", color: "#b91c1c" }}><GdIco n="ban" /></span><b style={{ fontSize: 16 }}>الغياب: {maAr(n)} {n === 1 ? "يوم" : "أيام"}</b>{sx && sx.days ? <span className="gd-tag" style={{ background: "#f1f5f9", color: "#334155" }}>{maAr(Math.round(1000 * n / sx.days) / 10)}٪ من {maAr(sx.days)} يوم دراسي مرصود</span> : null}{en > 0 && <span className="gd-tag" style={{ background: "#dcfce7", color: "#15803d" }}>بعذر مقبول: {maAr(en)}</span>}{n - en > 0 && <span className="gd-tag" style={{ background: "#fee2e2", color: "#b91c1c" }}>بدون عذر: {maAr(n - en)}</span>}</div>
@@ -51450,7 +51475,7 @@ const GD_IP = {
   download: "M12 3v12M7 10l5 5 5-5M5 21h14",
 };
 const GdIco = ({ n, s = 18, w = 1.9, style }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none", ...style }}><path d={GD_IP[n] || GD_IP.file} /></svg>;
-const GD_TABI = { qrn: "notebook", p1: "grad", diag: "target", file: "file", tt: "calendar", perf: "trend", nafes: "target", pnotes: "notebook", level: "bars", week: "medal", grades: "grad", abs: "ban", late: "clock", beh: "shield", alerts: "mail", daily: "clipboard", ann: "megaphone", exc: "doc", note: "msg" };
+const GD_TABI = { wk: "calendar", qrn: "notebook", p1: "grad", diag: "target", file: "file", tt: "calendar", perf: "trend", nafes: "target", pnotes: "notebook", level: "bars", week: "medal", grades: "grad", abs: "ban", late: "clock", beh: "shield", alerts: "mail", daily: "clipboard", ann: "megaphone", exc: "doc", note: "msg" };
 // 📨 ما ينتظر رد المدرسة من أولياء الأمور (فهرس خفيف حتى لا تُحمَّل صور الأعذار مع كل تحديث للعدّاد)
 const PT_IDX = "school-pinbox-idx";
 const ptPend = (x, k) => !x ? false : k === "exc" ? (!x.status || x.status === "new" || (x.pAt || 0) > (x.sAt || 0)) : (!x.reply && !(x.sAt) ? true : (x.pAt || 0) > (x.sAt || x.replyAt || 0));
@@ -53679,7 +53704,7 @@ function SchoolWebsiteInner() {
       setDirectAnnId(null);
       if (["attend", "absence", "ghiab"].includes(hash)) { setAttPortal(true); return; }
       if (hash === "teacherportal") { setTeacherProfilePortal(true); return; }
-      if (["home","command","schoolsetup","datahealth","initiatives","stumeet","stuvisits","pulse","attendance","announcements","activities","healthplan","absaction","settings","students","messages","surveys","qiyas","sms","report","gradeanalysis","monthlyreport","absencestats","attendancereport","student-absence","strategies","gallery","certificates","poll","raffle","broadcast","quiz","luckywheel","timetable","smarttt","lcover","sbsign","comreg","pfadm","tint","achrec","honorboard","dailyquiz","aiteacher","lessonprep","lessonrecommend","meetings","committeemeeting","teachereval","assessment","studentexcuses","perfresults","teacherreports","suggestions","dailyattend","teacherperfeval","staffdisc","studentperf","periodnotes"].concat(["readlab","gradebook","nafes","treasureadm","nafsbooks","liveops","audit","stlogins","duty","asmfollow","termplan","classvisits","insights","behavior","conduct","alreport","trash","ttnow","morningboard","periodfollow","admtasks","prepadm","morninglate","weeklyplan","portals","parentinbox","dplan","peerx","holidays","diag","pgrec","plcr","studentclassify","stulevels","stlogins","readweak","morningattend","attendstats","formative","prolicense","perfresults","suggestions","dailyattend","teacherreports","admin-attendance","hfx","hdisc","circulars","circdaily","trepadm","absxadm","exteval","opplan","ipadmin","stusearch","notices","period","absref","absfix","rmtadm","actcards","quran","ualerts"]).includes(hash)) { setTeacherProfilePortal(false); setPage(hash); }
+      if (["home","madrasati","command","schoolsetup","datahealth","initiatives","stumeet","stuvisits","pulse","attendance","announcements","activities","healthplan","absaction","settings","students","messages","surveys","qiyas","sms","report","gradeanalysis","monthlyreport","absencestats","attendancereport","student-absence","strategies","gallery","certificates","poll","raffle","broadcast","quiz","luckywheel","timetable","smarttt","lcover","sbsign","comreg","pfadm","tint","achrec","honorboard","dailyquiz","aiteacher","lessonprep","lessonrecommend","meetings","committeemeeting","teachereval","assessment","studentexcuses","perfresults","teacherreports","suggestions","dailyattend","teacherperfeval","staffdisc","studentperf","periodnotes"].concat(["readlab","gradebook","nafes","treasureadm","nafsbooks","liveops","audit","stlogins","duty","asmfollow","termplan","classvisits","insights","behavior","conduct","alreport","trash","ttnow","morningboard","periodfollow","admtasks","prepadm","morninglate","weeklyplan","portals","parentinbox","dplan","peerx","holidays","diag","pgrec","plcr","studentclassify","stulevels","stlogins","readweak","morningattend","attendstats","formative","prolicense","perfresults","suggestions","dailyattend","teacherreports","admin-attendance","hfx","hdisc","circulars","circdaily","trepadm","absxadm","exteval","opplan","ipadmin","stusearch","notices","period","absref","absfix","rmtadm","execweek","actcards","quran","ualerts"]).includes(hash)) { setTeacherProfilePortal(false); setPage(hash); }
     };
     window.addEventListener("hashchange", h); h();
     return () => window.removeEventListener("hashchange", h);
@@ -54094,6 +54119,8 @@ function SchoolWebsiteInner() {
     { id: "attendancereport",label: "تحليل الحضور",        icon: "🗂️" },
     { id: "staffdisc", label: "متابعة أداء انضباط المعلمين والإداريين", icon: "🏅" },
     { id: "hfx",            label: "نماذج متابعة الدوام (حضوري)", icon: "📑" },
+    { id: "madrasati",      label: "منصة مدرستي — متابعة دخول الطلاب", icon: "📲" },
+    { id: "execweek",       label: "التقرير التنفيذي الأسبوعي", icon: "📊" },
     { id: "rmtadm",         label: "الدراسة عن بعد (تحويل اليوم)", icon: "🏠" },
     { id: "hdisc",          label: "سجل الانضباط اليومي (حضوري)", icon: "📈" },
     { id: "trepadm",        label: "التقارير الدورية للمعلمين", icon: "📑" },
@@ -54130,7 +54157,7 @@ function SchoolWebsiteInner() {
     { title:"المعلمون", icon:"👨‍🏫", color:"#7c3aed", ids:["plcr","pgrec","classvisits","peerx","prepadm","teacherperfeval","perfresults","teachereval","poll","teacherreports","prolicense","aiteacher","lessonprep","strategies"] },
     { title:"التواصل والإعلام", icon:"📣", color:"#db2777", ids:["parentinbox","portals","announcements","messages","sms","broadcast","suggestions"] },
     { title:"الأنشطة والفعاليات", icon:"🎉", color:"#d97706", ids:["initiatives","stumeet","stuvisits","activities","healthplan","gallery","meetings","committeemeeting"] },
-    { title:"التقارير والأدوات العامة", icon:"📊", color:"#475569", ids:["rmtadm","absref","absfix","monthlyreport","report","qiyas","surveys","circulars","circdaily","hfx","hdisc","exteval","opplan","ipadmin","trepadm","absxadm","timetable","smarttt","lcover","sbsign","comreg","pfadm","tint","achrec","ttnow","datahealth","trash","audit","schoolsetup","settings"] },
+    { title:"التقارير والأدوات العامة", icon:"📊", color:"#475569", ids:["madrasati","execweek","rmtadm","absref","absfix","monthlyreport","report","qiyas","surveys","circulars","circdaily","hfx","hdisc","exteval","opplan","ipadmin","trepadm","absxadm","timetable","smarttt","lcover","sbsign","comreg","pfadm","tint","achrec","ttnow","datahealth","trash","audit","schoolsetup","settings"] },
   ];
   const navGroups = navGroupsAll.map(g => ({ ...g, ids: g.ids.filter(id => !admOff[id] && !admUi.hide.includes(id)) }));
   const admFavItems = admUi.fav.filter(id => pageById[id] && !admOff[id] && !admUi.hide.includes(id)).map(id => { const g = navGroupsAll.find(x => x.ids.includes(id)); return { id, ic: pageById[id].icon, label: pageById[id].label, c: g ? g.color : "#0b2545" }; });
@@ -54476,7 +54503,7 @@ function SchoolWebsiteInner() {
                 {page === "staffdisc" && <StaffDisciplinePage teachers={teachers} attendance={attendance} week={week} weekArchive={weekArchive} />}
                 {page === "dailyquiz"      && <DailyQuizPage classList={classList} />}
                 {page === "hfx" && <HfxPage by={user?.name || "الإدارة"} />}
-                {page === "hdisc" && <HdAdminPage by={user?.name || "الإدارة"} />}{page === "rmtadm" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1200, margin: "0 auto" }}><RmtAdminPage by={user?.name || "الإدارة"} /></div>}
+                {page === "hdisc" && <HdAdminPage by={user?.name || "الإدارة"} />}{page === "madrasati" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1100, margin: "0 auto" }}><React.Suspense fallback={RD_WAIT}><MadrasatiAdmin api={mdrApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense></div>}{page === "execweek" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1200, margin: "0 auto" }}><React.Suspense fallback={RD_WAIT}><ExecWeek api={impApi()} /></React.Suspense></div>}{page === "rmtadm" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1200, margin: "0 auto" }}><RmtAdminPage by={user?.name || "الإدارة"} /></div>}
                 {page === "trepadm" && <div className="px-2 md:px-6 py-4"><TrepAdmin me={{ name: user?.name || "الإدارة", role: "principal" }} /></div>}
                 {page === "opplan" && <div className="px-2 md:px-6 py-4"><WithTasks src="opp" user={user}><React.Suspense fallback={RD_WAIT}><OpPlan me={{ name: user?.name || "الإدارة" }} api={opApi()} /></React.Suspense></WithTasks></div>}{page === "readlab" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><ReadingAdmin by={user?.name || "الإدارة"} api={rdApi()} /></React.Suspense></div>}{page === "gradebook" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><GradeBook me={{ name: user?.name || "الإدارة" }} api={rdApi()} admin /></React.Suspense></div>}
                 {page === "ipadmin" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={SL_WAIT}><ImprovePlanAdmin by={user?.name || "الإدارة"} me={{ name: user?.name || "الإدارة", hash: user?.hash }} api={ipApi()} /></React.Suspense></div>}
@@ -54673,7 +54700,7 @@ function SchoolWebsiteInner() {
         {page === "staffdisc" && <StaffDisciplinePage teachers={teachers} attendance={attendance} week={week} weekArchive={weekArchive} />}
         {page === "dailyquiz"      && <DailyQuizPage classList={classList} />}
                 {page === "hfx" && <HfxPage by={user?.name || "الإدارة"} />}
-                {page === "hdisc" && <HdAdminPage by={user?.name || "الإدارة"} />}{page === "rmtadm" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1200, margin: "0 auto" }}><RmtAdminPage by={user?.name || "الإدارة"} /></div>}
+                {page === "hdisc" && <HdAdminPage by={user?.name || "الإدارة"} />}{page === "madrasati" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1100, margin: "0 auto" }}><React.Suspense fallback={RD_WAIT}><MadrasatiAdmin api={mdrApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense></div>}{page === "execweek" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1200, margin: "0 auto" }}><React.Suspense fallback={RD_WAIT}><ExecWeek api={impApi()} /></React.Suspense></div>}{page === "rmtadm" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1200, margin: "0 auto" }}><RmtAdminPage by={user?.name || "الإدارة"} /></div>}
                 {page === "trepadm" && <div className="px-2 md:px-6 py-4"><TrepAdmin me={{ name: user?.name || "الإدارة", role: "principal" }} /></div>}
                 {page === "opplan" && <div className="px-2 md:px-6 py-4"><WithTasks src="opp" user={user}><React.Suspense fallback={RD_WAIT}><OpPlan me={{ name: user?.name || "الإدارة" }} api={opApi()} /></React.Suspense></WithTasks></div>}{page === "readlab" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><ReadingAdmin by={user?.name || "الإدارة"} api={rdApi()} /></React.Suspense></div>}{page === "gradebook" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><GradeBook me={{ name: user?.name || "الإدارة" }} api={rdApi()} admin /></React.Suspense></div>}
                 {page === "ipadmin" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={SL_WAIT}><ImprovePlanAdmin by={user?.name || "الإدارة"} me={{ name: user?.name || "الإدارة", hash: user?.hash }} api={ipApi()} /></React.Suspense></div>}
