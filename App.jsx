@@ -35623,6 +35623,7 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
   if (view === "hdadmin" && isStaff && ["principal", "deputy"].includes(me.role)) return wrap("📈 سجل الانضباط اليومي (حضوري)", <HdAdminPage by={me.name} />);
   if (view === "ttnow" && isStaff && allowed) return wrap("📺 الحصص الآن", <TtNowBoard big />);
   if (view === "duty") return wrap("🛡️ الإشراف والمناوبة", <DutyTeacherView me={me} />);
+  if (view === "dutysign") return wrap("🛡️ الإشراف والمناوبة", <DutyTeacherView me={me} tab0="sign" />);
   if (view === "dutyadm" && isStaff && ["principal", "deputy"].includes(me.role)) return wrap("🛡️ الإشراف والمناوبة", <DutyAdminPage by={me.name} />);
   if (view === "admtasks" && isStaff && me.role === "principal") return wrap("📌 المهام اليومية للإداريين", <AdmTasksPage by={me.name} me={me} />);
   if (view === "mytasks") return wrap("📌 مهامي اليومية", <AtMyTasks me={me} />);
@@ -48036,8 +48037,8 @@ async function duLoad() { const [d, a] = await Promise.all([maGet(DU_NODE), maGe
   return { cfg, S, M, H, SX: ptObj(o.SX), ack: ptObj(a) }; }
 
 // ── عرض المعلم (بعد الدخول بالهوية)
-function DutyTeacherView({ me }) {
-  const [D, setD] = useState(null); const [pg, setPg] = useState(null); const [sel, setSel] = useState(null); const [tab, setTab] = useState("me"); const [now, setNow] = useState(new Date());
+function DutyTeacherView({ me, tab0 }) {
+  const [D, setD] = useState(null); const [pg, setPg] = useState(null); const [sel, setSel] = useState(null); const [tab, setTab] = useState(tab0 || "me"); const [now, setNow] = useState(new Date());
   const [rp, setRp] = useState({}); const [rs, setRs] = useState(null); const [a30, setA30] = useState({}); const [sg, setSg] = useState({}); const [sp, setSp] = useState(null);
   useEffect(() => { (async () => setSg(ptObj(await maGet(`${DU_SIG}/${maKey(new Date())}`))))(); }, []);
   useEffect(() => { (async () => { const t = new Date(); const f = new Date(t); f.setDate(t.getDate() - 29); setA30(ptObj(await fbRange(DU_AT, maKey(f), maKey(t)))); })(); }, []);
@@ -48082,7 +48083,7 @@ function DutyTeacherView({ me }) {
         <div style={{ fontSize: 21, fontWeight: 900 }}>🛡️ مهامي — أ. {me.name}</div>
         <div className="flex gap-2 flex-wrap mt-2">{[["📅", `${maAr(weekN)} مهمة هذا الأسبوع`], ["⏱", todayL.length + subsToday.length ? `${maAr(todayL.length + subsToday.length)} مهمة اليوم` : td >= 0 ? "لا مهام اليوم" : "إجازة"]].map(([i, t]) => <span key={t} className="du-tag" style={{ background: "rgba(255,255,255,.16)", color: "#fff", border: "1px solid rgba(255,255,255,.3)" }}>{i} {t}</span>)}</div>
       </div></div>
-      <div className="ma-tabs">{[["me", "🎫 مهامي"], ["reg", "📒 سجل المناوبة"], ["all", "🗓️ جدول المدرسة"], ["file", "📄 الملف الرسمي"]].map(([k, l]) => <button key={k} className={`ma-tab ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <div className="ma-tabs">{[["me", "🎫 مهامي"], ["sign", "✍️ جدول التوقيع اليومي"], ["reg", "📒 سجل المناوبة"], ["all", "🗓️ جدول المدرسة"], ["file", "📄 الملف الرسمي"]].map(([k, l]) => <button key={k} className={`ma-tab ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === "me" && <>
         {subsToday.length > 0 && <div className="grid gap-2" style={{ border: "2px solid #0369a1", borderRadius: 22, padding: 10, background: "#f0f9ff" }}><b style={{ color: "#075985", fontSize: 14.5 }}>🔔 كُلّفت اليوم بديلاً في الإشراف والمناوبة</b>{subsToday.map(x => <Pass key={"sb" + x.s.id + x.n} s={x.s} subFor={x.n} big />)}</div>}
         {myMarks.length > 0 && <div className="ma-card p-3" style={{ borderColor: "#fecaca", background: "#fff7f7" }}><b style={{ color: "#991b1b", fontSize: 14 }}>⚑ ملاحظات الإدارة على حضورك للإشراف (آخر ٣٠ يوماً): {maAr(myMarks.length)}</b><div className="grid gap-1 mt-2">{myMarks.slice(0, 8).map((r, i) => { const A = duAst(r.st); const sl = duSlot(D, r.sid); const T = sl ? (DU_TY[sl.ty] || DU_TY.oth) : null; return <div key={i} className="flex items-center gap-2 flex-wrap" style={{ fontSize: 12.5, fontWeight: 800, background: "#fff", borderRadius: 10, padding: "5px 8px", borderRight: `4px solid ${A.c}` }}><span style={{ color: A.c }}>{A.ic} {A.d}</span><span style={{ color: "#475569" }}>{maDay(maDate(r.dk))} {asmHij(maDate(r.dk))}</span>{T && <span style={{ color: T.c }}>{T.ic} {T.l}</span>}{r.sub && <span style={{ color: "#0369a1" }}>🔄 غطّاها: {r.sub}</span>}{r.note && <span style={{ color: "#64748b" }}>• {r.note}</span>}</div>; })}</div></div>}
@@ -48094,6 +48095,7 @@ function DutyTeacherView({ me }) {
         </>}
         <div className="ma-card p-3 flex items-center gap-2 flex-wrap" style={{ background: acked ? "#f0fdf4" : "#fffbeb", borderColor: acked ? "#86efac" : "#fde68a" }}>{acked ? <b style={{ color: "#15803d", fontSize: 13.5 }}>✍️ تم توقيعك بالعلم على سجل الإشراف والمناوبة{acked.auto ? " تلقائياً عند دخولك برقم الهوية" : ""} — {ptWhen(acked.at)}</b> : <><b style={{ flex: 1, fontSize: 13.5, color: "#92400e" }}>📌 نأمل تأكيد اطلاعك على مهامك</b><button className="ma-btn pri" onClick={ack}>✅ اطّلعت على مهامي</button></>}</div>
       </>}
+      {tab === "sign" && <DutySignSheet me={me} />}
       {tab === "reg" && <DuRegister D={D} me={me} />}
       {tab === "all" && <div className="grid gap-2">
         <div className="flex gap-1 flex-wrap">{DU_DAYS.map((n, i) => <button key={i} className={`stt-chip ${day === i ? "on" : ""}`} style={{ "--cc": "#0f766e" }} onClick={() => setSel(i)}>{n}{i === td ? " •" : ""}</button>)}</div>
@@ -48106,6 +48108,116 @@ function DutyTeacherView({ me }) {
     </div>);
 }
 
+// ══════════ 📝 كشف توقيع الإشراف والمناوبة اليومي — رابط #dutysign • توقيع الحضور • طلب تبديل • ملاحظات • طباعة رسمية ══════════
+const DU_SW = "school-duty-sw";   // {dk}/{sid}_{k} = { sid, n, w, why, at, st:"p"|"ok"|"no", okBy, okAt }
+const DU_NT = "school-duty-nt";   // {dk}/{sid}_{k} = { sid, n, t, at }
+const dsLink = () => { try { return location.origin + location.pathname + "#dutysign"; } catch { return "#dutysign"; } };
+function DutySignSheet({ me, admin, by }) {
+  const [D, setD] = useState(null); const [dk, setDk] = useState(maKey(new Date())); const [sg, setSg] = useState({}); const [sw, setSw] = useState({}); const [nt, setNt] = useState({});
+  const [pad, setPad] = useState(null); const [swF, setSwF] = useState(null); const [ntF, setNtF] = useState(null); const [msg, setMsg] = useState("");
+  const today = maKey(new Date()); const isToday = dk === today; const say = t => { setMsg(t); setTimeout(() => setMsg(""), 3000); };
+  useEffect(() => { duLoad().then(setD).catch(() => setD({ S: {}, M: {}, H: {}, cfg: {} })); }, []);
+  const [upd, setUpd] = useState(0); const [fl, setFl] = useState({}); const sgRef = useRef({});
+  useEffect(() => { let on = true; const pull = async first => { const [a, b, c] = await Promise.all([maGet(`${DU_SIG}/${dk}`), maGet(`${DU_SW}/${dk}`), maGet(`${DU_NT}/${dk}`)]); if (!on) return; const A = ptObj(a);
+      if (!first) { const nw = {}; Object.entries(A).forEach(([k, v]) => { if (v && !sgRef.current[k]) { const s0 = Object.values(ptObj(D && D.S)).find(x => x && x.id === v.sid); nw[`${v.sid}_${asmK(v.for || v.n)}`] = 1; } }); if (Object.keys(nw).length) { setFl(nw); setTimeout(() => on && setFl({}), 2000); } }
+      sgRef.current = A; setSg(A); setSw(ptObj(b)); setNt(ptObj(c)); setUpd(Date.now()); };
+    pull(true); const t = dk === maKey(new Date()) ? setInterval(() => { if (!document.hidden) pull(false); }, 20000) : null; return () => { on = false; t && clearInterval(t); }; }, [dk, D]);
+  if (!D) return <div className="ma-card p-10 text-center font-bold text-gray-400">⏳</div>;
+  const L = duDue(D, dk); const kOf = (s, n) => `${s.id}_${asmK(n)}`;
+  const rows = L.flatMap(s => maArr(s.tn).map(n => { const k = kOf(s, n); const W = sw[k]; const sub = W && W.st === "ok" ? W.w : ""; return { s, n, k, W, sub, g: duSigOf(sg, s, n), gs: sub ? duSigOf(sg, s, sub) : null, N: nt[k] }; }));
+  const names = [...new Set([...Object.values(ptObj(D.S)).flatMap(s => maArr(s && s.tn)), ...Object.values(ptObj(D.M))].filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
+  const mine = r => me && (duEq(r.n, me.name) || (r.sub && duEq(r.sub, me.name)));
+  const toMe = me ? rows.filter(r => r.W && r.W.st === "p" && duEq(r.W.w, me.name)) : [];
+  const done = rows.filter(r => r.g || r.gs).length; const hol = ptObj(D.H)[dk] || (maDate(dk).getDay() > 4 ? "عطلة نهاية الأسبوع" : "");
+  const shift = d => { const x = maDate(dk); x.setDate(x.getDate() + d); setDk(maKey(x)); };
+  const saveSig = async img => { const r = pad; const who = r.sub && me && duEq(r.sub, me.name) ? r.sub : me.name; const k = kOf(r.s, who); const v = { sid: r.s.id, n: who, img, at: Date.now(), ty: r.s.ty, ...(who !== r.n ? { for: r.n } : {}) };
+    const ok = await maPut(`${DU_SIG}/${dk}/${k}`, v); if (ok) { setSg(x => ({ ...x, [k]: v })); sgRef.current = { ...sgRef.current, [k]: v }; setPad(null); say("✅ تم توقيع الحضور"); } else alert("⚠️ تعذّر حفظ التوقيع — تحقق من الاتصال"); };
+  const saveSw = async () => { const f = swF; if (!f.w) return alert("اختر الزميل"); const v = { sid: f.r.s.id, n: f.r.n, w: f.w, why: (f.why || "").trim().slice(0, 200), at: Date.now(), st: admin ? "ok" : "p", ...(admin ? { okBy: by || "الإدارة", okAt: Date.now() } : {}) };
+    await maPut(`${DU_SW}/${dk}/${f.r.k}`, v); setSw(x => ({ ...x, [f.r.k]: v })); setSwF(null); say(admin ? "✅ اعتُمد التبديل" : "📨 أُرسل طلب التبديل للزميل والإدارة");
+    try { pushSend({ to: { names: [f.w] }, title: "🔄 طلب تبديل إشراف", body: `أ. ${f.r.n} يطلب أن تحل محله في ${(DU_TY[f.r.s.ty] || DU_TY.oth).l} — ${maDay(maDate(dk))}`, url: "/#dutysign" }); } catch {} };
+  const setSwSt = async (r, st) => { const v = { ...r.W, st, okBy: me ? me.name : by || "الإدارة", okAt: Date.now() }; await maPut(`${DU_SW}/${dk}/${r.k}`, v); setSw(x => ({ ...x, [r.k]: v })); say(st === "ok" ? "✅ تم قبول التبديل" : "تم الرفض"); };
+  const delSw = async r => { await maPut(`${DU_SW}/${dk}/${r.k}`, null); setSw(x => { const y = { ...x }; delete y[r.k]; return y; }); };
+  const saveNt = async () => { const f = ntF; const t = (f.t || "").trim(); const v = t ? { sid: f.r.s.id, n: me ? me.name : by || "الإدارة", t: t.slice(0, 400), at: Date.now() } : null; await maPut(`${DU_NT}/${dk}/${f.r.k}`, v); setNt(x => { const y = { ...x }; if (v) y[f.r.k] = v; else delete y[f.r.k]; return y; }); setNtF(null); say(v ? "✅ حُفظت الملاحظة" : "حُذفت الملاحظة"); };
+  const print = () => { const g = t => ptEsc(t || ""); const byTy = {}; rows.forEach(r => (byTy[r.s.ty] = byTy[r.s.ty] || []).push(r)); let i = 0;
+    const body = Object.entries(byTy).map(([ty, R]) => { const T = DU_TY[ty] || DU_TY.oth; return `<tr class="gh"><td colspan="8" style="background:${T.c}">${T.ic} ${g(T.l)}</td></tr>` + R.map(r => { i++; const sig = r.gs || r.g; return `<tr><td class="c">${maAr(i)}</td><td>${g(r.s.ty === "oth" && r.s.lbl ? r.s.lbl : T.l)}</td><td>${g(r.s.pl)}</td><td class="c">${r.s.f ? g(mlFmtT(r.s.f)) : ""}${r.s.t ? "<br>" + g(mlFmtT(r.s.t)) : ""}</td><td><b>${g(r.n)}</b>${r.sub ? `<div class="sb">🔄 بديله: ${g(r.sub)}</div>` : ""}</td><td class="c sg">${sig ? `<img src="${sig.img}">` : ""}</td><td class="c">${sig ? g(duHM(sig.at)) : ""}</td><td class="nt">${r.W && r.W.st !== "ok" ? `طلب تبديل مع ${g(r.W.w)} (${r.W.st === "p" ? "بانتظار" : "مرفوض"})<br>` : ""}${r.W && r.W.why ? g(r.W.why) + "<br>" : ""}${r.N ? g(r.N.t) : ""}</td></tr>`; }).join(""); }).join("");
+    printWindow(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كشف توقيع الإشراف والمناوبة — ${g(maDay(maDate(dk)))}</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet"><style>@page{size:A4;margin:9mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Tajawal,Arial;font-size:11px;color:#0f172a;margin:0}
+.hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-bottom:3px solid #c9a227;padding-bottom:6px;font-weight:800;color:#0b2545;line-height:1.7}.hd img{height:62px}.hl{text-align:left}
+h1{text-align:center;margin:8px 0 2px;font-size:19px;color:#fff;background:linear-gradient(90deg,#0b2545,#0f766e);border-bottom:3px solid #c9a227;border-radius:8px;padding:6px}.dt{text-align:center;font-weight:900;color:#0f766e;font-size:13px;margin-bottom:6px}
+.k{display:flex;justify-content:center;gap:10px;margin-bottom:6px}.k span{border:1.5px solid #cbd5e1;border-radius:999px;padding:2px 12px;font-weight:800}
+table{width:100%;border-collapse:collapse}th{background:#0b2545;color:#fff;padding:5px 3px;border:1px solid #0b2545;font-size:10.5px}td{border:1px solid #94a3b8;padding:3px 5px;vertical-align:middle}td.c{text-align:center}tr.gh td{color:#fff;font-weight:900;font-size:11.5px;padding:3px 8px}
+td.sg{width:30mm;height:12mm}td.sg img{max-height:11mm;max-width:28mm}.sb{color:#0369a1;font-weight:800;font-size:10px}.nt{font-size:9.5px;color:#334155;width:34mm}
+.ft{display:flex;justify-content:space-around;margin-top:18px;font-weight:900;color:#0b2545}.ft div{text-align:center;line-height:2.4}</style></head><body>
+<div class="hd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>${g(SP.name)}</div><div><img src="${MOE_LOGO}"></div><div class="hl">العام الدراسي ١٤٤٨هـ<br>${g(maDay(maDate(dk)))}<br>${g(asmHij(maDate(dk)))}</div></div>
+<h1>📝 كشف التوقيع اليومي للإشراف والمناوبة</h1><div class="dt">${g(maDay(maDate(dk)))} — ${g(asmHij(maDate(dk)))}</div>
+<div class="k"><span>المهام: ${maAr(rows.length)}</span><span>وُقّع: ${maAr(done)}</span><span>لم يوقّع: ${maAr(rows.length - done)}</span><span>تبديلات معتمدة: ${maAr(rows.filter(r => r.sub).length)}</span></div>
+<table><thead><tr><th>م</th><th>المهمة</th><th>الموقع</th><th>الوقت</th><th>المكلّف</th><th>التوقيع</th><th>وقت التوقيع</th><th>تبديل / ملاحظات</th></tr></thead><tbody>${body || `<tr><td colspan="8" class="c">${hol ? g(hol) : "لا مهام"}</td></tr>`}</tbody></table>
+<div class="ft"><div>وكيل الشؤون المدرسية<br>..................</div><div>مدير المدرسة<br>..................</div></div><script>onload=()=>setTimeout(()=>print(),700)<\/script></body></html>`); };
+  const share = `🛡️ كشف التوقيع اليومي للإشراف والمناوبة\nالزملاء الكرام: نأمل التوقيع بحضوركم في مهام الإشراف والمناوبة يومياً، أو طلب التبديل، أو إضافة ملاحظة عبر الرابط:\n${dsLink()}`;
+  const DS_CSS = `.ds-wrap{border-radius:22px;overflow:hidden;border:1.5px solid #cbd5e1;background:#fff;box-shadow:0 18px 40px -30px rgba(11,37,69,.6)}
+.ds-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;color:#fff;background:radial-gradient(400px 160px at 100% -40%,rgba(201,162,39,.45),transparent 60%),linear-gradient(135deg,#0b2545,#0f766e);border-bottom:3px solid #c9a227}
+.ds-head .nav button{font-family:inherit;font-weight:900;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;padding:4px 10px;cursor:pointer}
+.ds-live{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:900;background:rgba(255,255,255,.14)}.ds-live i{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:dsPulse 1.6s infinite}
+@keyframes dsPulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.7)}70%{box-shadow:0 0 0 9px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.ds-kpi{display:flex;gap:6px;flex-wrap:wrap}.ds-kpi span{border-radius:999px;padding:3px 11px;font-size:12px;font-weight:900;background:rgba(255,255,255,.16)}
+.ds-bar{height:6px;background:#e2e8f0}.ds-bar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#c9a227);transition:width .6s}
+.ds-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.ds-tbl thead th{position:sticky;top:0;z-index:1;background:#0b2545;color:#fff;font-weight:900;padding:8px 6px;border-bottom:2px solid #c9a227;white-space:nowrap}
+.ds-tbl td{padding:7px 8px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+.ds-tbl tr.gh td{color:#fff;font-weight:900;padding:6px 10px;font-size:13px}
+.ds-tbl tr.me td{background:#f0fdfa}.ds-tbl tr.ok td.sg{background:#f0fdf4}
+.ds-tbl td.n{font-weight:900;font-size:14px;white-space:nowrap}.ds-tbl td.c{text-align:center;white-space:nowrap}
+.ds-tbl td.sg{width:150px;text-align:center}.ds-sig{height:40px;max-width:140px;object-fit:contain;display:block;margin:0 auto;filter:contrast(1.2)}
+.ds-st{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:900;white-space:nowrap}
+.ds-act{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}.ds-act button{font-family:inherit;font-weight:900;font-size:12px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;color:#0b2545;padding:4px 8px;cursor:pointer;white-space:nowrap}.ds-act button.p{background:#0b2545;color:#fff;border-color:#0b2545}
+.ds-flash{animation:dsFlash 1.8s}@keyframes dsFlash{0%{background:#fef9c3}100%{background:transparent}}
+@media(max-width:700px){.ds-tbl .hm{display:none}.ds-tbl td.sg{width:96px}.ds-sig{height:30px;max-width:90px}}`;
+  const pct = rows.length ? Math.round(done / rows.length * 100) : 0;
+  return <div className="grid gap-3"><style>{DU_CSS + STT_CSS + DS_CSS}</style>
+    {msg && <div className="ma-card p-3" style={{ fontWeight: 800, color: "#065f46", background: "#ecfdf5" }}>{msg}</div>}
+    {toMe.length > 0 && <div className="ma-card p-3 grid gap-2" style={{ border: "2px solid #0369a1", background: "#f0f9ff" }}><b style={{ color: "#075985" }}>🔔 طلبات تبديل موجهة إليك</b>{toMe.map(r => <div key={r.k} className="flex gap-2 items-center flex-wrap"><span style={{ flex: 1, fontWeight: 800 }}>أ. {r.n} يطلب أن تحل محله في {(DU_TY[r.s.ty] || DU_TY.oth).l} — 📍 {r.s.pl}{r.W.why ? ` • ${r.W.why}` : ""}</span><button className="ma-btn" style={{ background: "#15803d", color: "#fff", border: "none" }} onClick={() => setSwSt(r, "ok")}>✓ أوافق</button><button className="ma-btn" onClick={() => setSwSt(r, "no")}>✕ أعتذر</button></div>)}</div>}
+    <div className="ds-wrap">
+      <div className="ds-head"><div style={{ flex: "1 1 260px" }}><div style={{ fontSize: 12, fontWeight: 800, opacity: .85 }}>{SP.name}</div><b style={{ fontSize: 18 }}>✍️ جدول التوقيع اليومي للإشراف والمناوبة</b>
+          <div className="nav flex gap-2 items-center flex-wrap" style={{ marginTop: 6 }}><button onClick={() => shift(-1)}>▶</button><b style={{ fontSize: 14 }}>{maDay(maDate(dk))} • {asmHij(maDate(dk))}{isToday ? " (اليوم)" : ""}</b><button onClick={() => shift(1)}>◀</button>{!isToday && <button onClick={() => setDk(today)}>اليوم</button>}</div></div>
+        <div className="grid gap-2" style={{ justifyItems: "end" }}>{isToday && <span className="ds-live"><i />مباشر • تحديث {upd ? duHM(upd) : "…"}</span>}<div className="ds-kpi"><span>📋 {maAr(rows.length)} مهمة</span><span>✍️ وقّع {maAr(done)}</span><span>⏳ متبقٍ {maAr(rows.length - done)}</span><span>{maAr(pct)}٪</span></div></div></div>
+      <div className="ds-bar"><i style={{ width: pct + "%" }} /></div>
+      {hol && !rows.length ? <div className="p-8 text-center"><div style={{ fontSize: 40 }}>🌴</div><b>{hol}</b></div> : !rows.length ? <div className="p-8 text-center font-bold text-gray-400">لا مهام إشراف في هذا اليوم</div> :
+      <div style={{ overflowX: "auto" }}><table className="ds-tbl"><thead><tr><th style={{ width: 34 }}>م</th><th>المعلم المكلّف</th><th>الموقع</th><th className="hm">الوقت</th><th>التوقيع</th><th className="hm">وقت التوقيع</th><th>الحالة / الملاحظات</th>{(me || admin) && <th>إجراء</th>}</tr></thead>
+        <tbody>{(() => { let i = 0; return Object.entries(rows.reduce((m, r) => { (m[r.s.ty] = m[r.s.ty] || []).push(r); return m; }, {})).map(([ty, R]) => { const T = DU_TY[ty] || DU_TY.oth; return <React.Fragment key={ty}>
+          <tr className="gh"><td colSpan={(me || admin) ? 8 : 7} style={{ background: `linear-gradient(90deg,${T.c},#0b2545)` }}>{T.ic} {T.l} <span style={{ opacity: .85, fontWeight: 800 }}>• {R[0].s.f ? mlFmtT(R[0].s.f) : ""}{R[0].s.t ? " – " + mlFmtT(R[0].s.t) : ""} • وقّع {maAr(R.filter(r => r.g || r.gs).length)} من {maAr(R.length)}</span></td></tr>
+          {R.map(r => { i++; const sig = r.gs || r.g; const my = mine(r); const fresh = sig && fl[r.k]; return <tr key={r.k} className={`${my ? "me" : ""} ${sig ? "ok" : ""}`}>
+            <td className="c" style={{ color: "#94a3b8", fontWeight: 900 }}>{maAr(i)}</td>
+            <td className="n">{my ? "👤 " : ""}{r.n}{r.sub && <div style={{ fontSize: 12, fontWeight: 900, color: "#0369a1" }}>🔄 البديل: أ. {r.sub}</div>}</td>
+            <td style={{ fontWeight: 700, color: "#334155" }}>{r.s.ty === "oth" && r.s.lbl ? <b>{r.s.lbl} — </b> : null}{r.s.pl || "—"}</td>
+            <td className="c hm" style={{ fontSize: 12, fontWeight: 800, color: "#64748b" }}>{r.s.f ? mlFmtT(r.s.f) : "—"}</td>
+            <td className={`sg ${fresh ? "ds-flash" : ""}`}>{sig ? <><img className="ds-sig" src={sig.img} alt="توقيع" />{sig.n !== r.n && <div style={{ fontSize: 10.5, fontWeight: 900, color: "#0369a1" }}>توقيع البديل</div>}</> : <span className="ds-st" style={{ background: "#f1f5f9", color: "#94a3b8" }}>لم يوقّع</span>}</td>
+            <td className="c hm" style={{ fontWeight: 900, color: sig ? "#15803d" : "#cbd5e1" }}>{sig ? duHM(sig.at) : "—"}</td>
+            <td style={{ fontSize: 12.5 }}>{sig ? <span className="ds-st" style={{ background: "#dcfce7", color: "#15803d" }}>✓ حاضر</span> : isToday && r.s.t && mlToMin(r.s.t) < new Date().getHours() * 60 + new Date().getMinutes() ? <span className="ds-st" style={{ background: "#fee2e2", color: "#b91c1c" }}>انتهى الوقت دون توقيع</span> : null}
+              {r.W && r.W.st === "p" && <div style={{ fontWeight: 800, color: "#a16207" }}>⏳ طلب تبديل مع أ. {r.W.w}</div>}{r.W && r.W.st === "no" && <div style={{ fontWeight: 800, color: "#b91c1c" }}>✕ رُفض التبديل مع أ. {r.W.w}</div>}
+              {r.N && <div style={{ fontWeight: 700, color: "#334155" }}>📝 {r.N.t}</div>}</td>
+            {(me || admin) && <td><div className="ds-act">{((isToday && my) || admin) ? <>
+              {me && isToday && my && !(r.sub && duEq(r.n, me.name)) && !duSigOf(sg, r.s, me.name) && <button className="p" onClick={() => setPad(r)}>✍️ توقيع</button>}
+              {((my && duEq(r.n, me.name) && !r.sub) || admin) && <button onClick={() => setSwF({ r, w: r.W ? r.W.w : "", why: r.W ? r.W.why : "" })}>🔄 {admin ? "تبديل" : "طلب تبديل"}</button>}
+              {admin && r.W && r.W.st === "p" && <><button style={{ background: "#15803d", color: "#fff", borderColor: "#15803d" }} onClick={() => setSwSt(r, "ok")}>اعتماد</button><button onClick={() => setSwSt(r, "no")}>رفض</button></>}
+              {admin && r.W && <button onClick={() => delSw(r)}>إلغاء التبديل</button>}
+              <button onClick={() => setNtF({ r, t: r.N ? r.N.t : "" })}>📝</button></> : null}</div></td>}
+          </tr>; })}</React.Fragment>; }); })()}</tbody></table></div>}
+      <div className="flex gap-2 flex-wrap items-center" style={{ padding: "10px 12px", borderTop: "1px solid #eef2f7", background: "#f8fafc" }}><button className="ma-btn gold" onClick={print}>🖨️ طباعة الكشف</button>
+        {admin && <><button className="ma-btn" onClick={() => { try { navigator.clipboard.writeText(share); say("✅ نُسخت الرسالة مع الرابط"); } catch {} }}>🔗 نسخ رابط التوقيع</button><a className="ma-btn" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(share)}`} style={{ background: "#25d366", color: "#fff", border: "none" }}>🟢 واتساب</a></>}
+        <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b", marginInlineStart: "auto" }}>يتحدث الجدول تلقائياً كل ٢٠ ثانية</span></div>
+    </div>
+    {pad && <DuSigPad title={`توقيع الحضور: ${(DU_TY[pad.s.ty] || DU_TY.oth).l}`} sub={`${maDay(maDate(dk))} ${asmHij(maDate(dk))} • 📍 ${pad.s.pl || ""} • أ. ${me.name}`} onClose={() => setPad(null)} onSave={saveSig} />}
+    {swF && <div onClick={() => setSwF(null)} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(15,23,42,.55)", display: "grid", placeItems: "center", padding: 12 }}><div onClick={e => e.stopPropagation()} className="ma-card p-4 grid gap-2" style={{ width: "min(460px,100%)" }}>
+      <b style={{ fontSize: 16 }}>🔄 {admin ? "تبديل" : "طلب تبديل"} — {(DU_TY[swF.r.s.ty] || DU_TY.oth).l}</b><div style={{ fontSize: 12.5, fontWeight: 800, color: "#64748b" }}>أ. {swF.r.n} • 📍 {swF.r.s.pl} • {maDay(maDate(dk))}</div>
+      <select className="ma-inp" value={swF.w} onChange={e => setSwF({ ...swF, w: e.target.value })}><option value="">اختر الزميل البديل…</option>{names.filter(n => !duEq(n, swF.r.n)).map(n => <option key={n} value={n}>{n}</option>)}</select>
+      <input className="ma-inp" value={swF.why || ""} onChange={e => setSwF({ ...swF, why: e.target.value })} placeholder="السبب (اختياري)" />
+      <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>{admin ? "يُعتمد التبديل فوراً ويظهر البديل في الكشف." : "يصل الطلب للزميل في هذه الصفحة ليوافق، وتراه الإدارة لاعتماده."}</div>
+      <div className="flex gap-2"><button className="ma-btn pri" onClick={saveSw}>{admin ? "اعتماد التبديل" : "إرسال الطلب"}</button><button className="ma-btn" onClick={() => setSwF(null)}>إلغاء</button></div></div></div>}
+    {ntF && <div onClick={() => setNtF(null)} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(15,23,42,.55)", display: "grid", placeItems: "center", padding: 12 }}><div onClick={e => e.stopPropagation()} className="ma-card p-4 grid gap-2" style={{ width: "min(460px,100%)" }}>
+      <b style={{ fontSize: 16 }}>📝 ملاحظة على {(DU_TY[ntF.r.s.ty] || DU_TY.oth).l} — 📍 {ntF.r.s.pl}</b>
+      <textarea className="ma-inp" style={{ minHeight: 90, height: "auto", padding: 8 }} value={ntF.t} onChange={e => setNtF({ ...ntF, t: e.target.value })} placeholder="مثال: تأخر خروج الطلاب من الفصول، أو حادثة بسيطة تمت معالجتها…" />
+      <div className="flex gap-2"><button className="ma-btn pri" onClick={saveNt}>حفظ</button><button className="ma-btn" onClick={() => setNtF(null)}>إلغاء</button></div></div></div>}
+  </div>;
+}
 // ── الرابط المباشر للمعلمين: #duty
 function ReadWeakPublicPortal({ onBack }) {
   const [me, setMe] = useState(() => { try { const m = JSON.parse(localStorage.getItem("pam-rwt") || "null"); return m && m.name && (m.exp || 0) > Date.now() ? m : null; } catch { return null; } });
@@ -48117,7 +48229,7 @@ function ReadWeakPublicPortal({ onBack }) {
       <ReadingWeakPage by={me.name} />
     </div></div>;
 }
-function DutyPublicPortal({ onBack }) {
+function DutyPublicPortal({ onBack, tab0 }) {
   const [me, setMe] = useState(() => { try { const m = JSON.parse(localStorage.getItem("pam-duty") || "null"); return m && m.name && (m.exp || 0) > Date.now() ? m : null; } catch { return null; } });
   const login = async v => { const r = await ptStaffLogin(v); if (r.err) return r.err; const m = { ...r, exp: Date.now() + 60 * 864e5 }; setMe(m); try { localStorage.setItem("pam-duty", JSON.stringify(m)); } catch {} return ""; };
   if (!me) return <PtLoginCard title="🛡️ الإشراف اليومي والمناوبة" sub="أدخل رقم هويتك لمعرفة مهام الإشراف والمناوبة المسندة إليك" icon="🛡️" grad="linear-gradient(160deg,#0c4a6e,#0f766e 50%,#065f46)" onLogin={login} onBack={onBack} />;
@@ -48125,7 +48237,7 @@ function DutyPublicPortal({ onBack }) {
     <div style={{ maxWidth: 820, margin: "0 auto" }} className="grid gap-3">
       <div className="pt-bar"><img src={SCHOOL_LOGO} alt="" style={{ width: 36, height: 36, borderRadius: "50%" }} /><b style={{ fontSize: 14 }}>{SP.name}</b><button className="ma-btn" style={{ marginRight: "auto" }} onClick={() => { setMe(null); try { localStorage.removeItem("pam-duty"); } catch {} }}>خروج</button></div>
       <button type="button" onClick={() => { window.location.hash = "f9=" + maKey(new Date()); }} style={{ border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "right", borderRadius: 18, padding: "12px 16px", color: "#fff", background: "linear-gradient(135deg,#14532d,#166534 50%,#1e3a8a)", display: "flex", alignItems: "center", gap: 10 }}><span style={{ fontSize: 26 }}>📄</span><span><b style={{ fontSize: 15 }}>تقرير المناوبة اليومي — نموذج ٩</b><div style={{ fontSize: 12.5, fontWeight: 800, opacity: .9 }}>إن كنت مناوب اليوم: سجّل المتأخرين والمخالفين ووقّع</div></span></button>
-      <DutyTeacherView me={me} />
+      <DutyTeacherView me={me} tab0={tab0} />
     </div></div>;
 }
 // ══════════ سجل المناوبة اليومية (الإصدار ٢) — الاطلاع التلقائي • التنبيهات • السجل الكامل ══════════
@@ -48560,7 +48672,7 @@ function DutyEvalTab({ D, setD, by }) {
   </div>;
 }
 function DutyAdminPage({ by = "الإدارة" }) {
-  const [D, setD] = useState(null); const [ed, setEd] = useState(null); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(""); const [names, setNames] = useState([]); const [tab, setTab] = useState("board"); const [pv, setPv] = useState(null); const [q, setQ] = useState(""); const fileRef = useRef(null); const xRef = useRef(null); const [TT0, setTT0] = useState(null); const [gEd, setGEd] = useState(false);
+  const [D, setD] = useState(null); const [ed, setEd] = useState(null); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(""); const [names, setNames] = useState([]); const [tab, setTab] = useState("sign"); const [pv, setPv] = useState(null); const [q, setQ] = useState(""); const fileRef = useRef(null); const xRef = useRef(null); const [TT0, setTT0] = useState(null); const [gEd, setGEd] = useState(false);
   const toast = t => { setMsg(t); setTimeout(() => setMsg(""), 3200); };
   const load = async () => { const d = await duLoad(); const [tt, lic] = await Promise.all([maGet(TT_NODE), maGet(LIC_NODE)]); const T = ttFresh(tt);
     if (d.cfg._needOff) { const cur = ptObj(await maGet(`${DU_NODE}/S`)); const o = { [`${DU_NODE}/cfg/off`]: DU_OFF_VER, [`${DU_NODE}/cfg/offM`]: DU_OFF_MVER, [`${DU_NODE}/M`]: DU_OFF_M, [`${DU_NODE}/H`]: DU_OFF_H }; Object.entries(cur).forEach(([k, x]) => { if (!x || x.auto || x.off) o[`${DU_NODE}/S/${k}`] = null; }); Object.values(DU_OFF_S).forEach(x => { o[`${DU_NODE}/S/${x.id}`] = x; }); if (await fbPatch(o)) { d.cfg.off = DU_OFF_VER; d.cfg.offM = DU_OFF_MVER; delete d.cfg._needOff; delete d.cfg._needOffM; setTimeout(() => toast("📥 اعتُمد التوزيع الرسمي: الإشراف الأسبوعي + جدول المناوبة اليومية للعام ١٤٤٨هـ"), 300); } }
@@ -48618,8 +48730,9 @@ function DutyAdminPage({ by = "الإدارة" }) {
           <a className="ma-btn" style={{ background: "#25d366", color: "#fff", border: "none" }} target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent("🛡️ زملائي المعلمين: جدول الإشراف اليومي والمناوبة — اطّلعوا على مهامكم برقم الهوية عبر الرابط:\n" + duLink())}`}>💬 واتساب</a>
         </div>
         <DutyChangesAlert onOpen={() => setTab("board")} />
-        <div className="ma-tabs">{[["board", "📍 الفرق والحضور اليوم"], ["f9", "📄 نموذج ٩ — تقرير المناوبة اليومي"], ["grid", "🗓️ الجدول والمهام"], ["reg", "📒 سجل المناوبة"], ["rep", "📝 تقارير المناوبة"], ["eval", "🏅 تقييم الأداء وطباعة السجل"], ["file", "📄 الملف الرسمي"], ["ack", `✅ الاطلاع (${maAr(ackN)})`]].map(([k, l]) => <button key={k} className={`ma-tab ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}>{l}</button>)}</div>
+        <div className="ma-tabs">{[["sign", "✍️ جدول التوقيع اليومي (مباشر)"], ["board", "📍 الفرق والحضور اليوم"], ["f9", "📄 نموذج ٩ — تقرير المناوبة اليومي"], ["grid", "🗓️ الجدول والمهام"], ["reg", "📒 سجل المناوبة"], ["rep", "📝 تقارير المناوبة"], ["eval", "🏅 تقييم الأداء وطباعة السجل"], ["file", "📄 الملف الرسمي"], ["ack", `✅ الاطلاع (${maAr(ackN)})`]].map(([k, l]) => <button key={k} className={`ma-tab ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}>{l}</button>)}</div>
 
+        {tab === "sign" && <DutySignSheet admin by={by} />}
         {tab === "f9" && <DuF9Admin by={by} />}
         {tab === "grid" && <div className="grid gap-3">
           <div className="flex gap-2 flex-wrap">
@@ -53839,7 +53952,7 @@ function SchoolWebsiteInner() {
   // رابط مباشر لخدمة داخل البوابة (من الإشعارات): ‎#teacher:circd‎ أو ‎#staff:mytasks‎
   const [hubView, setHubView] = useState(() => { const h = window.location.hash.replace("#", ""); const m = h.match(/^(teacher|staff):(\w+)$/); return m ? m[2] : null; });
   useEffect(() => { const f = () => { const h = window.location.hash.replace("#", ""); const m = h.match(/^(teacher|staff)(?::(\w+))?$/); if (m) { setHubPortal(m[1]); setHubView(m[2] || null); } else if (h === "marji" || h === "qiraa" || h === "zyara") setHubPortal(h); }; window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
-  const [hubPortal, setHubPortal] = useState(() => { const h = window.location.hash.replace("#", "").replace(/^(teacher|staff):\w+$/, "$1"); return ["teacher", "staff", "parent", "weekly", "late", "visits", "duty", "nafes", "treasure", "rwt", "marji", "zyara", "qiraa", "voice"].includes(h) ? h : /^termplan(-[\w]+)?$/.test(h) ? h : /^jadwal(-\d-\d+)?$/.test(h) ? h : /^supv-[a-z0-9]+$/.test(h) ? h : ""; });
+  const [hubPortal, setHubPortal] = useState(() => { const h = window.location.hash.replace("#", "").replace(/^(teacher|staff):\w+$/, "$1"); return ["teacher", "staff", "parent", "weekly", "late", "visits", "duty", "nafes", "treasure", "rwt", "marji", "zyara", "qiraa", "voice", "dutysign"].includes(h) ? h : /^termplan(-[\w]+)?$/.test(h) ? h : /^jadwal(-\d-\d+)?$/.test(h) ? h : /^supv-[a-z0-9]+$/.test(h) ? h : ""; });
   const [directAnnId, setDirectAnnId] = useState(() => {
     const h = window.location.hash.replace("#","");
     return h.startsWith("ann-") ? h.replace("ann-","") : null;
@@ -54171,6 +54284,7 @@ function SchoolWebsiteInner() {
   if (hubPortal === "weekly") return <WeeklyPlanPublic onBack={hubBack} />;
   if (hubPortal === "visits") return <VisitsPublicPortal onBack={hubBack} />;
   if (hubPortal === "duty") return <DutyPublicPortal onBack={hubBack} />;
+  if (hubPortal === "dutysign") return <DutyPublicPortal onBack={hubBack} tab0="sign" />;
   if (hubPortal === "rwt") return <ReadWeakPublicPortal onBack={hubBack} />;
   if (hubPortal === "nafes") return <NafesPublic onBack={hubBack} />;
   if (hubPortal === "treasure") return <React.Suspense fallback={TR_WAIT}><TreasurePublic onBack={hubBack} api={trApi()} /></React.Suspense>;
