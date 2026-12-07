@@ -301,7 +301,22 @@ function StaffActHub({ me }) {
   if (list === null) return <div style={{ padding: 30, textAlign: "center", fontWeight: 800, color: "#64748b" }}>⏳ جارٍ تحميل الأنشطة…</div>;
   return <StuActHub user={{ name: me.name, role: me.role, job: me.job }} activities={list} setActivities={setList} saveActivities={save} />;
 }
-function StuActHub({ tab0, user, activities, setActivities, saveActivities }) {
+const ACT_LEAD = "school-act-lead";
+const actLeadIs = (cfg, me) => !!me && (/نشاط/.test(me.job || "") || maArr(cfg && cfg.names).some(n => n && pushNorm(n) && pushNorm(n) === pushNorm(me.name)));
+function ActLeadBar() {
+  const [names, setNames] = useState(null); const [all, setAll] = useState([]); const [v, setV] = useState(""); const [msg, setMsg] = useState("");
+  useEffect(() => { (async () => { const c = ptObj(await maGet(ACT_LEAD)); setNames(maArr(c.names).filter(Boolean)); try { setAll(await achApi().names()); } catch {} })(); }, []);
+  const save = async L => { setNames(L); setMsg("⏳"); const ok = await maPut(ACT_LEAD, { names: L, at: Date.now() }); setMsg(ok === false ? "⚠️ تعذّر الحفظ" : "✅ حُفظ"); setTimeout(() => setMsg(""), 2000); };
+  if (!names) return null;
+  return <div style={{ margin: "10px 10px 0", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 16, padding: "10px 14px", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+    <b style={{ color: "#92400e" }}>👤 رائد النشاط:</b>
+    {names.map(n => <span key={n} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#0b2d5c", color: "#fff", borderRadius: 999, padding: "4px 6px 4px 12px", fontWeight: 800, fontSize: 13 }}>{n}<button onClick={() => save(names.filter(x => x !== n))} style={{ border: "none", background: "rgba(255,255,255,.25)", color: "#fff", borderRadius: 99, width: 20, height: 20, cursor: "pointer" }}>✕</button></span>)}
+    <input className="ma-inp" list="actlead-names" style={{ width: 210 }} value={v} onChange={e => setV(e.target.value)} placeholder="اكتب الاسم كما في بوابة الدخول…" /><datalist id="actlead-names">{all.map(n => <option key={n} value={n} />)}</datalist>
+    <button className="ma-btn" style={{ background: "#0b2d5c", color: "#fff", borderColor: "#0b2d5c" }} onClick={() => { const n = v.trim(); if (n && !names.includes(n)) save([...names, n]); setV(""); }}>➕ إضافة</button>
+    <span style={{ fontSize: 12, color: "#92400e", fontWeight: 700, flexBasis: "100%" }}>من يُضاف هنا تظهر له بطاقة «🏅 النشاط الطلابي» بأقسامها الثلاثة عند دخوله البوابة (بوابة المعلمين أو الإداريين) {msg}</span>
+  </div>;
+}
+function StuActHub({ tab0, user, activities, setActivities, saveActivities, adm }) {
   const [tab, setTab] = useState(tab0 || "follow");
   useEffect(() => { if (tab0) setTab(tab0); }, [tab0]);
   const W = <div style={{ padding: 30, textAlign: "center", fontWeight: 800, color: "#64748b" }}>⏳ جارٍ التحميل…</div>;
@@ -310,6 +325,7 @@ function StuActHub({ tab0, user, activities, setActivities, saveActivities }) {
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}><span style={{ fontSize: 34 }}>🏅</span><div><b style={{ fontSize: 22, display: "block" }}>النشاط الطلابي</b><small style={{ fontWeight: 700, opacity: .9 }}>متابعة ملاحظات المشرف وتنفيذها • بطاقات تنفيذ المسابقات والبرامج • الأنشطة المدرسية</small></div></div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 8, marginTop: 12 }}>{SAH_TABS.map(([k, ic, t, d]) => <button key={k} type="button" onClick={() => setTab(k)} style={{ fontFamily: "inherit", cursor: "pointer", textAlign: "right", borderRadius: 14, padding: "9px 12px", border: tab === k ? "2px solid #c9a227" : "1px solid rgba(255,255,255,.28)", background: tab === k ? "#fff" : "rgba(255,255,255,.1)", color: tab === k ? "#0b2d5c" : "#fff", display: "flex", gap: 8, alignItems: "center" }}><span style={{ fontSize: 22 }}>{ic}</span><span><b style={{ display: "block", fontSize: 14.5 }}>{t}</b><small style={{ fontWeight: 700, opacity: .8 }}>{d}</small></span></button>)}</div>
     </div>
+    {adm && <ActLeadBar />}
     {tab === "follow" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={W}><StudentActivity api={saApi()} by={user?.name || "مدير المدرسة"} /></React.Suspense></div>}
     {tab === "cards" && <React.Suspense fallback={W}><ActCards api={actApi()} me={{ name: user?.name || "الإدارة", role: "principal" }} admin /></React.Suspense>}
     {tab === "acts" && <ActivitiesPage activities={activities} setActivities={setActivities} saveActivities={saveActivities} />}
@@ -35503,6 +35519,9 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
       // معلمو المواد الأساسية (لغتي • الرياضيات • العلوم • الإنجليزي) — تظهر لهم التشخيصية والتدريبية ومراجع نافس
       if (a && ti >= 0) { const sub = new Set(); Object.values(T.C || {}).forEach(G => maArr(G).forEach(d => maArr(d).forEach(x => { if (Array.isArray(x) && +x[1] === ti && T.S && T.S[x[0]]) sub.add(T.S[x[0]]); }))); setCoreT([...sub].some(n => /لغتي|لغة عربية|العربية|رياض|علوم|انجليز|إنجليز|English/i.test(n))); }
       if (a) setQrnOn(!!((ti >= 0 && C.on && C.on[T.T[ti]]) || maArr(C.nm).some(n => n && String(me.name).includes(n)))); } catch {} })(); return () => { a = false; }; }, [me && me.name]);
+  const [actCfg, setActCfg] = useState(null);
+  useEffect(() => { if (!me || !me.name) return; let a = true; maGet(ACT_LEAD).then(c => { if (a) setActCfg(ptObj(c)); }).catch(() => {}); return () => { a = false; }; }, [me && me.name]);
+  const isActLead = actLeadIs(actCfg, me);
   const grad = isStaff ? "linear-gradient(160deg,#7c2d12,#c2410c 50%,#f59e0b)" : "linear-gradient(160deg,#134e4a,#0f766e 50%,#14b8a6)";
   const login = async (v) => {
     const r = await ptStaffLogin(v); if (r.err) return r.err;
@@ -35549,7 +35568,7 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
   if (view === "sigreq") return wrap("✍️ طلبات التوقيع", <SigReqs me={me} />);
   if (view === "comreg") return wrap("📁 لجاني وفرقي", <React.Suspense fallback={RD_WAIT}><Committees api={comApi()} ro meName={me.name} /></React.Suspense>);
   if (view === "cases") return wrap("🛠️ حالاتي في خطط التدخل", <React.Suspense fallback={RD_WAIT}><TeacherCases api={impApi()} me={{ name: me.name }} /></React.Suspense>);
-  if (view === "activities" && (isStaff || /نشاط/.test(me.job || ""))) return wrap("🏅 النشاط الطلابي", <StaffActHub me={me} />);
+  if (view === "activities" && (isStaff || isActLead)) return wrap("🏅 النشاط الطلابي", <StaffActHub me={me} />);
   if (view === "moesheet" && isStaff) return wrap("📑 نموذج رصد الوزارة حسب الفصول", <React.Suspense fallback={RD_WAIT}><MoeSheet api={moeApi()} /></React.Suspense>);
   if (view === "talent" && isStaff) return wrap("🌟 اكتشاف الموهوبين", <React.Suspense fallback={RD_WAIT}><TalentAdmin api={talentApi()} me={{ name: me.name }} /></React.Suspense>);
   if (view === "voice" && isStaff) return wrap("🗣️ صوتك مسموع", <React.Suspense fallback={RD_WAIT}><VoiceAdmin api={voiceApi()} me={{ name: me.name }} /></React.Suspense>);
@@ -35794,7 +35813,7 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
             {ptTile("asm", "🎺", "حضوري للطابور", "حضورك للطابور الصباحي خلال الأسبوع وعدد مرات عدم الحضور", "#6d28d9", "#be185d", () => setView("asm"))}
             {ptTile("cv", "🎯", "زياراتي الصفية", "موعد زيارتك القادمة، وتقييمك ومؤشراتك وعناصر التقييم والملاحظات", "#0f766e", "#0891b2", () => setView("cv"))}
             {ptTile("supv", "🎓", "زيارات المشرف التربوي", "تقييم المشرف التربوي لحصتك وتعليقاته والتغذية الراجعة — اطّلع ووقّع واطبع", "#0b2545", "#c9a227", () => setView("supv"))}
-            {!isStaff && /نشاط/.test(me.job || "") && ptTile("activities", "🏅", "النشاط الطلابي", "متابعة ملاحظات المشرف وتنفيذها • بطاقات تنفيذ المسابقات والبرامج • الأنشطة المدرسية", "#0b2d5c", "#c9a227", () => setView("activities"))}
+            {!isStaff && isActLead && ptTile("activities", "🏅", "النشاط الطلابي", "متابعة ملاحظات المشرف وتنفيذها • بطاقات تنفيذ المسابقات والبرامج • الأنشطة المدرسية", "#0b2d5c", "#c9a227", () => setView("activities"))}
             {ptTile("px", "🤝", "تبادل الزيارات", "زيارة زملاء التخصص ورصدها بنموذج متابعة الزيارات التبادلية (EA-PS-S-004)، ونتائج زياراتهم لحصصك", "#0d4f3c", "#12305a", () => setView("px"))}
             {ptTile("plr", "🌿", "مجتمعات التعلّم المهنية", "اجتماعات مجتمع مادتك: توقيع الحضور، ومتابعة التوصية السابقة، والتوصيات المسندة إليك", "#0b3d2e", "#c9a227", () => setView("plr"))}
             {ptTile("pg", "📗", "سجلي في النمو المهني", "رتبتي ورخصتي، دوراتي وبرامجي مع الشهادات، تطويري الذاتي، والتوقيع على الحضور ومجموعة التعلم", "#0f5e57", "#b08d57", () => setView("pg"))}
@@ -55271,7 +55290,7 @@ function SchoolWebsiteInner() {
                 {page === "attendstats"    && <MorningAttendancePage section="stats" />}
                 {page === "students"       && <StudentDailyPage by={user?.name || "الإدارة"} legacy={<StudentsPage classList={classList} setClassList={setClassList} saveClass={saveClass} deleteClass={deleteClass} onSendNote={handleSendNote} messages={messages} />} />}
                 {page === "announcements"  && <AnnouncementsPage announcements={announcements} setAnnouncements={setAnnouncements} saveAnnouncements={saveAnnouncements} viewMode="mobile" />}
-                {(page === "activities" || page === "actcards" || page === "stuact") && <StuActHub tab0={page === "actcards" ? "cards" : page === "stuact" ? "follow" : null} user={user} activities={activities} setActivities={setActivities} saveActivities={saveActivities} />}
+                {(page === "activities" || page === "actcards" || page === "stuact") && <StuActHub adm tab0={page === "actcards" ? "cards" : page === "stuact" ? "follow" : null} user={user} activities={activities} setActivities={setActivities} saveActivities={saveActivities} />}
                 {page === "ualerts" && <div className="px-2 md:px-6 py-4"><UrgentAlertAdmin by={user?.name || "الإدارة"} /></div>}{page === "quran" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={<div style={{ padding: 30, textAlign: "center", fontWeight: 800, color: "#64748b" }}>⏳ جارٍ التحميل…</div>}><QuranAdmin api={qrnApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense></div>}
                 {page === "healthplan" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><HealthPlan me={{ name: user?.name || "الإدارة" }} api={hpApi()} canEdit={true} /></React.Suspense></div>}
                 {page === "messages"       && <MessagesPage messages={messages} setMessages={setMessages} saveMessages={saveMessages} isParent={false} />}
@@ -55468,7 +55487,7 @@ function SchoolWebsiteInner() {
         {page === "attendstats"   && <MorningAttendancePage key="ma-stats" section="stats" />}
         {page === "students"      && <StudentDailyPage by={user?.name || "الإدارة"} legacy={<StudentsPage classList={classList} setClassList={setClassList} saveClass={saveClass} deleteClass={deleteClass} onSendNote={handleSendNote} messages={messages} />} />}
         {page === "announcements" && <AnnouncementsPage announcements={announcements} setAnnouncements={setAnnouncements} saveAnnouncements={saveAnnouncements} />}
-        {(page === "activities" || page === "actcards" || page === "stuact") && <StuActHub tab0={page === "actcards" ? "cards" : page === "stuact" ? "follow" : null} user={user} activities={activities} setActivities={setActivities} saveActivities={saveActivities} />}
+        {(page === "activities" || page === "actcards" || page === "stuact") && <StuActHub adm tab0={page === "actcards" ? "cards" : page === "stuact" ? "follow" : null} user={user} activities={activities} setActivities={setActivities} saveActivities={saveActivities} />}
         {page === "ualerts" && <div className="px-2 md:px-6 py-4"><UrgentAlertAdmin by={user?.name || "الإدارة"} /></div>}{page === "quran" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={<div style={{ padding: 30, textAlign: "center", fontWeight: 800, color: "#64748b" }}>⏳ جارٍ التحميل…</div>}><QuranAdmin api={qrnApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense></div>}
         {page === "healthplan" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><HealthPlan me={{ name: user?.name || "الإدارة" }} api={hpApi()} canEdit={true} /></React.Suspense></div>}
         {page === "messages"      && <MessagesPage messages={messages} setMessages={setMessages} saveMessages={saveMessages} isParent={false} />}
