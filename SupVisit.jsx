@@ -24,6 +24,9 @@ const when = ms => { try { const d = new Date(ms); return d.toLocaleDateString("
 const sameName = (a, b) => { const A = nrm(clean(a)).split(" ").filter(w => w !== "بن"), B = nrm(clean(b)).split(" ").filter(w => w !== "بن"); if (!A.length || !B.length) return false; if (A.join(" ") === B.join(" ")) return true; return A.length > 1 && B.length > 1 && A[0] === B[0] && A[A.length - 1] === B[B.length - 1]; };
 
 // ── مساعدات النموذج (النموذج نفسه يأتي من الموقع: api.OB_FORM / api.OB_LV)
+// الزيارات الجديدة تُرصد باستمارة الزيارة الصفية المعتمدة EA-PS-S-003 (v.f = 3)؛ الزيارات السابقة تبقى بنموذجها
+const fOf = (api, v) => (+obj(v).f === 3 && api.S3_FORM) ? api.S3_FORM : api.OB_FORM;
+const noOf = it => it.n > 100 ? it.n - 100 : it.n;
 const itemsOf = F => F.flatMap((g, gi) => g.items.map(it => ({ ...it, gi })));
 const itOf = (v, n) => obj(obj(v.obs)["i" + n]);
 const evOn = (v, n) => Object.keys(obj(itOf(v, n).e)).filter(k => itOf(v, n).e[k]).map(k => +k.slice(1)).sort((a, b) => a - b);
@@ -58,7 +61,8 @@ function SigPad({ onSave, onCancel, busy, label = "✍️ اعتماد التو�
 
 // ══════════ الطباعة ══════════
 export function svPrint(api, v) {
-  const F = api.OB_FORM, LV = api.OB_LV; const a = avgOf(v, F), L = lvOfAvg(a);
+  if (+obj(v).f === 3 && api.s3Html) { const w0 = window.open("", "_blank"); if (!w0) { alert("اسمح بالنوافذ المنبثقة للطباعة"); return; } w0.document.write(api.s3Html(v)); w0.document.close(); return; }
+  const F = fOf(api, v), LV = api.OB_LV; const a = avgOf(v, F), L = lvOfAvg(a);
   const lv = l => l && LV[l] ? `<span class="pill" style="background:${LV[l][2]};color:${LV[l][1]}">${LV[l][0]}</span>` : "—";
   const w = window.open("", "_blank"); if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة"); return; }
   w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>زيارة المشرف التربوي — ${esc(v.tn)}</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet"><style>
@@ -83,7 +87,7 @@ ${obj(v.ack).reply ? `<h2>رد المعلم</h2><div class="box">${esc(v.ack.rep
 
 // ══════════ نموذج الزيارة (المشرف) ══════════
 function VisitForm({ api, v0, T, sup, onClose }) {
-  const F = api.OB_FORM, LV = api.OB_LV; const [v, setV] = useState(v0); const [open, setOpen] = useState(0); const [busy, setBusy] = useState(""); const [sign, setSign] = useState(false); const [q, setQ] = useState(""); const ch = useRef(false);
+  const LV = api.OB_LV; const [v, setV] = useState(v0); const F = fOf(api, v); const [open, setOpen] = useState(0); const [busy, setBusy] = useState(""); const [sign, setSign] = useState(false); const [q, setQ] = useState(""); const ch = useRef(false);
   const set = o => { setV(x => ({ ...x, ...o })); ch.current = true; };
   const sent = v.st === "sent";
   const teachers = useMemo(() => (T.T || []).map((n, ti) => ({ ti, n: clean(n) })).filter(x => x.n), [T]);
@@ -96,7 +100,7 @@ function VisitForm({ api, v0, T, sup, onClose }) {
     return true; };
   const P = prog(v, F), N = itemsOf(F).length; const a = avgOf(v, F); const L = lvOfAvg(a);
   return <div className="sv"><style>{CSS}</style>
-    <div className="sv-hero"><div style={{ fontSize: 12.5, fontWeight: 800, opacity: .85 }}>🎓 زيارة صفية — المشرف التربوي: {sup.name}</div><b style={{ fontSize: 20 }}>{v.tn || "اختر المعلم"}</b><div style={{ fontSize: 13, fontWeight: 700, opacity: .9 }}>{ar(P)} من {ar(N)} مؤشرًا{L ? ` • التقدير العام: ${LV[L][0]}` : ""}{sent ? " • ✅ أُرسلت للمعلم" : ""}{obj(v.ack).at ? " • ✍️ وقّع المعلم" : ""}</div></div>
+    <div className="sv-hero"><div style={{ fontSize: 12.5, fontWeight: 800, opacity: .85 }}>🎓 زيارة صفية — المشرف التربوي: {sup.name}{+v.f === 3 ? " • استمارة الزيارة الصفية EA-PS-S-003" : ""}</div><b style={{ fontSize: 20 }}>{v.tn || "اختر المعلم"}</b><div style={{ fontSize: 13, fontWeight: 700, opacity: .9 }}>{ar(P)} من {ar(N)} مؤشرًا{L ? ` • التقدير العام: ${LV[L][0]}` : ""}{sent ? " • ✅ أُرسلت للمعلم" : ""}{obj(v.ack).at ? " • ✍️ وقّع المعلم" : ""}</div></div>
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}><button className="sv-btn" onClick={() => { if (ch.current && !window.confirm("لم تُحفظ التعديلات. الخروج؟")) return; onClose(true); }}>→ رجوع</button><span style={{ flex: 1 }} />{busy && <b style={{ color: TEAL }}>{busy}</b>}<button className="sv-btn" onClick={() => svPrint(api, v)}>🖨️ طباعة</button>{!sent && <><button className="sv-btn" disabled={!!busy} onClick={() => save("draft")}>💾 حفظ مسودة</button><button className="sv-btn g" disabled={!!busy} onClick={() => { if (v.ti == null || v.ti < 0) { alert("اختر المعلم"); return; } if (!P) { alert("قيّم المؤشرات أولًا"); return; } setSign(true); setTimeout(() => document.getElementById("sv-sign")?.scrollIntoView({ behavior: "smooth" }), 100); }}>✍️ التوقيع والإرسال للمعلم</button></>}</div>
     {sent && <div className="sv-card" style={{ background: "#ecfdf5", borderColor: "#a7f3d0", fontWeight: 800, color: "#065f46" }}>✅ أُرسلت الزيارة للمعلم بتوقيعك {v.sAt ? when(v.sAt) : ""}. {obj(v.ack).at ? `وقّع المعلم بالاطلاع ${when(v.ack.at)}.` : "بانتظار توقيع المعلم."}</div>}
     <fieldset disabled={sent} style={{ border: 0, margin: 0, padding: 0, display: "grid", gap: 12 }}>
@@ -115,7 +119,7 @@ function VisitForm({ api, v0, T, sup, onClose }) {
       {F.map((g, gi) => { const done = g.items.filter(it => itOf(v, it.n).lv).length; const isO = open === gi;
         return <div key={gi} className="sv-g"><div className="hd" style={{ cursor: "pointer" }} onClick={() => setOpen(isO ? -1 : gi)}><span style={{ fontSize: 18 }}>{g.ic}</span><span style={{ flex: 1, fontSize: 13.5, lineHeight: 1.6 }}>{g.t}</span><span className="sv-pill" style={{ background: done === g.items.length ? "#dcfce7" : "#f1f5f9", color: done === g.items.length ? "#15803d" : "#64748b" }}>{ar(done)}/{ar(g.items.length)}</span>{obj(v.gc)[gi] ? <span title="يوجد تعليق">💬</span> : null}<span>{isO ? "▲" : "▼"}</span></div>
           {isO && <>{g.items.map(it => { const x = itOf(v, it.n); return <div key={it.n} className="sv-it">
-            <b style={{ fontSize: 13.5, lineHeight: 1.7 }}>{ar(it.n)}. {it.t}</b>
+            <b style={{ fontSize: 13.5, lineHeight: 1.7 }}>{ar(noOf(it))}. {it.t}</b>
             <div className="sv-lv">{[4, 3, 2, 1].map(l => <button key={l} type="button" style={+x.lv === l ? { background: LV[l][2], color: LV[l][1], borderColor: LV[l][1] } : null} onClick={() => setIt(it.n, { lv: +x.lv === l ? 0 : l })}>{LV[l][3]} {LV[l][0]}</button>)}</div>
             <div className="sv-ev">{it.ev.map((e, i) => <label key={i}><input type={it.one ? "radio" : "checkbox"} name={"ev" + it.n} checked={!!obj(x.e)["e" + (i + 1)]} onChange={() => setIt(it.n, { e: it.one ? { ["e" + (i + 1)]: true } : { ...obj(x.e), ["e" + (i + 1)]: !obj(x.e)["e" + (i + 1)] } })} />{e}</label>)}</div>
             <input className="sv-inp" style={{ fontSize: 13 }} value={x.nt || ""} placeholder="ملاحظة على المؤشر (اختياري)" onChange={e => setIt(it.n, { nt: e.target.value })} /></div>; })}
@@ -141,12 +145,12 @@ export function SupVisitPublic({ api, tok, onBack }) {
   if (!sup) return wrap(<div className="sv"><style>{CSS}</style><div className="sv-card" style={{ textAlign: "center", fontWeight: 800, color: "#991b1b" }}>🔒 الرابط غير صالح أو أُوقف. تواصل مع إدارة المدرسة للحصول على رابط جديد.</div>{onBack && <button className="sv-btn" onClick={onBack}>🏠 الرئيسية</button>}</div>);
   if (!T || !L) return wrap(<div className="sv"><style>{CSS}</style><div className="sv-card sv-note" style={{ textAlign: "center" }}>⏳ جارٍ التحميل…</div></div>);
   if (ed) return wrap(<VisitForm api={api} v0={ed} T={T} sup={sup} onClose={async () => { setEd(null); await load(); }} />);
-  const nv = () => setEd({ id: uid("sv"), tok, sup: sup.name, supT: sup.title || "المشرف التربوي", ti: -1, tn: "", subj: "", ck: "", date: dkey(), per: "", obs: {}, gc: {}, st: "draft" });
+  const nv = () => setEd({ id: uid("sv"), tok, sup: sup.name, supT: sup.title || "المشرف التربوي", ti: -1, tn: "", subj: "", ck: "", date: dkey(), per: "", obs: {}, gc: {}, st: "draft", f: api.S3_FORM ? 3 : 0 });
   return wrap(<div className="sv"><style>{CSS}</style>
     <div className="sv-hero"><div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>{api.logo && <img src={api.logo} alt="" style={{ height: 52, background: "#fff", borderRadius: 12, padding: 3 }} />}<div style={{ flex: 1 }}><div style={{ fontSize: 12.5, fontWeight: 800, opacity: .85 }}>{api.school}</div><b style={{ fontSize: 21 }}>🎓 الزيارات الصفية — المشرف التربوي</b><div style={{ fontSize: 13.5, fontWeight: 700 }}>مرحبًا أ/ {sup.name}{sup.title ? ` — ${sup.title}` : ""}</div></div><button className="sv-btn g" style={{ fontSize: 15, padding: "10px 18px" }} onClick={nv}>➕ زيارة جديدة</button></div></div>
     <div className="sv-card sv-note">اختر المعلم، وقيّم مؤشرات الملاحظة الصفية بالمستوى والشواهد، واكتب تعليقك على كل قسم والتغذية الراجعة، ثم وقّع إلكترونيًا لتصل الزيارة للمعلم في بوابته فيطّلع ويوقّع. يمكنك الحفظ مسودة والعودة لاحقًا من الرابط نفسه.</div>
     {!L.length ? <div className="sv-card sv-note" style={{ textAlign: "center" }}>لا توجد زيارات بعد — ابدأ بـ «➕ زيارة جديدة».</div> :
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(100%,280px),1fr))", gap: 10 }}>{L.map(v => { const l = lvOfAvg(avgOf(v, api.OB_FORM)); return <button key={v.id} className="sv-card" onClick={() => setEd(v)} style={{ cursor: "pointer", font: "inherit", textAlign: "right", display: "grid", gap: 6, borderTop: `4px solid ${v.st === "sent" ? "#15803d" : GOLD}` }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(100%,280px),1fr))", gap: 10 }}>{L.map(v => { const l = lvOfAvg(avgOf(v, fOf(api, v))); return <button key={v.id} className="sv-card" onClick={() => setEd(v)} style={{ cursor: "pointer", font: "inherit", textAlign: "right", display: "grid", gap: 6, borderTop: `4px solid ${v.st === "sent" ? "#15803d" : GOLD}` }}>
         <b style={{ fontSize: 15 }}>👤 {v.tn || "—"}</b><span className="sv-note">{v.subj} • {v.ck ? api.maClassName(v.ck) : ""} • {hDate(v.date)}</span>
         <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>{l && <span className="sv-pill" style={{ background: api.OB_LV[l][2], color: api.OB_LV[l][1] }}>{api.OB_LV[l][0]}</span>}<span className="sv-pill" style={v.st === "sent" ? { background: "#dcfce7", color: "#15803d" } : { background: "#fef3c7", color: "#92400e" }}>{v.st === "sent" ? "✅ أُرسلت" : "📝 مسودة"}</span>{obj(v.ack).at && <span className="sv-pill" style={{ background: "#e0e7ff", color: "#3730a3" }}>✍️ وقّع المعلم</span>}</div></button>; })}</div>}
   </div>);
@@ -177,7 +181,7 @@ export function SupVisitAdmin({ api, by }) {
         <button className="sv-btn s" onClick={async () => { await api.maPut(`${NCFG}/sup/${tok}`, { ...s, off: !s.off }); load(); }}>{s.off ? "تفعيل" : "إيقاف"}</button></div>)}
       {!sups.length && <div className="sv-note">لم يُنشأ رابط بعد.</div>}</div>
     <div className="sv-card" style={{ overflowX: "auto" }}><b style={{ color: NAVY }}>📋 زيارات المشرفين</b>
-      {!L.length ? <div className="sv-note" style={{ marginTop: 6 }}>لا توجد زيارات بعد.</div> : <table className="sv-t" style={{ marginTop: 8, minWidth: 720 }}><thead><tr><th>المعلم</th><th>المادة / الفصل</th><th>التاريخ</th><th>المشرف</th><th>التقدير</th><th>الحالة</th><th></th></tr></thead><tbody>{L.map(v => { const l = lvOfAvg(avgOf(v, api.OB_FORM)); return <tr key={v.id}>
+      {!L.length ? <div className="sv-note" style={{ marginTop: 6 }}>لا توجد زيارات بعد.</div> : <table className="sv-t" style={{ marginTop: 8, minWidth: 720 }}><thead><tr><th>المعلم</th><th>المادة / الفصل</th><th>التاريخ</th><th>المشرف</th><th>التقدير</th><th>الحالة</th><th></th></tr></thead><tbody>{L.map(v => { const l = lvOfAvg(avgOf(v, fOf(api, v))); return <tr key={v.id}>
         <td style={{ fontWeight: 800 }}>{v.tn}</td><td className="sv-note">{v.subj} • {v.ck ? api.maClassName(v.ck) : ""}</td><td className="sv-note">{hDate(v.date)}</td><td>{v.sup}</td>
         <td>{l ? <span className="sv-pill" style={{ background: api.OB_LV[l][2], color: api.OB_LV[l][1] }}>{api.OB_LV[l][0]}</span> : "—"}</td>
         <td>{v.st !== "sent" ? <span className="sv-pill" style={{ background: "#fef3c7", color: "#92400e" }}>📝 مسودة</span> : obj(v.ack).at ? <span className="sv-pill" style={{ background: "#dcfce7", color: "#15803d" }}>✍️ وقّع المعلم</span> : <span className="sv-pill" style={{ background: "#e0e7ff", color: "#3730a3" }}>بانتظار توقيع المعلم</span>}</td>
@@ -187,12 +191,12 @@ export function SupVisitAdmin({ api, by }) {
 
 // ── عرض للقراءة (المعلم والإدارة)
 function ReadView({ api, v }) {
-  const F = api.OB_FORM, LV = api.OB_LV; const [open, setOpen] = useState(-1); const L = lvOfAvg(avgOf(v, F));
+  const F = fOf(api, v), LV = api.OB_LV; const [open, setOpen] = useState(-1); const L = lvOfAvg(avgOf(v, F));
   return <div style={{ display: "grid", gap: 10 }}>
     <div className="sv-hero"><div style={{ fontSize: 12.5, fontWeight: 800, opacity: .85 }}>🎓 زيارة المشرف التربوي: {v.sup}{v.supT ? ` — ${v.supT}` : ""}</div><b style={{ fontSize: 20 }}>{v.tn}</b><div style={{ fontSize: 13, fontWeight: 700, opacity: .9 }}>{v.subj} • {v.ck ? api.maClassName(v.ck) : ""} • {gDay(v.date)} {hDate(v.date)}{L ? ` • التقدير العام: ${LV[L][0]}` : ""}</div></div>
     {[["fb", "💬 التغذية الراجعة"], ["str", "🌟 جوانب القوة"], ["imp", "🔧 جوانب تحتاج إلى تحسين"], ["rec", "📌 التوصيات"]].filter(([k]) => v[k]).map(([k, l]) => <div key={k} className="sv-card" style={k === "fb" ? { borderTop: `4px solid ${GOLD}` } : null}><b style={{ color: NAVY }}>{l}</b><div style={{ whiteSpace: "pre-wrap", lineHeight: 1.9, marginTop: 4, fontWeight: 600 }}>{v[k]}</div></div>)}
     {F.map((g, gi) => <div key={gi} className="sv-g"><div className="hd" style={{ cursor: "pointer" }} onClick={() => setOpen(open === gi ? -1 : gi)}><span>{g.ic}</span><span style={{ flex: 1, fontSize: 13.5 }}>{g.t}</span>{g.items.map(it => { const l = +itOf(v, it.n).lv; return l ? <span key={it.n} className="sv-pill" style={{ background: LV[l][2], color: LV[l][1] }}>{LV[l][3]}</span> : null; })}{obj(v.gc)[gi] ? "💬" : ""}<span>{open === gi ? "▲" : "▼"}</span></div>
-      {open === gi && <>{g.items.map(it => { const x = itOf(v, it.n); const l = +x.lv; return <div key={it.n} className="sv-it"><b style={{ fontSize: 13.5 }}>{ar(it.n)}. {it.t}</b>{l ? <span className="sv-pill" style={{ background: LV[l][2], color: LV[l][1], justifySelf: "start" }}>{LV[l][3]} {LV[l][0]}</span> : null}<div className="sv-note">{evOn(v, it.n).map(i => "✓ " + (it.ev[i - 1] || "")).join(" • ")}</div>{x.nt && <div style={{ fontWeight: 700, color: "#1e3a8a" }}>📝 {x.nt}</div>}</div>; })}{obj(v.gc)[gi] && <div className="sv-gc"><b>💬 تعليق المشرف:</b> {v.gc[gi]}</div>}</>}</div>)}
+      {open === gi && <>{g.items.map(it => { const x = itOf(v, it.n); const l = +x.lv; return <div key={it.n} className="sv-it"><b style={{ fontSize: 13.5 }}>{ar(noOf(it))}. {it.t}</b>{l ? <span className="sv-pill" style={{ background: LV[l][2], color: LV[l][1], justifySelf: "start" }}>{LV[l][3]} {LV[l][0]}</span> : null}<div className="sv-note">{evOn(v, it.n).map(i => "✓ " + (it.ev[i - 1] || "")).join(" • ")}</div>{x.nt && <div style={{ fontWeight: 700, color: "#1e3a8a" }}>📝 {x.nt}</div>}</div>; })}{obj(v.gc)[gi] && <div className="sv-gc"><b>💬 تعليق المشرف:</b> {v.gc[gi]}</div>}</>}</div>)}
   </div>;
 }
 
@@ -213,7 +217,7 @@ export function SupVisitTeacher({ api, me }) {
   return <div className="sv"><style>{CSS}</style>
     <div className="sv-hero"><b style={{ fontSize: 20 }}>🎓 زيارات المشرف التربوي</b><div style={{ fontSize: 13, fontWeight: 700, opacity: .9 }}>{ar(L.length)} زيارة • {ar(L.filter(v => !obj(v.ack).at).length)} بانتظار توقيعك</div></div>
     {!L.length ? <div className="sv-card sv-note" style={{ textAlign: "center" }}>لا توجد زيارات من المشرف التربوي بعد.</div> :
-      <div style={{ display: "grid", gap: 8 }}>{L.map(v => { const l = lvOfAvg(avgOf(v, api.OB_FORM)); return <button key={v.id} className="sv-card" onClick={() => setOpen(v)} style={{ cursor: "pointer", font: "inherit", textAlign: "right", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", borderInlineStart: `5px solid ${obj(v.ack).at ? "#15803d" : GOLD}` }}>
+      <div style={{ display: "grid", gap: 8 }}>{L.map(v => { const l = lvOfAvg(avgOf(v, fOf(api, v))); return <button key={v.id} className="sv-card" onClick={() => setOpen(v)} style={{ cursor: "pointer", font: "inherit", textAlign: "right", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", borderInlineStart: `5px solid ${obj(v.ack).at ? "#15803d" : GOLD}` }}>
         <span style={{ fontSize: 28 }}>🎓</span><div style={{ flex: 1, minWidth: 180 }}><b>{v.sup}</b><div className="sv-note">{v.subj} • {v.ck ? api.maClassName(v.ck) : ""} • {hDate(v.date)}</div></div>
         {l && <span className="sv-pill" style={{ background: api.OB_LV[l][2], color: api.OB_LV[l][1] }}>{api.OB_LV[l][0]}</span>}{obj(v.ack).at ? <span className="sv-pill" style={{ background: "#dcfce7", color: "#15803d" }}>✍️ موقّعة</span> : <span className="sv-pill" style={{ background: "#fef3c7", color: "#92400e" }}>بانتظار توقيعك</span>}</button>; })}</div>}
   </div>;
