@@ -129,8 +129,11 @@ export function VoicePublic({ api, onBack }) {
 // ══════════ تبويب بوابة ولي الأمر / الطالب ══════════
 export function VoiceGuardian({ api, me }) {
   const [tab, setTab] = useState("new"); const [done, setDone] = useState(null); const [mine, setMine] = useState(null);
-  const loadMine = async () => { const all = obj(await api.maGet(NODE)); setMine(Object.values(all).filter(x => x && x.sid && x.sid === me.sid).sort((a, b) => b.at - a.at)); };
+  const [gr, setGr] = useState({});
+  const loadMine = async () => { const all = obj(await api.maGet(NODE)); const L = Object.values(all).filter(x => x && x.sid && x.sid === me.sid).sort((a, b) => b.at - a.at); setMine(L); const now = Date.now(); L.filter(x => (x.repAt || 0) > (x.gSeen || 0)).forEach(x => { api.maPut(`${NODE}/${x.id}/gSeen`, now); }); };
+  useEffect(() => { (async () => { try { if (await voiceUnread(api, me.sid)) setTab("mine"); } catch {} })(); }, []);
   useEffect(() => { if (tab === "mine") loadMine(); }, [tab]);
+  const sendGr = async x => { const t = String(gr[x.id] || "").trim(); if (t.length < 2) return; const L = [...(Array.isArray(x.gr) ? x.gr : []), { t: t.slice(0, 800), at: Date.now() }]; await api.maPut(`${NODE}/${x.id}/gr`, L); await api.maPut(`${NODE}/${x.id}/st`, x.st === "done" ? "wip" : (x.st || "new")); setMine(m => m.map(y => y.id === x.id ? { ...y, gr: L } : y)); setGr(p => ({ ...p, [x.id]: "" })); try { api.push && api.push({ to: { roles: ["a"] }, title: "🗣️ صوتك مسموع: تعقيب من ولي أمر", body: t.slice(0, 90), url: "/#staff:voice" }); } catch {} };
   const share = async () => { const u = voiceLink(); const t = `🗣️ «صوتك مسموع» — ${api.school}\nشاركنا رأيك ومقترحاتك وقيّم المدرسة:\n${u}`; try { if (navigator.share) await navigator.share({ title: "صوتك مسموع", text: t }); else { await navigator.clipboard.writeText(t); alert("✅ نُسخ الرابط"); } } catch {} };
   return <Wrap>
     <Intro school={api.school} compact />
@@ -139,7 +142,8 @@ export function VoiceGuardian({ api, me }) {
     {tab === "mine" && <div style={{ display: "grid", gap: 8 }}>{mine === null ? <div className="vc-card vc-note">⏳</div> : !mine.length ? <div className="vc-card vc-note" style={{ textAlign: "center" }}>لا توجد مشاركات بعد.</div> : mine.map(x => { const T = tyOf(x.t), S = ST[x.st] || ST.new; return <div key={x.id} className="vc-item" style={{ "--c": T[3] }}>
       <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><b>{T[2]} {T[1]}</b><span className="vc-note">{axOf(x.ax)[1]} • {hij(x.at)}</span><span className="vc-pill" style={{ background: S[2], color: S[1], marginInlineStart: "auto" }}>{S[0]}</span></div>
       <div style={{ fontWeight: 700, lineHeight: 1.9, whiteSpace: "pre-wrap" }}>{x.txt}</div>
-      {x.rep ? <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 12, padding: "8px 10px" }}><b style={{ color: NAVY }}>💬 ردّ إدارة المدرسة</b><div style={{ fontWeight: 700, lineHeight: 1.9, whiteSpace: "pre-wrap" }}>{x.rep}</div><div className="vc-note">{hij(x.repAt)}</div></div> : <div className="vc-note">بانتظار ردّ المدرسة</div>}</div>; })}</div>}
+      {(() => { const R = repsOf(x).map(r => ({ ...r, w: "s" })).concat((Array.isArray(x.gr) ? x.gr : []).map(r => ({ ...r, w: "g" }))).sort((a, b) => (a.at || 0) - (b.at || 0)); return R.length ? R.map((r, i) => <div key={i} style={{ background: r.w === "s" ? "#eff6ff" : "#f0fdf4", border: `1px solid ${r.w === "s" ? "#bfdbfe" : "#bbf7d0"}`, borderRadius: 12, padding: "8px 10px", marginInlineStart: r.w === "g" ? 24 : 0 }}><b style={{ color: r.w === "s" ? NAVY : "#15803d" }}>{r.w === "s" ? "💬 ردّ إدارة المدرسة" : "↩️ تعقيبك"}</b><div style={{ fontWeight: 700, lineHeight: 1.9, whiteSpace: "pre-wrap" }}>{r.t}</div><div className="vc-note">{r.at ? hij(r.at) : ""}</div></div>) : <div className="vc-note">⏳ بانتظار ردّ المدرسة</div>; })()}
+      {repsOf(x).length > 0 && <div style={{ display: "flex", gap: 6, alignItems: "flex-start" }}><textarea className="vc-inp" rows={2} style={{ flex: 1 }} value={gr[x.id] || ""} onChange={e => setGr(p => ({ ...p, [x.id]: e.target.value }))} placeholder="تعقيبك على ردّ المدرسة (اختياري)" /><button className="vc-btn s p" onClick={() => sendGr(x)}>↩️ إرسال</button></div>}</div>; })}</div>}
   </Wrap>;
 }
 
@@ -175,7 +179,13 @@ export function VoiceAdmin({ api, me }) {
   const say = m => { setMsg(m); setTimeout(() => setMsg(""), 3500); };
   const link = voiceLink(); const shareTxt = `🗣️ «صوتك مسموع»\nعزيزي ولي الأمر، عزيزي الطالب: يسعد ${api.school} الاستماع إلى آرائكم ومتطلباتكم وملاحظاتكم ومقترحاتكم، وتقييمكم لجودة عمل المدرسة.\nشاركنا عبر الرابط (ويمكنك الإرسال دون اسم):\n${link}`;
   const upd = async (x, o) => { const n = { ...x, ...o }; await api.maPut(`${NODE}/${x.id}`, n); setAll(a => a.map(y => y.id === x.id ? n : y)); };
-  const sendRep = async x => { const r = (rep[x.id] ?? x.rep ?? "").trim(); if (!r) return; await upd(x, { rep: r, repAt: Date.now(), repBy: me.name || "", st: x.st === "new" ? "wip" : x.st }); say("✅ حُفظ الرد ويظهر لولي الأمر في «مشاركاتي»"); };
+  const [tn, setTn] = useState([]); const [stus, setStus] = useState([]); const [lk, setLk] = useState({}); const [tgq, setTgq] = useState({});
+  useEffect(() => { (async () => { try { setTn(api.tNames ? await api.tNames() : []); } catch {} try { setStus(api.students ? await api.students() : []); } catch {} })(); }, []);
+  const sendRep = async x => { const r = String(rep[x.id] ?? "").trim(); if (!r) return; const now = Date.now(); const reps = [...repsOf(x), { t: r, at: now, by: me.name || "" }]; await upd(x, { reps, rep: r, repAt: now, repBy: me.name || "", st: x.st === "new" ? "wip" : x.st }); setRep(p => ({ ...p, [x.id]: "" }));
+    if (x.sid) { try { api.push && api.push({ to: { uids: ["s_" + x.sid] }, title: "💬 ردّ من المدرسة على مشاركتك", body: r.slice(0, 100), url: "/" }); } catch {} }
+    say(x.sid ? "✅ أُرسل الرد ويظهر لولي الأمر في بوابة ابنه «صوتك مسموع ← مشاركاتي» مع إشعار" : "✅ حُفظ الرد — لإيصاله لولي الأمر اربط المشاركة بالطالب أولاً"); };
+  const togTg = async (x, n) => { const L = Array.isArray(x.tg) ? x.tg : []; const on = L.includes(n); await upd(x, { tg: on ? L.filter(y => y !== n) : [...L, n] }); if (!on) { try { api.push && api.push({ to: { names: [n] }, title: "🔴 رسالة من ولي أمر تخصّك", body: `${tyOf(x.t)[1]}: ${String(x.txt).slice(0, 90)}`, url: "/#teacher:voice" }); } catch {} say(`📣 وُجّهت الرسالة إلى ${n} — تظهر له بعلامة حمراء`); } };
+  const linkStu = async (x, v) => { const s0 = stus.find(s => s.name === v); if (!s0) { say("اختر الطالب من القائمة"); return; } await upd(x, { sid: s0.sid, ck: s0.ck, stu: s0.name }); setLk(p => ({ ...p, [x.id]: "" })); say(`🔗 رُبطت المشاركة بالطالب ${s0.name} — ستصل الردود لحسابه`); };
   const del = async x => { if (!window.confirm("حذف هذه المشاركة نهائياً؟")) return; await api.maPut(`${NODE}/${x.id}`, null); setAll(a => a.filter(y => y.id !== x.id)); };
   if (all === null) return <Wrap><div className="vc-card vc-note" style={{ textAlign: "center" }}>⏳</div></Wrap>;
   const R = all.filter(x => x.rt); const avg = R.length ? R.reduce((s, x) => s + x.rt, 0) / R.length : 0; const dist = [5, 4, 3, 2, 1].map(n => [n, R.filter(x => x.rt === n).length]);
@@ -194,7 +204,7 @@ export function VoiceAdmin({ api, me }) {
     <div className="vc-kpis"><div className="vc-kpi" style={{ "--c": NAVY }}><b>{ar(all.length)}</b><small>إجمالي المشاركات</small></div><div className="vc-kpi" style={{ "--c": "#b91c1c" }}><b>{ar(nNew)}</b><small>جديدة لم تُعالج</small></div><div className="vc-kpi" style={{ "--c": GOLD }}><b>{avg ? ar(avg.toFixed(1)) : "—"}<span style={{ fontSize: 14 }}> / ٥</span></b><small>متوسط تقييم جودة العمل ({ar(R.length)})</small></div>{TYPES.map(([k, l, ic, c]) => <div key={k} className="vc-kpi" style={{ "--c": c }}><b>{ar(all.filter(x => x.t === k).length)}</b><small>{ic} {l}</small></div>)}</div>
     <div className="vc-tabs">{[["list", "📥 المشاركات"], ["stats", "📊 التقييم والتحليل"], ["share", "🔗 رابط القروبات"]].map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>
 
-    {tab === "list" && <div className="vc-card" style={{ display: "grid", gap: 8 }}>
+    {tab === "list" && <div className="vc-card" style={{ display: "grid", gap: 8 }}><datalist id="vc-stus">{stus.map(s => <option key={s.sid} value={s.name}>{api.className ? api.className(s.ck) : s.ck}</option>)}</datalist>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><input className="vc-inp" style={{ flex: "1 1 180px" }} value={q} onChange={e => setQ(e.target.value)} placeholder="🔎 بحث في النص أو الاسم" />
         <select className="vc-inp" style={{ flex: "0 1 150px" }} value={fT} onChange={e => setFT(e.target.value)}><option value="">كل الأنواع</option>{TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <select className="vc-inp" style={{ flex: "0 1 190px" }} value={fA} onChange={e => setFA(e.target.value)}><option value="">كل المجالات</option>{AXES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
@@ -205,9 +215,17 @@ export function VoiceAdmin({ api, me }) {
         <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><b style={{ color: T[3] }}>{T[2]} {T[1]}</b><span className="vc-pill" style={{ background: "#f1f5f9" }}>{axOf(x.ax)[2]} {axOf(x.ax)[1]}</span><span className="vc-note">{hij(x.at)} • {x.src === "portal" ? "من بوابة ولي الأمر" : "من الرابط"}</span><span style={{ marginInlineStart: "auto", display: "inline-flex", direction: "rtl" }}>{[1, 2, 3, 4, 5].map(n => <span key={n} style={{ opacity: n <= x.rt ? 1 : .18 }}>⭐</span>)}</span></div>
         <div style={{ fontWeight: 700, lineHeight: 1.9, whiteSpace: "pre-wrap" }}>{x.txt}</div>
         <div className="vc-note">{x.anon ? "🔒 دون اسم" : <>👤 {x.role}{x.nm ? `: ${x.nm}` : ""}{x.stu && x.stu !== x.nm ? ` — الطالب: ${x.stu}` : ""}{x.ck && api.className ? ` (${api.className(x.ck)})` : ""}{x.ph ? <> — 📞 <a href={`tel:${x.ph}`}>{x.ph}</a></> : ""}</>}{Object.keys(obj(x.rx)).length ? ` • المجالات: ${RATE_AX.filter(([k]) => obj(x.rx)[k]).map(([k, l]) => `${l} ${ar(x.rx[k])}`).join("، ")}` : ""}</div>
+        {(() => { const R = repsOf(x).map(r => ({ ...r, w: "s" })).concat((Array.isArray(x.gr) ? x.gr : []).map(r => ({ ...r, w: "g" }))).sort((a, b) => (a.at || 0) - (b.at || 0)); return R.length ? <div style={{ display: "grid", gap: 5 }}>{R.map((r, i) => <div key={i} style={{ background: r.w === "s" ? "#eff6ff" : "#f0fdf4", border: `1px solid ${r.w === "s" ? "#bfdbfe" : "#bbf7d0"}`, borderRadius: 10, padding: "5px 9px", fontSize: 13, fontWeight: 700, marginInlineStart: r.w === "g" ? 22 : 0 }}><b style={{ color: r.w === "s" ? NAVY : "#15803d" }}>{r.w === "s" ? `💬 ردّ المدرسة${r.by ? ` (${r.by})` : ""}` : "↩️ تعقيب ولي الأمر"}</b> <span className="vc-note">{r.at ? hij(r.at) : ""}</span><div style={{ whiteSpace: "pre-wrap", lineHeight: 1.8 }}>{r.t}</div></div>)}{x.sid && x.gSeen ? <div className="vc-note">👁 قرأ ولي الأمر الرد {hij(x.gSeen)}</div> : null}</div> : null; })()}
+        <div style={{ background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: 12, padding: "7px 9px", display: "grid", gap: 6 }}>
+          <div style={{ display: "flex", gap: 5, flexWrap: "wrap", alignItems: "center" }}><b style={{ fontSize: 12.5, color: NAVY }}>👨‍🏫 توجيه للمعلم:</b>{(() => { const auto = tn.filter(n => voiceMentions(x.txt, n, tn)); const L = [...new Set([...auto, ...(Array.isArray(x.tg) ? x.tg : [])])]; return <>{L.map(n => { const on = (x.tg || []).includes(n); const seen = obj(x.tk)[voiceTk(n)]; return <button key={n} className="vc-pill" style={{ cursor: "pointer", border: `1.5px solid ${on ? "#dc2626" : "#cbd5e1"}`, background: on ? "#dc2626" : "#fff", color: on ? "#fff" : "#334155" }} onClick={() => togTg(x, n)} title={auto.includes(n) && !on ? "ذُكر في الرسالة — اضغط لتوجيهها إليه رسمياً" : ""}>{on ? "🔴" : auto.includes(n) ? "🔎" : "➕"} {n}{seen ? " ✓" : ""}</button>; })}
+            <input className="vc-inp" list={`vt-${x.id}`} style={{ width: 170, padding: "3px 8px", fontSize: 12.5 }} value={tgq[x.id] || ""} onChange={e => { const v = e.target.value; setTgq(p => ({ ...p, [x.id]: v })); if (tn.includes(v)) { togTg(x, v); setTgq(p => ({ ...p, [x.id]: "" })); } }} placeholder="➕ معلم آخر…" /><datalist id={`vt-${x.id}`}>{tn.map(n => <option key={n} value={n} />)}</datalist></>; })()}
+            <label style={{ marginInlineStart: "auto", display: "flex", gap: 5, alignItems: "center", fontSize: 12, fontWeight: 800 }}><input type="checkbox" checked={!!x.hideT} onChange={e => upd(x, { hideT: e.target.checked })} /> إخفاء عن المعلمين</label></div>
+          {Object.values(obj(x.tk)).length ? <div className="vc-note">👁 اطّلع من المعلمين: {Object.values(obj(x.tk)).map(t => `${t.n}${t.note ? ` («${t.note}»)` : ""}`).join("، ")}</div> : null}
+          {!x.sid && <div style={{ display: "flex", gap: 5, alignItems: "center", flexWrap: "wrap" }}><b style={{ fontSize: 12.5, color: "#a16207" }}>🔗 أُرسلت عبر الرابط — اربطها بحساب الطالب ليصل الرد لولي الأمر:</b><input className="vc-inp" list="vc-stus" style={{ flex: "1 1 200px", padding: "4px 8px", fontSize: 12.5 }} value={lk[x.id] ?? (x.stu || "")} onChange={e => setLk(p => ({ ...p, [x.id]: e.target.value }))} placeholder="اكتب اسم الطالب واختره" /><button className="vc-btn s" onClick={() => linkStu(x, lk[x.id] ?? x.stu)}>ربط</button></div>}
+        </div>
         <div style={{ display: "flex", gap: 6, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <textarea className="vc-inp" rows={2} style={{ flex: "1 1 260px" }} value={rep[x.id] ?? x.rep ?? ""} onChange={e => setRep(p => ({ ...p, [x.id]: e.target.value }))} placeholder={x.sid ? "اكتب الرد أو الإجراء المتخذ (يظهر لولي الأمر في بوابته)" : "الإجراء المتخذ (للتوثيق — المرسل عبر الرابط لا حساب له)"} />
-          <div style={{ display: "grid", gap: 5 }}><button className="vc-btn s p" onClick={() => sendRep(x)}>💬 حفظ الرد</button>
+          <textarea className="vc-inp" rows={2} style={{ flex: "1 1 260px" }} value={rep[x.id] ?? ""} onChange={e => setRep(p => ({ ...p, [x.id]: e.target.value }))} placeholder={x.sid ? "اكتب الرد أو الإجراء المتخذ (يظهر لولي الأمر في بوابته)" : "الإجراء المتخذ (للتوثيق — المرسل عبر الرابط لا حساب له)"} />
+          <div style={{ display: "grid", gap: 5 }}><button className="vc-btn s p" onClick={() => sendRep(x)}>💬 إرسال الرد</button>
             <select className="vc-inp" style={{ padding: "4px 8px", fontSize: 12.5, color: S[1], background: S[2], fontWeight: 900 }} value={x.st || "new"} onChange={e => upd(x, { st: e.target.value })}>{Object.entries(ST).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</select>
             <button className="vc-btn s" onClick={() => del(x)}>🗑️ حذف</button></div></div>
         {x.repAt ? <div className="vc-note">آخر رد: {hij(x.repAt)}{x.repBy ? ` — ${x.repBy}` : ""}</div> : null}
@@ -237,3 +255,63 @@ export function VoiceAdmin({ api, me }) {
     </div>}
   </Wrap>;
 }
+
+// ══════════ 🧑‍🏫 المعلمون: الاطلاع على الرسائل + تنبيه عند ذكر الاسم ══════════
+const vNorm = s => String(s || "").replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();
+const vTok = n => vNorm(n).replace(/^(ا\.|أ\.|الاستاذ|الأستاذ|استاذ|المعلم)\s*/, "").split(" ").filter(Boolean);
+const vHas = (txt, w) => w && new RegExp(`(^|[^ء-ي])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^ء-ي]|$)`).test(txt);
+export const voiceTk = n => vNorm(n).replace(/\s+/g, "_").replace(/[.#$\[\]\/]/g, "");
+// هل ذُكر المعلم في نص الرسالة؟ (الاسم الأول + العائلة، أو العائلة إن كانت مميّزة، أو «الأستاذ + الاسم الأول» إن كان مميّزاً)
+export function voiceMentions(txt, name, all = []) {
+  const T = vNorm(txt); const t = vTok(name); if (!T || t.length < 1) return false; const f = t[0], l = t[t.length - 1];
+  if (t.length > 1 && (T.includes(`${f} ${l}`) || T.includes(`${f} ${t[1]}`))) return true;
+  const A = all.map(vTok).filter(x => x.length); const lastN = A.filter(x => x[x.length - 1] === l).length, firstN = A.filter(x => x[0] === f).length;
+  if (t.length > 1 && l.length >= 4 && !/^(عبد|ابو|بن)/.test(l) && lastN <= 1 && vHas(T, l)) return true;
+  if (f.length >= 3 && firstN <= 1 && new RegExp(`(استاذ|الاستاذ|المعلم|ا\\.)\\s*${f}([^ء-ي]|$)`).test(T)) return true;
+  return false;
+}
+const isFor = (x, me, all) => (Array.isArray(x.tg) && x.tg.some(n => vNorm(n) === vNorm(me.name))) || voiceMentions(x.txt, me.name, all);
+const repsOf = x => (Array.isArray(x.reps) && x.reps.length ? x.reps : x.rep ? [{ t: x.rep, at: x.repAt, by: x.repBy }] : []);
+const VT_CSS = `@keyframes vtGrad{0%{background-position:0% 50%}100%{background-position:200% 50%}}@keyframes vtMeg{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.12)}}@keyframes vtWave{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.9);opacity:0}}@keyframes vtRed{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.6)}50%{box-shadow:0 0 0 8px rgba(220,38,38,0)}}
+.vt-ban{position:relative;overflow:hidden;width:100%;display:flex;align-items:center;gap:14px;border:none;border-radius:22px;padding:14px 16px;margin:0 0 14px;cursor:pointer;font-family:inherit;text-align:right;color:#fff;background:linear-gradient(110deg,#0b2545,#1e3a8a,#0e7490,#1e3a8a,#0b2545);background-size:200% 100%;animation:vtGrad 9s linear infinite;border-bottom:4px solid ${GOLD};box-shadow:0 14px 30px -18px rgba(11,37,69,.9)}
+.vt-ban .mg{position:relative;width:58px;height:58px;flex:none;display:grid;place-items:center;font-size:30px;border-radius:50%;background:rgba(255,255,255,.14)}.vt-ban .mg span{animation:vtMeg 1.8s ease-in-out infinite;display:inline-block}.vt-ban .mg i{position:absolute;inset:0;border-radius:50%;border:2px solid #fde68a;animation:vtWave 2s ease-out infinite}
+.vt-ban b.t{display:block;font-size:17px}.vt-ban small{display:block;font-weight:700;opacity:.9;font-size:12.5px;line-height:1.7}.vt-ban .ch{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}.vt-ban .ch span{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900;background:rgba(255,255,255,.16)}.vt-ban .ch span.r{background:#dc2626;animation:vtRed 1.6s infinite}
+.vt-ban .go{margin-inline-start:auto;background:${GOLD};color:${NAVY};border-radius:14px;padding:8px 14px;font-weight:900;white-space:nowrap}.vt-me{border:2px solid #dc2626!important;box-shadow:0 0 0 4px rgba(220,38,38,.12)}`;
+
+export function VoiceTeacherBanner({ api, me, onOpen }) {
+  const [S, setS] = useState(null);
+  useEffect(() => { let a = true; (async () => { const [all, nm] = await Promise.all([api.maGet(NODE), api.tNames ? api.tNames().catch(() => []) : []]); const L = Object.values(obj(all)).filter(x => x && x.id && !x.hideT); const k = voiceTk(me.name); const since = Date.now() - 45 * 864e5;
+    const mine = L.filter(x => isFor(x, me, nm)); const un = mine.filter(x => !obj(x.tk)[k]); const nw = L.filter(x => x.at > since && !obj(x.tk)[k]); if (a) setS({ n: L.length, nw: nw.length, me: mine.length, un: un.length }); })().catch(() => {}); return () => { a = false; }; }, []);
+  return <><style>{VT_CSS}</style><button className="vt-ban" onClick={onOpen}><span className="mg"><i /><span>📣</span></span>
+    <span style={{ flex: 1, minWidth: 0 }}><b className="t">🗣️ صوتك مسموع — رسائل أولياء الأمور</b><small>ما يصل المدرسة من متطلبات وشكاوى واقتراحات وشكر، وردود الإدارة عليها — لنكون جميعاً على خلفية بما يهم أسرنا</small>
+      {S && <span className="ch"><span>📨 {ar(S.n)} رسالة</span>{S.nw ? <span>🆕 {ar(S.nw)} لم تطّلع عليها</span> : null}{S.un ? <span className="r">🔴 ذُكر اسمك في {ar(S.un)} {S.un === 1 ? "رسالة" : "رسائل"}</span> : S.me ? <span>✅ اطّلعت على ما يخصك</span> : null}</span>}</span>
+    <span className="go">اطّلع ‹</span></button></>;
+}
+
+export function VoiceTeacher({ api, me }) {
+  const [L, setL] = useState(null); const [nm, setNm] = useState([]); const [f, setF] = useState("all"); const [nt, setNt] = useState({}); const [msg, setMsg] = useState(""); const k = voiceTk(me.name);
+  useEffect(() => { (async () => { const [all, n] = await Promise.all([api.maGet(NODE), api.tNames ? api.tNames().catch(() => []) : []]); setNm(n || []); setL(Object.values(obj(all)).filter(x => x && x.id && !x.hideT).sort((a, b) => b.at - a.at)); })().catch(() => setL([])); }, []);
+  if (L === null) return <Wrap><div className="vc-card vc-note" style={{ textAlign: "center" }}>⏳</div></Wrap>;
+  const mineL = L.filter(x => isFor(x, me, nm)); const un = mineL.filter(x => !obj(x.tk)[k]);
+  const V = f === "me" ? mineL : f === "new" ? L.filter(x => !obj(x.tk)[k]) : L;
+  const ack = async x => { const v = { n: me.name, at: Date.now(), ...(nt[x.id] ? { note: String(nt[x.id]).trim().slice(0, 500) } : {}) }; const ok = await api.maPut(`${NODE}/${x.id}/tk/${k}`, v); if (ok === false) { setMsg("⚠️ تعذّر الحفظ"); return; } setL(a => a.map(y => y.id === x.id ? { ...y, tk: { ...obj(y.tk), [k]: v } } : y)); setMsg(v.note ? "✅ سُجّل اطلاعك ووصلت ملاحظتك للإدارة" : "✅ سُجّل اطلاعك"); setTimeout(() => setMsg(""), 2500); };
+  return <Wrap><style>{VT_CSS}</style>
+    <Intro school={api.school} compact />
+    {un.length > 0 && <div className="vc-card" style={{ background: "linear-gradient(135deg,#fef2f2,#fee2e2)", borderColor: "#fca5a5", display: "flex", alignItems: "center", gap: 10 }}><span style={{ fontSize: 30 }}>🔴</span><div style={{ flex: 1 }}><b style={{ color: "#b91c1c", fontSize: 15.5 }}>ذُكر اسمك في {ar(un.length)} {un.length === 1 ? "رسالة" : "رسائل"} من أولياء الأمور</b><div className="vc-note" style={{ color: "#7f1d1d" }}>اطّلع عليها واضغط «اطّلعت»، ويمكنك كتابة ملاحظتك للإدارة.</div></div><button className="vc-btn p" onClick={() => setF("me")}>عرضها</button></div>}
+    {msg && <div className="vc-card" style={{ fontWeight: 800, background: "#ecfdf5", color: "#065f46" }}>{msg}</div>}
+    <div className="vc-tabs">{[["all", `📨 كل الرسائل (${ar(L.length)})`], ["me", `🎯 تخصّني (${ar(mineL.length)})`], ["new", `🆕 لم أطّلع عليها (${ar(L.filter(x => !obj(x.tk)[k]).length)})`]].map(([q, l]) => <button key={q} className={f === q ? "on" : ""} onClick={() => setF(q)}>{l}</button>)}</div>
+    {!V.length && <div className="vc-card vc-note" style={{ textAlign: "center" }}>لا توجد رسائل هنا.</div>}
+    {V.map(x => { const T = tyOf(x.t), S = ST[x.st || "new"]; const mine = isFor(x, me, nm); const a = obj(x.tk)[k]; const tg = Array.isArray(x.tg) && x.tg.some(n => vNorm(n) === vNorm(me.name));
+      return <div key={x.id} className={`vc-item ${mine && !a ? "vt-me" : ""}`} style={{ "--c": T[3] }}>
+        <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><b style={{ color: T[3] }}>{T[2]} {T[1]}</b><span className="vc-pill" style={{ background: "#f1f5f9" }}>{axOf(x.ax)[2]} {axOf(x.ax)[1]}</span><span className="vc-note">{hij(x.at)}{x.ck && api.className ? ` • ${api.className(x.ck)}` : ""}</span>{mine && <span className="vc-pill" style={{ background: "#dc2626", color: "#fff" }}>🔴 {tg ? "وجّهتها الإدارة إليك" : "ذُكر اسمك"}</span>}<span className="vc-pill" style={{ background: S[2], color: S[1], marginInlineStart: "auto" }}>{S[0]}</span></div>
+        <div style={{ fontWeight: 700, lineHeight: 1.9, whiteSpace: "pre-wrap" }}>{x.txt}</div>
+        {tg && x.stu && !x.anon ? <div className="vc-note">الطالب: <b>{x.stu}</b></div> : null}
+        {repsOf(x).map((r, i) => <div key={i} style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 12, padding: "7px 10px" }}><b style={{ color: NAVY, fontSize: 13 }}>💬 ردّ إدارة المدرسة</b><div style={{ fontWeight: 700, lineHeight: 1.9, whiteSpace: "pre-wrap" }}>{r.t}</div><div className="vc-note">{r.at ? hij(r.at) : ""}</div></div>)}
+        {a ? <div className="vc-note" style={{ color: "#15803d", fontWeight: 900 }}>✅ اطّلعت {hij(a.at)}{a.note ? ` — ملاحظتك: ${a.note}` : ""}</div>
+          : <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "flex-start" }}>{mine && <textarea className="vc-inp" rows={2} style={{ flex: "1 1 240px" }} value={nt[x.id] || ""} onChange={e => setNt(p => ({ ...p, [x.id]: e.target.value }))} placeholder="ملاحظتك أو إفادتك للإدارة حول هذه الرسالة (اختياري)" />}<button className="vc-btn s p" onClick={() => ack(x)}>✓ اطّلعت</button></div>}
+      </div>; })}
+    <div className="vc-note" style={{ textAlign: "center" }}>🔒 لا تظهر للمعلمين أرقام الجوال ولا أسماء أولياء الأمور.</div>
+  </Wrap>;
+}
+// عدد ردود المدرسة غير المقروءة لولي الأمر (لعلامة التبويب)
+export async function voiceUnread(api, sid) { if (!sid) return 0; const all = obj(await api.maGet(NODE)); return Object.values(all).filter(x => x && x.sid === sid && repsOf(x).length && (x.repAt || 0) > (x.gSeen || 0)).length; }

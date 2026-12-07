@@ -8,6 +8,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { cmdLoadAll, cmdCompute, cmdSkillAgg, cmdSkLbl, CMD_DEF, CMD_N } from "./Command.jsx";
 
+const ACH_AT = { t: 0 };
 const NAVY = "#0b2545", GOLD = "#c9a227", N = { A: "school-ach", SG: "school-ach-sig", SN: "school-ach-snap" };
 const wkStart = (d = new Date()) => { const x = new Date(d); x.setDate(x.getDate() - x.getDay()); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
 const wkLbl = k => { try { const [y, m, d] = String(k).split("-").map(Number); return new Date(y, m - 1, d, 12).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { day: "numeric", month: "long" }); } catch { return k; } };
@@ -117,7 +118,11 @@ export function AchRecord({ api, me = {}, admin }) {
   useEffect(() => { (async () => { try { const c0 = obj(await api.maGet(`${N.A}/${year}`)); setCfg({ year, dec: "", ...c0, goals: obj(c0.goals), rows: obj(c0.rows), extra: arr(c0.extra), team: arr(c0.team).length ? arr(c0.team) : TEAM0 }); setSig(obj(await api.maGet(`${N.SG}/${year}`))); setSnaps(obj(await api.maGet(N.SN))); if (api.names) api.names().then(L => setNames(L || [])).catch(() => {});
     const cc = { ...CMD_DEF, ...obj(await api.maGet(CMD_N.CFG)), per: "year" }; const d = await cmdLoadAll(api, cc, setStep); setX({ d, R: cmdCompute(d, cc) }); } catch (e) { setErr(String(e && e.message || e)); } })(); }, []);
   useEffect(() => { const f = () => { if (wrap.current) setZ(Math.min(1, (wrap.current.clientWidth - 4) / 794)); }; f(); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, [X]);
-  const saveCfg = async c => { setCfg(c); await api.maPut(`${N.A}/${year}`, c); say("حُفظ ✓"); };
+  const saveCfg = async c => { setCfg(c); await api.maPut(`${N.A}/${year}`, c); say("حُفظ ✓"); autoSig(c); };
+  // عند إضافة عضو لفريق السجل باسمه الكامل: طلب توقيع تلقائي يظهر في حسابه بتنبيه أحمر
+  const autoSig = c => { if (!api.sigReqSend) return; clearTimeout(ACH_AT.t); ACH_AT.t = setTimeout(async () => { const req = obj(c.req); const L = arr(c.team).filter(m => m && m.n && m.n.trim().split(/\s+/).length >= 2 && !sig[kOf(m.n)] && !req[kOf(m.n)]); if (!L.length) return; const at = Date.now();
+    for (const m of L) await api.sigReqSend(m.n, { src: "ach", key: `${year}_${kOf(m.n)}`, title: `سجل التحصيل الدراسي — قرار تشكيل لجنة التحصيل ${year}هـ`, role: m.r || "عضو", by: "مدير المدرسة", note0: `بصفتك ${m.r || "عضواً"} في لجنة التحصيل الدراسي، نأمل الاطلاع على سجل التحصيل الدراسي وقرار التشكيل والمهام، ثم التوقيع بالعلم.`, sigPath: `${N.SG}/${year}/${kOf(m.n)}` });
+    const n2 = { ...c, req: { ...req, ...Object.fromEntries(L.map(m => [kOf(m.n), at])) } }; setCfg(n2); await api.maPut(`${N.A}/${year}`, n2); say(`🔔 أُرسل طلب التوقيع إلى: ${L.map(m => m.n).join("، ")}`); }, 5000); };
   const name = ck => api.maClassName ? api.maClassName(ck) : ck;
   const D = useMemo(() => { if (!X) return null; const { d, R } = X; const G = gradeStats(Object.values(obj(d.grAll)).filter(r => r && r.ck && r.marks));
     const L = R.list, nq = L.filter(s => s.N), rd = L.filter(s => s.R);
