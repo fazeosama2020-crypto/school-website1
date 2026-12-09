@@ -214,6 +214,9 @@ const MadrasatiAlert = React.lazy(() => import("./Madrasati.jsx").then(m => ({ d
 const VoicePublic = React.lazy(() => import("./Voice.jsx").then(m => ({ default: m.VoicePublic })));
 const VoiceGuardian = React.lazy(() => import("./Voice.jsx").then(m => ({ default: m.VoiceGuardian })));
 const VoiceAdmin = React.lazy(() => import("./Voice.jsx").then(m => ({ default: m.VoiceAdmin })));
+const DgGrowthStudent = React.lazy(() => import("./StuGrowth.jsx").then(m => ({ default: m.DgGrowthStudent })));
+const DgGrowthClass = React.lazy(() => import("./StuGrowth.jsx").then(m => ({ default: m.DgGrowthClass })));
+const AttInsights = React.lazy(() => import("./StuGrowth.jsx").then(m => ({ default: m.AttInsights })));
 const DgItemsImport = React.lazy(() => import("./DiagItems.jsx").then(m => ({ default: m.DgItemsImport })));
 const DgItemsView = React.lazy(() => import("./DiagItems.jsx").then(m => ({ default: m.DgItemsView })));
 const DgItemsStudent = React.lazy(() => import("./DiagItems.jsx").then(m => ({ default: m.DgItemsStudent })));
@@ -34445,6 +34448,7 @@ function DiagStudent({ me }) {
       {p != null && <div style={{ fontWeight: 900, fontSize: 13 }}>البعدي: {maAr(p)} <span className={d >= 0 ? "dg-up" : "dg-dn"}>{d > 0 ? `▲ +${maAr(d)}` : d < 0 ? `▼ ${maAr(-d)}` : "•"}</span></div>}
       {l && <div style={{ fontSize: 11.5, fontWeight: 700, color: "#475569", lineHeight: 1.7 }}>💡 {DG_TIP[x.k][l.k === "hi" ? 2 : l.k === "md" ? 1 : 0]}</div>}</div>; })}</div>
     <div className="dg-card" style={{ fontSize: 13, fontWeight: 700, color: "#334155", lineHeight: 2 }}>📌 الاختبار التشخيصي ليس اختباراً للدرجات، بل خريطة تساعد معلميك على معرفة ما تحتاجه. {has ? <>وهذه نتيجة اختبارك <b>البعدي</b> مقارنةً بالقبلي — كل سهم أخضر هو ثمرة جهدك. 🌱</> : <>سيُجرى اختبار <b>بعدي</b> لقياس تقدّمك — استعد له بالتدرّب على النصائح أعلاه، ونحن على ثقة بأنك ستتحسّن. 🌱</>}</div>
+    <React.Suspense fallback={null}><DgGrowthStudent D={D} s={s} subs={DG_SUB} /></React.Suspense>
     <React.Suspense fallback={null}><DgItemsStudent D={D} s={s} /></React.Suspense>
     <div><button className="ma-btn gold" onClick={() => dgPrintCards(D, [s], s.n)}>🖨 طباعة بطاقتي</button></div>
   </div>;
@@ -34476,7 +34480,7 @@ function DiagAdmin({ by = "الإدارة" }) {
   const tot = s => dgTot(s.pre); const rank = [...D.S].filter(tot).sort((a, b) => tot(b).pct - tot(a).pct);
   const L = D.S.filter(s => (!q || cvNorm(s.n).includes(cvNorm(q))) && (!fl || (fl === "un" ? !s.ck : s.ck === fl)));
   const gain = s => { const a = dgTot(s.pre), b = dgTot(s.post); if (!a || !b) return null; const keys = DG_SUB.filter(x => s.pre[x.k] != null && s.post[x.k] != null).map(x => x.k); if (!keys.length) return null; const pa = keys.reduce((t, k) => t + s.pre[k], 0), pb = keys.reduce((t, k) => t + s.post[k], 0); return { d: pb - pa, pct: Math.round((pb - pa) / (keys.length * DG_MAX) * 1000) / 10 }; };
-  const tabs = [["dash", "📊 لوحة القيادة"], ["cls", "🏫 الفصول والمعلمون"], ["stu", `👥 الطلاب (${maAr(D.S.length)})`], ["post", "📈 البعدي والمقارنة"], ["items", "🧩 تحليل الفقرات"]];
+  const tabs = [["dash", "📊 لوحة القيادة"], ["cls", "🏫 الفصول والمعلمون"], ["stu", `👥 الطلاب (${maAr(D.S.length)})`], ["post", "📈 البعدي والمقارنة"], ["growth", "🚀 نمو الطلاب"], ["items", "🧩 تحليل الفقرات"]];
   return <div className="dg ma grid gap-3" dir="rtl" style={{ maxWidth: 1200, margin: "0 auto" }}><style>{MA_CSS + DG_CSS}</style>
     <DgHero D={D}><div className="flex gap-2 flex-wrap" style={{ marginTop: 12 }}><button className="ma-btn gold" onClick={() => dgPrintOverview(D)}>🖨 التقرير العام</button><button className="ma-btn" style={{ background: "rgba(255,255,255,.14)", color: "#fff", borderColor: "rgba(255,255,255,.35)" }} onClick={() => dgPrintCards(D, rank.concat(D.S.filter(s => !tot(s))), "جميع الطلاب")}>🎴 بطاقات كل الطلاب</button></div></DgHero>
     <div className="dg-tabs">{tabs.map(([k, l]) => <button key={k} className={`dg-tab ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}>{l}</button>)}</div>
@@ -34505,6 +34509,7 @@ function DiagAdmin({ by = "الإدارة" }) {
           <td><DgMapCell D={D} s={s} onSet={setMap} /></td>
           {DG_SUB.map(x => { const v = s.pre[x.k], p = s.post[x.k], l = dgLv(v); return <td key={x.k} style={{ color: l ? l.c : "#94a3b8", background: l ? l.bg + "88" : undefined }}>{v == null ? "—" : maAr(v)}{p != null && <div style={{ fontSize: 11, color: "#a16207" }}>بعدي {maAr(p)}</div>}</td>; })}
           <td>{t ? `${maAr(t.sum)} (${dgF(t.pct)}٪)` : "—"}</td>{post && <td className={g ? g.d >= 0 ? "dg-up" : "dg-dn" : ""}>{g ? `${g.d >= 0 ? "▲ +" : "▼ "}${maAr(Math.abs(g.d))}` : "—"}</td>}</tr>; })}</tbody></table></div>}
+    {tab === "growth" && <React.Suspense fallback={RD_WAIT}><DgGrowthClass D={D} subs={DG_SUB} api={{ className: maClassName }} /></React.Suspense>}
     {tab === "items" && <React.Suspense fallback={RD_WAIT}><DgItemsView D={D} api={dgIApi(by)} admin by={by} onIq={(sk, i, v) => dgSaveIq(setD, sk, i, v)} onRow={(sk, ck, ix, r) => dgSaveRow(setD, sk, ck, ix, r)} /></React.Suspense>}
     {tab === "post" && <>
       <div className="dg-card grid gap-2" style={{ borderTop: "5px solid #a8874a" }}><b style={{ fontSize: 15, color: "#12305a" }}>⚙️ الاختبار البعدي</b>
@@ -34545,6 +34550,7 @@ function DiagTeacher({ me }) {
     {!P.length ? <div className="dg-card text-center" style={{ padding: 24 }}><div style={{ fontSize: 40 }}>🧪</div><b style={{ fontSize: 16 }}>لا توجد لديك فصول للصف الثالث في المواد الأربع حسب الجدول المدرسي</b><div style={{ fontSize: 13, fontWeight: 700, color: "#64748b", marginTop: 4 }}>الاختبار التشخيصي القبلي طُبّق على الصف الثالث المتوسط في: العربية، الرياضيات، العلوم، الإنجليزية.</div></div>
       : <><div className="dg-card flex gap-2 flex-wrap">{P.map(p => { const x = DG_SUB.find(y => y.k === p.sk); const on = sel && sel.ck === p.ck && sel.sk === p.sk; const s = dgStat(D.S.filter(y => y.ck === p.ck).map(y => y.pre[p.sk])); return <button key={p.ck + p.sk} className="dg-tab" style={on ? { background: x.c, borderColor: x.c, color: "#fff" } : { color: x.c }} onClick={() => setSel(p)}>{x.ic} {maClassName(p.ck)} • {x.s} <small style={{ opacity: .8 }}>({dgF(s.pct)}٪)</small></button>; })}</div>
         {sel && <DgClassView key={sel.ck + sel.sk} D={D} setD={setD} ck={sel.ck} sk={sel.sk} by={me.name} canEdit />}
+        {sel && <React.Suspense fallback={null}><DgGrowthClass key={"gr" + sel.ck + sel.sk} D={D} subs={DG_SUB} api={{ className: maClassName }} fixCk={sel.ck} fixSk={sel.sk} /></React.Suspense>}
         {sel && <React.Suspense fallback={null}><DgItemsView key={"it" + sel.ck + sel.sk} D={D} api={dgIApi(me.name)} fix={sel} by={me.name} onRow={(sk, ck, ix, r) => dgSaveRow(setD, sk, ck, ix, r)} /></React.Suspense>}</>}
   </div>;
 }
@@ -35993,7 +35999,7 @@ function GuardianPortal({ onBack }) {
   const updNote = nx => setD(p => ({ ...p, notes: p.notes.map(y => y.id === nx.id ? nx : y) }));
   const excSt = s => s === "ok" ? ["✅ مقبول", "#dcfce7", "#15803d"] : s === "no" ? ["❌ مرفوض", "#fee2e2", "#b91c1c"] : ["⏳ قيد المراجعة", "#fef3c7", "#b45309"];
   const disc = gdDisc(d);
-  const tabs = [...(remOn ? [["rem", "📐 أسئلتي العلاجية"]] : []), ["file", "🧾 الملف الشامل"], ["uniform", "👔 الزي المدرسي"], ["wk", "📬 ملخص الأسبوع"], ["grades", "📊 درجاتي ومستواي"], ["p1", "🎓 نتائج الفترة"], ["qrn", "📖 حلقة القرآن"], ["tt", "🗓️ جدولي"], ["perf", "📈 تقريري"], ["pnotes", "📒 ملاحظات الحصص"], ["level", "📊 المستوى"], ["week", "🏅 الأسبوع والأوسمة"], ["abs", `🚫 الغياب${d ? ` (${maAr(d.abs.length)})` : ""}`], ["late", `⏰ التأخر${d ? ` (${maAr(d.lat.length)})` : ""}`], ["beh", `📝 السلوك${d && d.bn ? ` (${maAr(d.bn.length)})` : ""}`], ["alerts", `📨 التنبيهات والدعوات${d && d.reps && d.reps.filter(GD_PENDING).length ? ` (${maAr(d.reps.filter(GD_PENDING).length)} جديد)` : ""}`], ["daily", "📒 المتابعة اليومية"], ["ann", "📣 الإعلانات"], ["exc", "📝 الأعذار"], ["note", "💬 ملاحظة للمدرسة"], ["voice", `🗣️ صوتك مسموع${vUn && tab !== "voice" ? ` 🔴 ${maAr(vUn)} رد جديد` : ""}`], ["talent", "🌟 اكتشف موهبتك"]];
+  const tabs = [...(remOn ? [["rem", "📐 أسئلتي العلاجية"]] : []), ["file", "🧾 الملف الشامل"], ["attx", "📈 مؤشرات المواظبة"], ["uniform", "👔 الزي المدرسي"], ["wk", "📬 ملخص الأسبوع"], ["grades", "📊 درجاتي ومستواي"], ["p1", "🎓 نتائج الفترة"], ["qrn", "📖 حلقة القرآن"], ["tt", "🗓️ جدولي"], ["perf", "📈 تقريري"], ["pnotes", "📒 ملاحظات الحصص"], ["level", "📊 المستوى"], ["week", "🏅 الأسبوع والأوسمة"], ["abs", `🚫 الغياب${d ? ` (${maAr(d.abs.length)})` : ""}`], ["late", `⏰ التأخر${d ? ` (${maAr(d.lat.length)})` : ""}`], ["beh", `📝 السلوك${d && d.bn ? ` (${maAr(d.bn.length)})` : ""}`], ["alerts", `📨 التنبيهات والدعوات${d && d.reps && d.reps.filter(GD_PENDING).length ? ` (${maAr(d.reps.filter(GD_PENDING).length)} جديد)` : ""}`], ["daily", "📒 المتابعة اليومية"], ["ann", "📣 الإعلانات"], ["exc", "📝 الأعذار"], ["note", "💬 ملاحظة للمدرسة"], ["voice", `🗣️ صوتك مسموع${vUn && tab !== "voice" ? ` 🔴 ${maAr(vUn)} رد جديد` : ""}`], ["talent", "🌟 اكتشف موهبتك"]];
   return (
     <div className="ma pt px-3 md:px-6 py-5" dir="rtl" style={{ minHeight: "100vh", background: disc ? disc.b.bg : "linear-gradient(180deg,#eff6ff,#f8fafc)", transition: "background .6s" }}>
       <style>{MA_CSS + PT_CSS + GD_CSS + (typeof scCSS !== "undefined" ? scCSS : "") + (disc ? `.gd-hero{box-shadow:0 0 0 3px ${disc.b.c2},0 24px 50px -30px ${disc.b.c}!important}.gd-tabs .on{background:${disc.b.c}!important;border-color:${disc.b.c}!important}` : "")}</style>
@@ -36063,6 +36069,7 @@ function GuardianPortal({ onBack }) {
             {tab === "tt" && <GuardianTT me={me} />}
             {tab === "week" && <GuardianWeek me={me} reps={d.reps} />}
             {tab === "talent" && <React.Suspense fallback={RD_WAIT}><TalentStudent api={talentApi()} me={{ sid: me.sid || "n" + asmK(me.name), name: me.name, ck: me.ck }} /></React.Suspense>}
+            {tab === "attx" && <React.Suspense fallback={RD_WAIT}>{d && d.sx ? <AttInsights s={d.sx} name={me.name} hijri={dk => maHijri(maDate(dk))} /> : <div className="pt-item text-center" style={{ fontWeight: 800, color: "#64748b" }}>لا توجد سجلات حضور كافية بعد.</div>}</React.Suspense>}
             {tab === "uniform" && <React.Suspense fallback={RD_WAIT}><UniformGuardian api={ufApi()} me={{ sid: String(me.sid), ck: me.ck, name: me.name }} /></React.Suspense>}
             {tab === "rem" && <React.Suspense fallback={RD_WAIT}><RemStudent api={remApi()} me={{ sid: me.sid, ck: me.ck, name: me.name }} /></React.Suspense>}
             {tab === "voice" && <React.Suspense fallback={RD_WAIT}><VoiceGuardian api={voiceApi()} me={{ sid: me.sid || "n" + asmK(me.name), name: me.name, ck: me.ck }} /></React.Suspense>}
