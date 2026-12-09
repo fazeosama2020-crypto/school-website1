@@ -44,6 +44,23 @@ const TEAM0 = [
   { n: "", r: "معلم اللغة الإنجليزية", t: "تشخيص مهارات اللغة وتنفيذ البرامج العلاجية" },
   { n: "", r: "مقرر اللجنة", t: "توثيق المحاضر والقرارات وحفظ الشواهد ومتابعة المؤشرات" },
 ];
+const ROLES = ["رئيساً", "نائباً للرئيس", "مقرراً", "عضواً", ...TEAM0.map(m => m.r)];
+const nmOf = x => (typeof x === "string" ? x : x && x.n) || "";
+// اختيار اسم من منسوبي المدرسة (الإداريون / المعلمون)
+function NameSel({ v, names, staffX, on, style }) { const all = staffX.length ? staffX.map(y => y.n) : names; return <select className="ar-in" value={all.includes(v) ? v : ""} onChange={e => on(e.target.value)} style={style}><option value="">{v && !all.includes(v) ? v : "— اختر من منسوبي المدرسة —"}</option>{staffX.length ? <><optgroup label="الإداريون">{staffX.filter(y => y.g === "adm").map(y => <option key={y.n} value={y.n}>{y.n} — {y.j}</option>)}</optgroup><optgroup label="المعلمون">{staffX.filter(y => y.g === "tch").map(y => <option key={y.n} value={y.n}>{y.n}</option>)}</optgroup></> : names.map(n => <option key={n} value={n}>{n}</option>)}</select>; }
+function RoleSel({ v, on, style }) { return <select className="ar-in" value={v || ""} onChange={e => { if (e.target.value === "__") { const t = prompt("اكتب الصفة:", v || ""); if (t && t.trim()) on(t.trim()); return; } on(e.target.value); }} style={style}>{[...new Set([...ROLES, v].filter(Boolean))].map(r => <option key={r} value={r}>{r}</option>)}<option value="__">✎ صفة أخرى…</option></select>; }
+// لوحة إضافة الأعضاء من المنسوبين مع تحديد الخانة
+function Picker({ team, staffX, setTeam }) {
+  const [q, setQ] = useState(""), [to, setTo] = useState("auto");
+  const add = y => { const inC = team.some(m => m.n === y.n); if (inC) { if (confirm(`إزالة ${y.n} من اللجنة؟`)) setTeam(team.map(m => m.n === y.n ? { ...m, n: "" } : m)); return; }
+    if (to === "new") { setTeam([...team, { n: y.n, r: "عضواً", t: "" }]); return; }
+    if (to !== "auto") { const ti = +to; const nt = team.map((m, j) => j === ti ? { ...m, n: y.n } : m); setTeam(nt); const nx = nt.findIndex((m, j) => j > ti && !m.n); setTo(nx >= 0 ? String(nx) : "auto"); return; }
+    const ei = team.findIndex(m => !m.n && (m.r === y.j || (y.g === "tch" && /معلم/.test(m.r)))); setTeam(ei >= 0 ? team.map((m, j) => j === ei ? { ...m, n: y.n } : m) : [...team, { n: y.n, r: "عضواً", t: "" }]); };
+  return <div style={{ border: "1.5px solid #c9a227", background: "#fffdf5", borderRadius: 14, padding: 12, margin: "8px 0", display: "grid", gap: 8 }}>
+    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", background: "#fff", border: "1.5px solid #0b2545", borderRadius: 12, padding: "6px 10px" }}><b style={{ color: "#0b2545" }}>📍 ضع الاسم الذي تختاره في:</b><select className="ar-in" value={to} onChange={e => setTo(e.target.value)} style={{ flex: "1 1 260px", maxWidth: 460, fontWeight: 800 }}><option value="auto">تلقائي (أول خانة فارغة مناسبة، وإلا عضو جديد)</option>{team.map((m, i) => <option key={i} value={String(i)}>{ar(i + 1)} — {m.r}{m.n ? ` (حالياً: ${m.n})` : " (فارغة)"}</option>)}<option value="new">＋ عضو جديد بصفة «عضواً»</option></select><input className="ar-in" value={q} onChange={e => setQ(e.target.value)} placeholder="🔎 بحث بالاسم…" style={{ flex: "1 1 160px", maxWidth: 220 }} /></div>
+    {[["adm", "🏛️ الإداريون"], ["tch", "👨‍🏫 المعلمون"]].map(([g, t]) => { const L = staffX.filter(y => y.g === g && (!q || y.n.includes(q.trim()))); return <div key={g}><b style={{ fontSize: 13, color: "#0d4f3c" }}>{t} ({ar(L.length)})</b><div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 5 }}>{L.map(y => { const inC = team.some(m => m.n === y.n); return <button key={y.n} onClick={() => add(y)} style={{ fontFamily: "inherit", fontWeight: 700, fontSize: 12.5, borderRadius: 999, padding: "4px 11px", cursor: "pointer", border: `1.5px solid ${inC ? "#0d4f3c" : "#cbd5e1"}`, background: inC ? "#0d4f3c" : "#fff", color: inC ? "#fff" : "#334155" }}>{inC ? "✓ " : "＋ "}{y.n}{g === "adm" ? <small style={{ opacity: .75 }}> • {y.j}</small> : null}</button>; })}</div></div>; })}
+    <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>مثال: اختر «١ — مدير المدرسة» ثم اضغط اسم المدير • يُرسل طلب التوقيع تلقائياً بعد الحفظ.</div></div>;
+}
 const METH = [
   ["متعثر (دون ٥٠٪)", "#dc2626", ["خطة علاجية فردية بأهداف أسبوعية قابلة للقياس", "مجموعات علاجية صغيرة (٤–٦ طلاب) في حصص النشاط والانتظار", "إعادة تعليم المهارات الأساسية بأمثلة محسوسة ومتدرجة", "تعلم بالأقران: طالب متميز لكل متعثر", "اختبار قصير كل أسبوعين لقياس التحسن", "دراسة حالة مع الموجه الطلابي واستدعاء ولي الأمر"]],
   ["يحتاج دعمًا (٥٠–٥٩٪)", "#d97706", ["واجبات متمايزة حسب المهارة الأضعف", "أوراق عمل علاجية قصيرة ومتابعة حلها", "التغذية الراجعة الفورية داخل الحصة", "توظيف منصة مدرستي وقنوات عين للمراجعة"]],
@@ -52,7 +69,7 @@ const METH = [
 ];
 const GEN = ["تخصيص ٥–١٠ دقائق في نهاية كل حصة للتدريب على القراءة والكتابة وتصويب الأخطاء (توجيه وزاري)", "مجتمعات تعلم مهنية شهرية لتحليل النتائج وتبادل الاستراتيجيات الفاعلة", "شراكة مع الأسرة: رسائل دورية بالمستوى وخطوات الدعم المنزلي", "برنامج تنمية الدافعية للتعلم وتعزيز الانضباط والحضور"];
 
-const CSS = `
+const CSS = `.ar-po{display:none}
 .ar-x{direction:rtl;color:#0f172a;font-family:inherit}.ar-pg,.ar-pg *{box-sizing:border-box}
 .ar-bar{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:linear-gradient(90deg,${NAVY},#13315c);color:#fff;padding:10px 14px;border-radius:16px;margin-bottom:12px;border-bottom:3px solid ${GOLD}}
 .ar-bar b{font-size:16px}.ar-bar small{opacity:.8}
@@ -111,11 +128,11 @@ function gradeStats(recs) {
 
 export function AchRecord({ api, me = {}, admin }) {
   const year = hYear();
-  const [names, setNames] = useState([]), [snaps, setSnaps] = useState({}), [cmpW, setCmpW] = useState("");
+  const [names, setNames] = useState([]), [staffX, setStaffX] = useState([]), [pickO, setPickO] = useState(false), [snaps, setSnaps] = useState({}), [cmpW, setCmpW] = useState("");
   const [X, setX] = useState(null), [step, setStep] = useState(""), [err, setErr] = useState(""), [cfg, setCfg] = useState(null), [sig, setSig] = useState({}), [edit, setEdit] = useState(false), [pad, setPad] = useState(null), [msg, setMsg] = useState(""), [z, setZ] = useState(1);
   const wrap = useRef(null);
   const say = t => { setMsg(t); setTimeout(() => setMsg(""), 3000); };
-  useEffect(() => { (async () => { try { const c0 = obj(await api.maGet(`${N.A}/${year}`)); setCfg({ year, dec: "", ...c0, goals: obj(c0.goals), rows: obj(c0.rows), extra: arr(c0.extra), team: arr(c0.team).length ? arr(c0.team) : TEAM0 }); setSig(obj(await api.maGet(`${N.SG}/${year}`))); setSnaps(obj(await api.maGet(N.SN))); if (api.names) api.names().then(L => setNames(L || [])).catch(() => {});
+  useEffect(() => { (async () => { try { const c0 = obj(await api.maGet(`${N.A}/${year}`)); setCfg({ year, dec: "", ...c0, goals: obj(c0.goals), rows: obj(c0.rows), extra: arr(c0.extra), team: arr(c0.team).length ? arr(c0.team) : TEAM0 }); setSig(obj(await api.maGet(`${N.SG}/${year}`))); setSnaps(obj(await api.maGet(N.SN))); if (api.names) api.names().then(L => setNames(L || [])).catch(() => {}); if (api.staffX) api.staffX().then(L => setStaffX(L || [])).catch(() => {});
     const cc = { ...CMD_DEF, ...obj(await api.maGet(CMD_N.CFG)), per: "year" }; const d = await cmdLoadAll(api, cc, setStep); setX({ d, R: cmdCompute(d, cc) }); } catch (e) { setErr(String(e && e.message || e)); } })(); }, []);
   useEffect(() => { const f = () => { if (wrap.current) setZ(Math.min(1, (wrap.current.clientWidth - 4) / 794)); }; f(); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, [X]);
   const saveCfg = async c => { setCfg(c); await api.maPut(`${N.A}/${year}`, c); say("حُفظ ✓"); autoSig(c); };
@@ -167,14 +184,14 @@ export function AchRecord({ api, me = {}, admin }) {
   let pn = 0; const P = () => ++pn;
   const sections = [["cover", "الغلاف"], ["team", "فريق العمل"], ["goals", "الأهداف"], ["real1", "حصر الواقع (١)"], ["real2", "حصر الواقع (٢)"], ["cls", "تصنيف الطلاب"], ["week", "المتابعة الأسبوعية"], ["meth", "أساليب المعالجة"], ["plan", "الخطة العلاجية"], ["kpi", "المتابعة والتقويم"], ["sig", "الاطلاع والتوقيع"]];
   const go = id => { const el = document.getElementById("ar-" + id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
-  const doPrint = () => { const src = document.getElementById("ar-pages"), cl = src.cloneNode(true); const sel = src.querySelectorAll("select"); cl.querySelectorAll("select").forEach((s, i) => { const o = sel[i] && sel[i].selectedOptions[0]; const sp = document.createElement("span"); sp.className = "ar-st"; sp.textContent = o ? o.textContent : ""; s.replaceWith(sp); }); cl.querySelectorAll("button,.ar-noprint").forEach(b => b.remove()); const h = cl.innerHTML; const w = window.open("", "_blank"); if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة"); return; } w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>سجل التحصيل الدراسي ${cfg.year}</title><style>${CSS}@page{size:A4;margin:0}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Tajawal,'Noto Kufi Arabic',Tahoma,sans-serif}.ar-pg{box-shadow:none;margin:0;width:210mm;min-height:297mm;page-break-after:always;break-after:page}.ar-pages{display:block}.ar-noprint{display:none!important}</style></head><body><div class="ar-x"><div class="ar-pages">${h}</div></div><script>onload=()=>setTimeout(()=>print(),600)<\/script></body></html>`); w.document.close(); };
+  const doPrint = () => { const src = document.getElementById("ar-pages"), cl = src.cloneNode(true); const sel = src.querySelectorAll("select"); cl.querySelectorAll("select").forEach((s, i) => { const o = sel[i] && sel[i].selectedOptions[0]; const sp = document.createElement("span"); sp.className = "ar-st"; sp.textContent = o ? o.textContent : ""; s.replaceWith(sp); }); cl.querySelectorAll("button,.ar-noprint").forEach(b => b.remove()); cl.querySelectorAll(".ar-po").forEach(b => { b.style.display = "inline"; }); const h = cl.innerHTML; const w = window.open("", "_blank"); if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة"); return; } w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>سجل التحصيل الدراسي ${cfg.year}</title><style>${CSS}@page{size:A4;margin:0}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Tajawal,'Noto Kufi Arabic',Tahoma,sans-serif}.ar-pg{box-shadow:none;margin:0;width:210mm;min-height:297mm;page-break-after:always;break-after:page}.ar-pages{display:block}.ar-noprint{display:none!important}</style></head><body><div class="ar-x"><div class="ar-pages">${h}</div></div><script>onload=()=>setTimeout(()=>print(),600)<\/script></body></html>`); w.document.close(); };
   const ST = { "": ["لم يبدأ", "#64748b", "#f1f5f9"], run: ["جارٍ", "#1d4ed8", "#dbeafe"], done: ["منفّذ", "#15803d", "#dcfce7"] };
   return <div className="ar-x"><style>{CSS}</style>
     <div className="ar-bar ar-noprint"><div style={{ flex: 1 }}><b>📚 سجل التحصيل الدراسي</b> <small>• يُحدّث تلقائيًا من نتائج الطلاب في الموقع • {nw(D.nStu, "طالب واحد", "طالبان", "طلاب", "طالبًا")}</small></div>
       {admin && <button className="ar-btn" onClick={() => setEdit(e => !e)}>{edit ? "إغلاق الإعدادات" : "⚙️ فريق العمل والأهداف"}</button>}<button className="ar-btn g" onClick={doPrint}>🖨 طباعة السجل</button></div>
     {msg && <div className="ar-note ar-noprint" style={{ position: "sticky", top: 62, zIndex: 5 }}>{msg}</div>}
     <div className="ar-nav ar-noprint">{sections.map(([k, l]) => <button key={k} onClick={() => go(k)}>{l}</button>)}</div>
-    {edit && admin && <Settings cfg={cfg} goals={goalsAuto} onSave={saveCfg} names={names} />}
+    {edit && admin && <Settings cfg={cfg} goals={goalsAuto} onSave={saveCfg} names={names} staffX={staffX} />}
     <div ref={wrap} style={{ overflow: "hidden" }}><div id="ar-pages" className="ar-pages" style={{ zoom: z }}>
       {/* الغلاف */}
       <div className="ar-pg ar-cov" id="ar-cover" data-p={P()}>
@@ -196,7 +213,8 @@ export function AchRecord({ api, me = {}, admin }) {
       {/* فريق العمل */}
       <div className="ar-pg" id="ar-team"><PH n={P()} t="فريق العمل" /><h2><i>١</i>قرار تشكيل لجنة التحصيل الدراسي</h2><p className="sub">استنادًا إلى الدليل التنظيمي لمدارس التعليم العام (دليل الأهداف والمهام)</p>
         <div className="ar-box">{cfg.dec || `بناءً على الصلاحيات المخولة لمدير المدرسة، واستنادًا إلى الدليل التنظيمي لمدارس التعليم العام، تُشكَّل لجنة التحصيل الدراسي في ${api.school || "المدرسة"} للعام الدراسي ${ar(cfg.year)}هـ برئاسة مدير المدرسة وعضوية الوكلاء ونخبة من المعلمين بينهم معلم خبير أو متقدم، لتحليل نتائج الطلاب ومناقشة تقارير التحصيل ونواتج التعلم وإقرار التوصيات ومتابعة تنفيذ الخطط العلاجية والإثرائية.`}</div>
-        <table className="ar-t"><thead><tr><th>م</th><th>الاسم</th><th>الصفة في اللجنة</th><th>المهام</th></tr></thead><tbody>{team.map((m, i) => <tr key={i}><td>{ar(i + 1)}</td><td className="r"><b>{m.n || "................"}</b></td><td>{m.r}</td><td className="r" style={{ fontSize: 11.5 }}>{m.t}</td></tr>)}</tbody></table>
+        <table className="ar-t"><thead><tr><th>م</th><th>الاسم</th><th>الصفة في اللجنة</th><th>المهام</th></tr></thead><tbody>{team.map((m, i) => <tr key={i}><td>{ar(i + 1)}</td><td className="r">{admin && <span className="ar-noprint" style={{ display: "flex", gap: 4 }}><NameSel v={m.n} names={names} staffX={staffX} on={v => saveCfg({ ...cfg, team: cfg.team.map((x, j) => j === i ? { ...x, n: v } : x) })} style={{ flex: 1, padding: "3px 6px", fontSize: 12.5 }} />{m.n && <button className="ar-btn" style={{ padding: "2px 7px", color: "#b91c1c" }} title="تفريغ" onClick={() => saveCfg({ ...cfg, team: cfg.team.map((x, j) => j === i ? { ...x, n: "" } : x) })}>✕</button>}</span>}<b className={admin ? "ar-po" : ""}>{m.n || "................"}</b></td><td>{admin && <span className="ar-noprint"><RoleSel v={m.r} on={v => saveCfg({ ...cfg, team: cfg.team.map((x, j) => j === i ? { ...x, r: v } : x) })} style={{ width: "100%", padding: "3px 6px", fontSize: 12.5, fontWeight: 800 }} /></span>}<span className={admin ? "ar-po" : ""}>{m.r}</span></td><td className="r" style={{ fontSize: 11.5 }}>{m.t}</td></tr>)}</tbody></table>
+        {admin && <div className="ar-noprint" style={{ marginTop: 6 }}><button className="ar-btn" onClick={() => setPickO(!pickO)}>👥 {pickO ? "إغلاق قائمة المنسوبين" : "إضافة أعضاء من المعلمين والإداريين"}</button>{pickO && <Picker team={team} staffX={staffX} setTeam={t => saveCfg({ ...cfg, team: t })} />}</div>}
         <h3>مهام اللجنة</h3><div className="ar-gl">{["تحليل نتائج الاختبارات التشخيصية والتكوينية والختامية ونتائج نافس والقراءة", "تصنيف الطلاب وفق مستويات التحصيل وتحديد الفجوات التعليمية لكل مادة وفصل", "إقرار الخطط العلاجية والإثرائية ومتابعة تنفيذها وقياس أثرها", "مناقشة تقارير التحصيل الدراسي ونواتج التعلم شهريًا وإقرار التوصيات", "دعم المعلمين مهنيًا عبر مجتمعات التعلم وتبادل الممارسات الفاعلة", "تعزيز الشراكة مع أولياء الأمور في دعم تعلم أبنائهم"].map((t, i) => <div key={i}>{t}</div>)}</div>
         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 20, fontWeight: 800 }}>مدير المدرسة: {cfg.team[0] && cfg.team[0].n || "................"}</div></div>
       {/* الأهداف */}
@@ -264,15 +282,16 @@ export function AchRecord({ api, me = {}, admin }) {
   </div>;
 }
 
-function Settings({ cfg, goals, onSave, names = [] }) {
+function Settings({ cfg, goals, onSave, names = [], staffX = [] }) {
   const [c, setC] = useState(() => JSON.parse(JSON.stringify(cfg)));
   const upT = (i, f, v) => setC(x => ({ ...x, team: x.team.map((m, k) => k === i ? { ...m, [f]: v } : m) }));
   return <div className="ar-set ar-noprint"><h3>⚙️ فريق العمل والأهداف</h3>
     <label style={{ fontWeight: 800, fontSize: 13 }}>العام الدراسي (هـ) <input className="ar-in" style={{ width: 110 }} value={c.year} onChange={e => setC({ ...c, year: e.target.value })} /></label>
     <h4 style={{ margin: "10px 0 6px", color: NAVY }}>أعضاء لجنة التحصيل الدراسي</h4>
     <datalist id="ar-names">{names.map(n => <option key={n} value={n} />)}</datalist>{names.length > 0 && <p style={{ fontSize: 12, color: "#64748b", margin: "0 0 6px" }}>اختر الاسم من قائمة معلمي المدرسة وموظفيها ({ar(names.length)} اسمًا) أو اكتبه.</p>}
-    {c.team.map((m, i) => <div key={i} className="ar-tg"><select className="ar-in" value={names.includes(m.n) ? m.n : ""} onChange={e => e.target.value && upT(i, "n", e.target.value)} style={{ display: names.length ? "" : "none" }}><option value="">{m.n && !names.includes(m.n) ? m.n : "— اختر من المعلمين —"}</option>{names.map(n => <option key={n} value={n}>{n}</option>)}</select>{!names.length && <input className="ar-in" list="ar-names" placeholder="الاسم" value={m.n} onChange={e => upT(i, "n", e.target.value)} />}<input className="ar-in" placeholder="الصفة" value={m.r} onChange={e => upT(i, "r", e.target.value)} /><input className="ar-in" placeholder="المهام" value={m.t} onChange={e => upT(i, "t", e.target.value)} /><button className="ar-btn" onClick={() => setC(x => ({ ...x, team: x.team.filter((_, k) => k !== i) }))}>✕</button></div>)}
-    <button className="ar-btn" onClick={() => setC(x => ({ ...x, team: [...x.team, { n: "", r: "عضو", t: "" }] }))}>＋ عضو</button>
+    {c.team.map((m, i) => <div key={i} className="ar-tg">{names.length || staffX.length ? <NameSel v={m.n} names={names} staffX={staffX} on={v => upT(i, "n", v)} /> : <input className="ar-in" list="ar-names" placeholder="الاسم" value={m.n} onChange={e => upT(i, "n", e.target.value)} />}<RoleSel v={m.r} on={v => upT(i, "r", v)} /><input className="ar-in" placeholder="المهام" value={m.t} onChange={e => upT(i, "t", e.target.value)} /><button className="ar-btn" onClick={() => setC(x => ({ ...x, team: x.team.filter((_, k) => k !== i) }))}>✕</button></div>)}
+    <button className="ar-btn" onClick={() => setC(x => ({ ...x, team: [...x.team, { n: "", r: "عضواً", t: "" }] }))}>＋ عضو</button>
+    {staffX.length > 0 && <Picker team={c.team} staffX={staffX} setTeam={t => setC(x => ({ ...x, team: t }))} />}
     <h4 style={{ margin: "12px 0 6px", color: NAVY }}>نص قرار التشكيل (اتركه فارغًا للنص الافتراضي)</h4><textarea className="ar-in" rows={3} value={c.dec || ""} onChange={e => setC({ ...c, dec: e.target.value })} />
     <h4 style={{ margin: "12px 0 6px", color: NAVY }}>الأهداف (تُبنى آليًا من البيانات — عدّل الصياغة أو امسحها لإخفاء الهدف)</h4>
     {goals.map(([k, t]) => <textarea key={k} className="ar-in" rows={2} style={{ marginBottom: 6 }} value={c.goals[k] != null ? c.goals[k] : t} onChange={e => setC({ ...c, goals: { ...c.goals, [k]: e.target.value } })} />)}
