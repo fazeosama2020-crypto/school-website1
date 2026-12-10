@@ -38395,6 +38395,75 @@ function MaRangeStats({ classes }) {
   </div>;
 }
 const MA_LOCK = "school-mattend-lock";
+const MX_CSS = `
+.mx-split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:640px){.mx-split{grid-template-columns:1fr}}
+.mx-z{border-radius:20px;padding:10px;min-height:90px}
+.mx-z.pd{background:linear-gradient(180deg,#fff1f2,#fff);border:2px dashed #fca5a5}
+.mx-z.dn{background:linear-gradient(180deg,#f0fdf4,#fff);border:2px solid #bbf7d0}
+.mx-z .zh{font-size:12.5px;font-weight:900;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.mx-z.pd .zh{color:#b91c1c}.mx-z.dn .zh{color:#15803d}
+.mx-z .zh b{border-radius:999px;padding:0 9px;color:#fff;font-size:12px}
+.mx-z.pd .zh b{background:#dc2626}.mx-z.dn .zh b{background:#16a34a}
+.mx-z .zt{display:flex;flex-wrap:wrap;gap:10px}
+.ze{font-size:12.5px;font-weight:800;color:#94a3b8;padding:10px}
+.mx-t{position:relative;width:118px;display:grid;justify-items:center;gap:3px;padding:24px 8px 10px;border-radius:22px;background:#fff;cursor:pointer;font-family:inherit;transition:transform .18s,box-shadow .18s;border:2px solid transparent}
+.mx-t:hover{transform:translateY(-3px)}
+.mx-t.dn{border-color:color-mix(in srgb,var(--c) 30%,#fff);background:linear-gradient(170deg,var(--soft),#fff 70%);box-shadow:0 14px 24px -20px var(--c)}
+.mx-t.pd{border-color:#fca5a5;background:linear-gradient(170deg,#fee2e2,#fff 75%);box-shadow:0 14px 24px -18px #dc2626}
+.mx-t.on{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent),0 16px 26px -18px var(--c)}
+.mx-t.hot{border-color:#dc2626}
+.mx-t .st{position:absolute;top:6px;inset-inline:6px;border-radius:999px;font-size:10px;font-weight:900;padding:1px 6px;text-align:center;display:flex;align-items:center;justify-content:center;gap:4px}
+.mx-t.dn .st{background:#dcfce7;color:#15803d}.mx-t.pd .st{background:#dc2626;color:#fff}
+.mx-t .dt{width:7px;height:7px;border-radius:50%;background:#fff;animation:mxBl 1.1s infinite}
+@keyframes mxBl{50%{opacity:.2}}
+.mx-t .gg{position:relative;width:64px;height:64px;display:grid;place-items:center}
+.mx-t .gg svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.mx-t .gg .bg{fill:none;stroke:color-mix(in srgb,var(--c) 14%,#fff);stroke-width:6}
+.mx-t .gg .fg{fill:none;stroke:var(--rc);stroke-width:6;stroke-linecap:round;transition:stroke-dasharray .6s}
+.mx-t .gg b{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:900;background:radial-gradient(circle at 32% 28%,color-mix(in srgb,var(--c) 65%,#fff),var(--c) 60%,color-mix(in srgb,var(--c) 70%,#000));box-shadow:inset 0 -3px 6px rgba(0,0,0,.15)}
+.mx-t.pd .gg b{background:radial-gradient(circle at 32% 28%,#fca5a5,#dc2626 60%,#7f1d1d)}
+.mx-t .lb{font-size:12.5px;font-weight:900;color:var(--c)}
+.mx-t.pd .lb{color:#b91c1c}
+.mx-t .ct{display:flex;gap:4px;font-size:10.5px;font-weight:900}
+.mx-t .ct span{border-radius:8px;padding:1px 6px}
+.mx-t .ct .n{background:#f1f5f9;color:#475569}
+.mx-t .ct .a{background:#dc2626;color:#fff}.mx-t .ct .a.z{background:#16a34a}.mx-t .ct .a.w{background:#fecaca;color:#b91c1c}
+.mx-t .pc{font-size:10.5px;font-weight:800;color:#64748b}
+.mx-t .tg{font-size:10px;font-weight:900}
+.mx-t .hf{position:absolute;top:-10px;left:-6px;background:linear-gradient(135deg,#ef4444,#991b1b);color:#fff;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:900}
+.mx-rep{border-radius:24px;padding:14px;background:linear-gradient(180deg,#0f2847,#14365f);color:#fff;display:grid;gap:12px;box-shadow:0 20px 40px -26px #0f2847}
+.mx-rep .rh{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;border-bottom:1px solid rgba(201,162,39,.45);padding-bottom:8px}
+.mx-rep .rh span{font-size:17px;font-weight:900;color:#f5d77a}.mx-rep .rh small{font-size:12px;font-weight:700;opacity:.85}
+.mx-kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:560px){.mx-kp{grid-template-columns:repeat(2,1fr)}}
+.mx-kp div{border-radius:16px;padding:10px;background:rgba(255,255,255,.08);border:1px solid rgba(201,162,39,.35);display:grid;justify-items:center}
+.mx-kp b{font-size:24px;font-weight:900}.mx-kp span{font-size:11.5px;font-weight:800;opacity:.85}
+.mx-kp .r b{color:#fca5a5}.mx-kp .g b{color:#86efac}
+.mx-tb{overflow-x:auto;border-radius:14px;background:#fff}
+.mx-tb table{width:100%;border-collapse:collapse;color:#1e293b;font-size:12.5px;font-weight:800}
+.mx-tb th{background:#c9a227;color:#0f2847;padding:7px 6px;font-weight:900}
+.mx-tb td{padding:7px 6px;text-align:center;border-bottom:1px solid #eef2f6}
+.mx-tb td:first-child{text-align:right;white-space:nowrap}
+.mx-tb td i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:6px}
+.mx-tb td.ab{color:#b91c1c;font-weight:900}
+.mx-tb tr.tt td{background:#0f2847;color:#f5d77a;font-weight:900;border:none}
+.mx-tb .pb{display:inline-flex;align-items:center;gap:6px;direction:ltr}
+.mx-tb .pb i{height:8px;border-radius:9px;display:block;flex:none;margin:0}
+.mx-tb .pb em{font-style:normal}
+.mx-bw{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:640px){.mx-bw{grid-template-columns:1fr}}
+.mx-bw .bx{border-radius:16px;padding:10px;background:#fff;color:#1e293b;display:grid;gap:6px;align-content:start}
+.mx-bw .bx.g{border-top:5px solid #16a34a}.mx-bw .bx.r{border-top:5px solid #dc2626}
+.mx-bw .bh{font-weight:900;font-size:13.5px}
+.mx-rk{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800}
+.mx-rk .no{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:900;flex:none;font-size:13px}
+.mx-rk b{min-width:64px}
+.mx-rk .br{flex:1;height:8px;border-radius:9px;background:#f1f5f9;overflow:hidden;direction:ltr}
+.mx-rk .br i{display:block;height:100%;border-radius:9px}
+.mx-rk .v{font-weight:900;min-width:38px;text-align:center}
+.mx-rk small{color:#64748b;font-weight:800;white-space:nowrap}
+`;
 function MorningAttendancePage({ mode = "admin", onBack, section = "take", initTab }) {
   const [absAct, setAbsAct] = useState(false);
   const isT = mode === "teacher";
@@ -38757,31 +38826,62 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{background:#0f766e
   const allowCls = isT && myTT && myTT.ti >= 0 && !showAllCls ? new Set([...myTT.mine, ...myTT.subs]) : null;
   // الفصل كثير الغياب اليوم: نسبة ١٥٪ فأكثر (و٣ غائبين فأكثر) أو الأعلى غياباً بين الفصول
   const hotOf = (() => { const R = classes.map(c => { const r = day[c.ck]; const t = r ? (+r.total || studentsOf(c.ck).length) : 0; const a = r ? r.absent.length : 0; return { ck: c.ck, a, t, rt: t ? a / t : 0 }; }); const mx = Math.max(0, ...R.filter(x => x.a >= 3).map(x => x.rt)); const o = {}; R.forEach(x => { if (x.a >= 3 && (x.rt >= .15 || x.rt === mx)) o[x.ck] = x; }); return o; })();
-  const ClassPicker = ({ onPick, selected, showDay }) => (
+  const ClassPicker = ({ onPick, selected, showDay }) => {
+    const tile = (c, L) => { const r = day[c.ck]; const n = studentsOf(c.ck).length; const on = selected === c.ck; const isP2 = isT && myTT && myTT.p2 && myTT.p2.includes(c.ck); const isSub = isT && myTT && myTT.subs && myTT.subs.includes(c.ck);
+      const hot = showDay && hotOf[c.ck]; const late = showDay && !isT && pastDeadline && !r && n > 0; const tot = r ? (+r.total || n) : n; const ab = r ? r.absent.length : 0; const pct = r && tot ? Math.round((1 - ab / tot) * 100) : 0;
+      if (!showDay) return (
+        <button key={c.ck} type="button" className={`ma-ct ${on ? "on" : ""}`} onClick={() => onPick(c.ck)} style={{ "--c": L.c, "--soft": L.soft, "--p": 0 }} title={maClassName(c.ck)}>
+          <span className="rg"><b>{maAr(c.sec)}</b></span><span className="lb">{L.s} / {maAr(c.sec)}</span><span className="sb">👥 {maAr(n)} طالب</span>
+          {(isP2 || isSub) && <span className="tg" style={{ color: isSub ? "#0369a1" : "#0f766e" }}>{isSub ? "🛡️ احتياطك" : "⭐ حصتك الثانية"}</span>}</button>);
+      const R = 27, C2 = 2 * Math.PI * R, rc = !r ? "#dc2626" : hot ? "#dc2626" : pct >= 95 ? "#16a34a" : pct >= 85 ? "#ca8a04" : "#ea580c";
+      return (
+        <button key={c.ck} type="button" className={`mx-t ${r ? "dn" : "pd"} ${on ? "on" : ""} ${hot ? "hot" : ""}`} onClick={() => onPick(c.ck)} style={{ "--c": L.c, "--soft": L.soft, "--rc": rc }} title={r ? `${maClassName(c.ck)} • حضور ${maAr(pct)}٪ • غائب ${maAr(ab)}` : `${maClassName(c.ck)} • لم يُرصد بعد`}>
+          <span className="st">{r ? (r.time ? `✓ ${maAr(r.time)}` : "✓ رُصد") : <><i className="dt" />لم يُرصد</>}</span>
+          <span className="gg"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r={R} className="bg" /><circle cx="32" cy="32" r={R} className="fg" strokeDasharray={`${r ? C2 * pct / 100 : 0} ${C2}`} /></svg><b>{maAr(c.sec)}</b></span>
+          <span className="lb">{L.s} / {maAr(c.sec)}</span>
+          <span className="ct"><span className="n">👥 {maAr(tot)}</span>{r ? <span className={"a" + (ab ? "" : " z")}>{ab ? `غ ${maAr(ab)}` : "✓ مكتمل"}</span> : <span className="a w">—</span>}</span>
+          {r && <span className="pc">{maAr(pct)}٪ حضور</span>}
+          {(isP2 || isSub) && <span className="tg" style={{ color: isSub ? "#0369a1" : "#0f766e" }}>{isSub ? "🛡️ احتياطك" : "⭐ حصتك الثانية"}</span>}
+          {hot && <span className="hf">🚨 {maAr(Math.round(hot.rt * 100))}٪</span>}
+          {late && <span className="tg" style={{ color: "#dc2626" }}>⚠ تجاوز الموعد</span>}
+        </button>); };
+    // ── التقرير: غياب كل مرحلة + الإجمالي + أفضل الفصول وأقلها انضباطاً (من الفصول المرصودة)
+    const RS = classes.map(c => { const r = day[c.ck]; const n = studentsOf(c.ck).length; const t = r ? (+r.total || n) : n; const a = r ? r.absent.length : 0; return { ...c, r: !!r, n, t, a, rt: r && t ? a / t : 0 }; }).filter(x => x.n > 0);
+    const LV = MA_LV.map((L, li) => { const X = RS.filter(x => x.lv === li); const D = X.filter(x => x.r); const tD = D.reduce((s2, x) => s2 + x.t, 0), a = D.reduce((s2, x) => s2 + x.a, 0); return { L, li, cls: X.length, done: D.length, stu: X.reduce((s2, x) => s2 + x.t, 0), tD, a, pct: tD ? Math.round(100 * (tD - a) / tD) : null }; }).filter(x => x.cls);
+    const G = LV.reduce((o, x) => ({ cls: o.cls + x.cls, done: o.done + x.done, stu: o.stu + x.stu, tD: o.tD + x.tD, a: o.a + x.a }), { cls: 0, done: 0, stu: 0, tD: 0, a: 0 }); const gp = G.tD ? Math.round(100 * (G.tD - G.a) / G.tD) : null;
+    const DN = RS.filter(x => x.r && x.t).sort((x, y) => x.rt - y.rt || y.t - x.t); const best = DN.slice(0, 3); const worst = DN.filter(x => x.a > 0 && !best.includes(x)).slice(-3).reverse();
+    const row = (x, i, good) => <div key={x.ck} className="mx-rk"><span className="no" style={{ background: good ? "linear-gradient(135deg,#22c55e,#15803d)" : "linear-gradient(135deg,#f87171,#b91c1c)" }}>{good ? ["🥇", "🥈", "🥉"][i] : maAr(i + 1)}</span><b>{maClassName(x.ck)}</b><span className="br"><i style={{ width: `${Math.max(4, 100 - Math.round(x.rt * 100))}%`, background: good ? "#16a34a" : "#dc2626" }} /></span><span className="v">{maAr(Math.round(100 - x.rt * 100))}٪</span><small>غ {maAr(x.a)}/{maAr(x.t)}</small></div>;
+    return (
     <div className="grid gap-4">
-      {MA_LV.map((L, li) => counts[li] > 0 && classes.some(c => c.lv === li && (!allowCls || allowCls.has(c.ck))) && (
-        <div key={li}>
-          <div className="flex items-center gap-2" style={{ fontSize: 13, fontWeight: 900, color: L.c, marginBottom: 10 }}><span style={{ width: 12, height: 12, borderRadius: 4, background: L.c, display: "inline-block" }} />الصف {L.n}{showDay && (() => { const cl = classes.filter(c => c.lv === li); const a = cl.reduce((s2, c) => s2 + (day[c.ck] ? day[c.ck].absent.length : 0), 0); return a ? <span style={{ background: L.soft, borderRadius: 999, padding: "1px 10px", fontSize: 11.5 }}>غياب المرحلة {maAr(a)}</span> : null; })()}</div>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            {classes.filter(c => c.lv === li && (!allowCls || allowCls.has(c.ck))).map(c => { const r = day[c.ck]; const n = studentsOf(c.ck).length; const on = selected === c.ck; const isP2 = isT && myTT && myTT.p2 && myTT.p2.includes(c.ck); const isSub = isT && myTT && myTT.subs && myTT.subs.includes(c.ck);
-              const hot = showDay && hotOf[c.ck]; const late = showDay && !isT && pastDeadline && !r && n > 0; const tot = r ? (+r.total || n) : n; const pct = r && tot ? Math.round((1 - r.absent.length / tot) * 100) : 0;
-              return (
-              <button key={c.ck} type="button" className={`ma-ct ${on ? "on" : ""} ${hot ? "hot" : ""} ${late ? "ma-late" : ""}`} onClick={() => onPick(c.ck)} style={{ "--c": L.c, "--soft": L.soft, "--p": showDay && r ? pct : 0, ...(hot ? { "--rc": "#dc2626" } : {}) }} title={showDay && r ? `${maClassName(c.ck)} • حضور ${maAr(pct)}٪ • غائب ${maAr(r.absent.length)}` : maClassName(c.ck)}>
-                <span className="rg"><b>{maAr(c.sec)}</b></span>
-                <span className="lb">{L.s} / {maAr(c.sec)}</span>
-                <span className="sb">👥 {maAr(n)} طالب{showDay && r ? ` • ${maAr(pct)}٪` : ""}</span>
-                {(isP2 || isSub) && <span className="tg" style={{ color: isSub ? "#0369a1" : "#0f766e" }}>{isSub ? "🛡️ احتياطك" : "⭐ حصتك الثانية"}</span>}
-                {showDay && r && <span className="ch" style={{ background: r.absent.length ? "#dc2626" : "#16a34a" }}>{r.absent.length ? `غ ${maAr(r.absent.length)}` : "✓ مكتمل"}</span>}
-                {hot && <span className="hf">🚨</span>}
-                {hot && <span className="rb">غياب مرتفع {maAr(Math.round(hot.rt * 100))}٪</span>}
-                {late && <span className="tg" style={{ color: "#dc2626" }}>⚠ لم يُعتمد</span>}
-              </button>); })}
-          </div>
+      {showDay && <style>{MX_CSS}</style>}
+      {MA_LV.map((L, li) => counts[li] > 0 && classes.some(c => c.lv === li && (!allowCls || allowCls.has(c.ck))) && (() => { const cl = classes.filter(c => c.lv === li && (!allowCls || allowCls.has(c.ck))); const dn = cl.filter(c => day[c.ck]), pd = cl.filter(c => !day[c.ck]); const aL = dn.reduce((s2, c) => s2 + day[c.ck].absent.length, 0);
+        return <div key={li}>
+          <div className="flex items-center gap-2 flex-wrap" style={{ fontSize: 13, fontWeight: 900, color: L.c, marginBottom: 10 }}><span style={{ width: 12, height: 12, borderRadius: 4, background: L.c, display: "inline-block" }} />الصف {L.n}
+            {showDay && <><span style={{ background: L.soft, borderRadius: 999, padding: "1px 10px", fontSize: 11.5 }}>رُصد {maAr(dn.length)} من {maAr(cl.length)}</span>{aL > 0 && <span style={{ background: "#fee2e2", color: "#b91c1c", borderRadius: 999, padding: "1px 10px", fontSize: 11.5 }}>غياب المرحلة {maAr(aL)}</span>}</>}</div>
+          {!showDay ? <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>{cl.map(c => tile(c, L))}</div>
+            : <div className="mx-split">
+              <div className="mx-z pd"><div className="zh">🔴 لم يُرصد بعد <b>{maAr(pd.length)}</b></div><div className="zt">{pd.length ? pd.map(c => tile(c, L)) : <div className="ze">✅ رُصدت كل فصول المرحلة</div>}</div></div>
+              <div className="mx-z dn"><div className="zh">🟢 تم الرصد <b>{maAr(dn.length)}</b></div><div className="zt">{dn.length ? dn.map(c => tile(c, L)) : <div className="ze">لم يُرصد أي فصل بعد</div>}</div></div>
+            </div>}
+        </div>; })())}
+      {showDay && <div className="mx-rep">
+        <div className="rh"><span>📊 تقرير غياب اليوم</span><small>{maDay(maDate(dateK))} {maHijri(maDate(dateK))} • رُصد {maAr(G.done)} من {maAr(G.cls)} فصلاً</small></div>
+        <div className="mx-kp">
+          <div><b>{maAr(G.stu)}</b><span>إجمالي الطلاب</span></div>
+          <div className="r"><b>{maAr(G.a)}</b><span>إجمالي الغائبين</span></div>
+          <div className="g"><b>{gp == null ? "—" : maAr(gp) + "٪"}</b><span>نسبة الحضور</span></div>
+          <div className={G.cls - G.done ? "r" : "g"}><b>{maAr(G.cls - G.done)}</b><span>فصول لم تُرصد</span></div>
         </div>
-      ))}
-      {showDay && Object.keys(hotOf).length > 0 && <div style={{ fontSize: 12, fontWeight: 800, color: "#991b1b", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 12, padding: "6px 10px" }}>🚨 فصل كثير الغياب اليوم: نسبة الغياب ١٥٪ فأكثر (٣ غائبين فأكثر) أو الأعلى غياباً بين الفصول — الحلقة حول الرقم = نسبة الحضور</div>}
-    </div>
-  );
+        <div className="mx-tb"><table><thead><tr><th>المرحلة</th><th>الطلاب</th><th>الفصول المرصودة</th><th>الغائبون</th><th>نسبة الحضور</th></tr></thead><tbody>
+          {LV.map(x => <tr key={x.li}><td><i style={{ background: x.L.c }} />الصف {x.L.n}</td><td>{maAr(x.stu)}</td><td>{maAr(x.done)} / {maAr(x.cls)}</td><td className="ab">{maAr(x.a)}</td><td>{x.pct == null ? "—" : <span className="pb"><i style={{ width: Math.round(x.pct * .6), background: x.pct >= 95 ? "#16a34a" : x.pct >= 85 ? "#ca8a04" : "#dc2626" }} /><em>{maAr(x.pct)}٪</em></span>}</td></tr>)}
+          <tr className="tt"><td>الإجمالي</td><td>{maAr(G.stu)}</td><td>{maAr(G.done)} / {maAr(G.cls)}</td><td className="ab">{maAr(G.a)}</td><td>{gp == null ? "—" : maAr(gp) + "٪"}</td></tr></tbody></table></div>
+        {DN.length > 0 ? <div className="mx-bw">
+          <div className="bx g"><div className="bh">🏆 أفضل الفصول انضباطاً</div>{best.map((x, i) => row(x, i, true))}</div>
+          <div className="bx r"><div className="bh">⚠️ أقل الفصول انضباطاً</div>{worst.length ? worst.map((x, i) => row(x, i, false)) : <div className="ze">لا غياب في الفصول المرصودة 👏</div>}</div>
+        </div> : <div className="ze">يظهر ترتيب الفصول بعد رصد أول فصل</div>}
+        {G.cls - G.done > 0 && <small style={{ color: "#94a3b8", fontWeight: 700 }}>الأرقام من الفصول المرصودة فقط، وتكتمل بعد رصد جميع الفصول.</small>}
+      </div>}
+    </div>); };
 
   return (
     <div className="ma px-3 md:px-6 py-4" dir="rtl">
