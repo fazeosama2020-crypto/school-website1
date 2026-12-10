@@ -1671,6 +1671,17 @@ function AnnDateLine({ ann, size = "md", dark = false }) {
     </div>
   );
 }
+// ⛔ علامة «تنبيه حضور» في الإعلان: من يغيب بدون عذر في اليوم المستهدف تظهر له رسالة «غياب رغم التنبيه» في بوابة ولي الأمر
+const ANN_DEFY = "school-ann-defy"; // فهرس خفيف {annId:{day,title,from}} يُحدَّث مع حفظ الإعلانات
+const annDefyAlert = (id, v) => ({ id: "ann" + id, src: "ann", title: v.title || "إعلان", day: v.day, from: v.from || "", aud: { parent: true } });
+function AnnDefyPick({ ann, setAnn }) { const [ls, setLs] = useState(false); const on = !!ann.defy; const base = typeof ann.id === "number" && ann.id > 1e12 ? maKey(new Date(ann.id)) : maKey(new Date());
+  return <div dir="rtl" style={{ margin: "0 0 10px", borderRadius: 14, padding: "10px 12px", background: on ? "linear-gradient(135deg,#111827,#450a0a)" : "#f8fafc", color: on ? "#fff" : "#334155", border: on ? "2px solid #c9a227" : "1.5px dashed #cbd5e1", display: "grid", gap: 8 }}>
+    <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 900, fontSize: 13, cursor: "pointer" }}><input type="checkbox" checked={on} onChange={e => setAnn(p => ({ ...p, defy: e.target.checked, defyDay: p.defyDay || ualNext(base) }))} />⛔ إعلان تنبيه على الحضور — رصد «الغياب رغم التنبيه»</label>
+    {on && <><div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 12.5, fontWeight: 800 }}><span style={{ color: "#fde68a" }}>📅 اليوم المستهدف:</span><input type="date" value={ann.defyDay || ""} onChange={e => setAnn(p => ({ ...p, defyDay: e.target.value }))} style={{ padding: "6px 8px", borderRadius: 9, border: "none", fontFamily: "inherit", fontWeight: 800 }} />{ann.defyDay && <span>{maDay(maDate(ann.defyDay))} {maHijri(maDate(ann.defyDay))}</span>}</div>
+      <small style={{ fontWeight: 700, opacity: .9, lineHeight: 1.8 }}>كل طالب يغيب في هذا اليوم بدون عذر تظهر في بوابة ولي أمره علامة «⛔ غياب رغم التنبيه» مع حصر الأيام ورسالة: تكرّر غياب ابنكم رغم تنبيهكم؛ فعلى وليّ الأمر تحمّل مسؤولية الإجراءات المتخذة بحق الطالب وفق لائحة السلوك والمواظبة.</small>
+      {ann.id && ann.defyDay && ann.defyDay <= maKey(new Date()) && <button type="button" onClick={() => setLs(!ls)} style={{ justifySelf: "start", border: "none", borderRadius: 10, padding: "7px 12px", background: "#c9a227", color: "#111827", fontWeight: 900, cursor: "pointer", fontFamily: "inherit" }}>⛔ الغائبون رغم التنبيه</button>}
+      {ls && <div style={{ color: "#111827" }}><UalDefyAdmin a={annDefyAlert(ann.id, { title: ann.title, day: ann.defyDay })} by="الإدارة" onClose={() => setLs(false)} /></div>}</>}
+  </div>; }
 function AnnDatePicker({ ann, setAnn }) {
   const [mode, setMode] = React.useState("hijri");
   const [err, setErr] = React.useState("");
@@ -13304,7 +13315,7 @@ function AnnouncementsPage({ announcements, setAnnouncements, saveAnnouncements,
                        fontSize:13, lineHeight:1.8, resize:"vertical", fontFamily:"'Cairo',sans-serif",
                        boxSizing:"border-box", outline:"none", marginBottom:8 }} />
 
-            <AnnDatePicker ann={newAnn} setAnn={setNewAnn} />
+            <AnnDatePicker ann={newAnn} setAnn={setNewAnn} /><AnnDefyPick ann={newAnn} setAnn={setNewAnn} />
             {/* التصنيف والأولوية */}
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginBottom:10 }}>
               <select value={newAnn.category} onChange={e=>setNewAnn(p=>({...p,category:e.target.value}))}
@@ -13383,7 +13394,7 @@ function AnnouncementsPage({ announcements, setAnnouncements, saveAnnouncements,
                     <textarea value={editAnn.content.replace(/<[^>]*>/g,'')}
                       onChange={e=>setEditAnn(p=>({...p,content:e.target.value}))} rows={3}
                       style={{ width:"100%", padding:"8px 10px", borderRadius:10, border:"1.5px solid #e2e8f0", fontSize:12, resize:"vertical", fontFamily:"'Cairo',sans-serif", boxSizing:"border-box", outline:"none", marginBottom:8, lineHeight:1.8 }} />
-                    <AnnDatePicker ann={editAnn} setAnn={setEditAnn} />
+                    <AnnDatePicker ann={editAnn} setAnn={setEditAnn} /><AnnDefyPick ann={editAnn} setAnn={setEditAnn} />
                     <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:6, marginBottom:8 }}>
                       <select value={editAnn.category} onChange={e=>setEditAnn(p=>({...p,category:e.target.value}))}
                         style={{ padding:"7px 8px", borderRadius:8, border:"1.5px solid #e2e8f0", fontSize:12, fontFamily:"'Cairo',sans-serif", outline:"none" }}>
@@ -13555,7 +13566,7 @@ function AnnouncementsPage({ announcements, setAnnouncements, saveAnnouncements,
               ))}
             </div>
             <RichEditor value={newAnn.content} onChange={v => setNewAnn(p => ({...p, content: v}))} />
-            <AnnDatePicker ann={newAnn} setAnn={setNewAnn} />
+            <AnnDatePicker ann={newAnn} setAnn={setNewAnn} /><AnnDefyPick ann={newAnn} setAnn={setNewAnn} />
             <div className="flex gap-3 flex-wrap items-center">
               <select value={newAnn.category} onChange={e => setNewAnn(p => ({...p, category: e.target.value}))}
                 className="px-4 py-2.5 rounded-xl border-2 border-gray-200 text-sm focus:outline-none">
@@ -13615,7 +13626,7 @@ function AnnouncementsPage({ announcements, setAnnouncements, saveAnnouncements,
                   ))}
                 </div>
                 <RichEditor value={editAnn.content} onChange={v => setEditAnn(p => ({...p, content: v}))} />
-                <AnnDatePicker ann={editAnn} setAnn={setEditAnn} />
+                <AnnDatePicker ann={editAnn} setAnn={setEditAnn} /><AnnDefyPick ann={editAnn} setAnn={setEditAnn} />
                 <div className="flex gap-2 flex-wrap items-center">
                   <select value={editAnn.category} onChange={e => setEditAnn(p => ({...p, category: e.target.value}))}
                     className="px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white">
@@ -28686,7 +28697,7 @@ function spxCompute(D) {
   Object.entries(D.ros).forEach(([ck, r]) => maArr(r && r.students).forEach(s => { if (!s || !s.id || !s.name) return; if (D.onlyCk && ck !== D.onlyCk) return; const o = mk(String(s.id), s.name, ck, true); o.add = spxAddK(s.add); o.nh = s.nh || ""; S[o.sid] = o; byName[cvNorm(s.name) + "|" + ck] = o.sid; }));
   const get = (id, name, ck) => { if (id && S[id]) return S[id]; const bn = name && byName[cvNorm(name) + "|" + ck]; if (bn) return S[bn]; if (D.onlyCk && ck !== D.onlyCk) return null; const k = id ? String(id) : "n:" + cvNorm(name) + "|" + ck; if (!S[k]) { S[k] = mk(k, name, ck, false); if (name) byName[cvNorm(name) + "|" + ck] = k; } return S[k]; };
   const clsDays = {}, allDays = new Set(), dates = []; const LU = spxTm(D.lcfg && D.lcfg.lineup), P1 = spxTm(D.lcfg && D.lcfg.p1);
-  Object.entries(D.att).forEach(([dk, day]) => Object.entries(ptObj(day)).forEach(([ck, r]) => { if (!r || typeof r !== "object") return; if (D.onlyCk && ck !== D.onlyCk) return; (clsDays[ck] = clsDays[ck] || new Set()).add(dk); allDays.add(dk); dates.push(dk); maArr(r.absent).forEach(a => { const s = a && get(a.id, a.name, ck); if (s) s.absD.add(dk); }); }));
+  Object.entries(D.att).forEach(([dk, day]) => Object.entries(ptObj(day)).forEach(([ck, r]) => { if (!r || typeof r !== "object") return; const oth = D.onlyCk && ck !== D.onlyCk; (clsDays[ck] = clsDays[ck] || new Set()).add(dk); if (!oth) { allDays.add(dk); dates.push(dk); } maArr(r.absent).forEach(a => { const s = a && get(a.id, a.name, ck); if (s) s.absD.add(dk); }); }));
   Object.entries(D.late).forEach(([dk, day]) => Object.values(ptObj(day)).forEach(r => { if (!r || typeof r !== "object" || (!r.id && !r.name)) return; const s = get(r.id, r.name, r.ck || ""); if (!s) return; dates.push(dk);
     const tm = spxTm(r.time), mins = r.mins !== undefined && r.mins !== null && r.mins !== "" && isFinite(+r.mins) ? Math.max(0, Math.round(+r.mins)) : (tm != null && LU != null ? Math.max(0, tm - LU) : 0);
     const p1 = r.afterP1 === true || r.afterP1 === false ? r.afterP1 : (tm != null && P1 != null ? tm > P1 : false);
@@ -28702,7 +28713,8 @@ function spxCompute(D) {
   }))));
   Object.values(D.sc).forEach(recs => Object.values(ptObj(recs)).forEach(r => Object.entries(ptObj(r && r.items)).forEach(([sid, it]) => { const s = S[sid]; if (!s || !it) return; SC_DIMS.forEach(dm => { if (it[dm.k] != null && it[dm.k] !== "") s.scR[dm.k].push(+it[dm.k]); const nt = it[SC_NK[dm.k]]; if (nt) s.scNotes.push({ subject: r.subject || "", dim: dm.t, txt: nt }); }); })));
   const list = Object.values(S).map(s => {
-    const cd = [...(clsDays[s.ck] || [])].filter(dk => !s.add || dk >= s.add);
+    const mvs = maArr(s.mv).filter(m => m && m.d).sort((a, b) => String(a.d).localeCompare(String(b.d)));
+    const cd = (mvs.length ? [...new Set(mvs.flatMap((m, i) => [...(clsDays[m.f] || [])].filter(dk => dk < m.d && (!i || dk >= mvs[i - 1].d))).concat([...(clsDays[s.ck] || [])].filter(dk => dk >= mvs[mvs.length - 1].d)))] : [...(clsDays[s.ck] || [])]).filter(dk => !s.add || dk >= s.add);
     const absD = [...s.absD].sort(); const daysSet = new Set([...cd, ...absD]);
     const lateL = Object.values(s.lateM).sort((a, b) => a.dk.localeCompare(b.dk));
     const o = { ...s, absD, abs: absD.length, lateL, late: lateL.length, lateMins: lateL.reduce((a, x) => a + x.mins, 0), days: daysSet.size, calDays: [...daysSet].sort() };
@@ -34301,7 +34313,7 @@ async function dgLoad() {
   Object.entries(ptObj(ros)).forEach(([ck, r]) => maArr(r && r.students).forEach(s => { if (s && s.name) R.push({ ck, sid: s.id, name: s.name, nh: s.nh || "" }); }));
   const R3 = R.filter(x => String(x.ck)[0] === "3"); const map = ptObj(G.map), post = ptObj(G.post); const used = new Set(Object.values(map).filter(m => m && m.sid).map(m => m.ck + "|" + m.sid)); const fr = L => L.filter(x => !used.has(x.ck + "|" + x.sid));
   const S = DG_PRE_ROWS.map(([n, ar, ma, sc, en], i) => { const key = asmK(n); const m = ptObj(map[key]); let st = null;
-    if (m.ck) st = (m.sid && R.find(x => x.ck === m.ck && x.sid === m.sid)) || { ck: m.ck, sid: m.sid || "", name: n }; else { st = dgMatch(n, fr(R3)) || dgMatch(n, fr(R)); if (st) used.add(st.ck + "|" + st.sid); }
+    if (m.ck) st = (m.sid && (R.find(x => x.ck === m.ck && x.sid === m.sid) || R.find(x => String(x.sid) === String(m.sid)))) || { ck: m.ck, sid: m.sid || "", name: n }; else { st = dgMatch(n, fr(R3)) || dgMatch(n, fr(R)); if (st) used.add(st.ck + "|" + st.sid); }
     const po = ptObj(post[key]); const P = {}; DG_SUB.forEach(x => { P[x.k] = po[x.k] == null || po[x.k] === "" ? null : +po[x.k]; });
     return { i, key, n, ck: st ? st.ck : "", sid: st ? st.sid || "" : "", nh: st ? st.nh || "" : "", rn: st ? st.name || "" : "", man: !!m.ck, pre: { ar, ma, sc, en }, post: P }; });
   const cks = [...new Set([...S.map(s => s.ck).filter(Boolean), ...Object.keys(ptObj(T && T.C)).filter(k => k[0] === "3")])].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
@@ -35907,7 +35919,7 @@ function GuardianPortal({ onBack }) {
   const [cm, setCm] = useState("");
   const [exc, setExc] = useState({ from: maKey(new Date()), to: maKey(new Date()), type: "مرضي", text: "", img: "" });
   const [note, setNote] = useState("");
-  const [dayExc, setDayExc] = useState(null); const [thr, setThr] = useState(""); const [vUn, setVUn] = useState(0); const [remOn, setRemOn] = useState(false);
+  const [dayExc, setDayExc] = useState(null); const [thr, setThr] = useState(""); const [vUn, setVUn] = useState(0); const [remOn, setRemOn] = useState(false); const dfyX = useUalDefy(me, d);
   useEffect(() => { if (!me) return; let a = true; import("./Remedial.jsx").then(m => m.remHas(remApi(), { sid: me.sid, ck: me.ck, name: me.name })).then(v => { if (a) setRemOn(!!v); }).catch(() => {}); return () => { a = false; }; }, [me && (me.sid || me.name)]);
   useEffect(() => { if (!me) return; const sid = me.sid || (me.name ? "n" + asmK(me.name) : ""); if (!sid) return; let a = true; import("./Voice.jsx").then(m => m.voiceUnread(voiceApi(), sid)).then(n => { if (a) setVUn(n || 0); }).catch(() => {}); return () => { a = false; }; }, [me && (me.sid || me.name), tab === "voice"]);
   useEffect(() => { const el = document.querySelector(".gd-tabs .on"); if (el && el.scrollIntoView) el.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); }, [tab]);
@@ -36048,6 +36060,7 @@ function GuardianPortal({ onBack }) {
           {typeof Notification !== "undefined" && Notification.permission === "default" && <button type="button" className="ma-btn" style={{ justifySelf: "start", display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => Notification.requestPermission().then(() => setBell(b => b))}><GdIco n="bell" s={16} /> تفعيل الإشعارات على الجهاز</button>}
           {bell && <div className="pt-item" style={{ border: "1.5px solid #e2e8f0" }}><div className="flex items-center gap-2"><b style={{ fontSize: 15, flex: 1, display: "flex", alignItems: "center", gap: 8 }}><GdIco n="bell" s={18} /> آخر ما سُجّل لابنكم</b><button className="ma-btn" onClick={() => setBell(false)}>إغلاق</button></div>{EV.length ? <div className="grid gap-1 mt-2">{EV.slice(0, 25).map(e => <div key={e.id} className="gd-row" style={{ borderRight: `4px solid ${e.c}` }}><span className="gd-tli" style={{ "--c": e.c }}><GdIco n={e.ic === "🚫" ? "ban" : e.ic === "⏰" ? "clock" : "shield"} s={16} /></span><b style={{ flex: 1, color: e.c, fontSize: 13.5 }}>{e.t}</b><span className="h">{maDay(maDate(e.k))} {asmHij(maDate(e.k), false)}</span>{!seen.includes(e.id) && fresh.some(f => f.id === e.id) && <span className="gd-tag" style={{ background: "#dc2626", color: "#fff" }}>جديد</span>}</div>)}</div> : <div style={{ color: "#15803d", fontWeight: 900, marginTop: 6 }}>لا يوجد غياب أو تأخر أو ملاحظات</div>}</div>}
         </div>; })()}
+        {d && me && <GdDefy me={me} X={dfyX} />}
         {d && d.reps && d.reps.some(GD_PENDING) && (() => { const P = d.reps.filter(GD_PENDING); const inv = P.filter(r => r.type === "invite"); return <button type="button" onClick={() => setTab("alerts")} style={{ border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "right", borderRadius: 20, padding: "12px 16px", color: "#fff", display: "flex", alignItems: "center", gap: 12, background: inv.length ? "linear-gradient(135deg,#4c1d95,#7c3aed)" : "linear-gradient(135deg,#7f1d1d,#dc2626)", boxShadow: "0 14px 28px -18px rgba(124,58,237,.8)" }}>
           <span style={{ width: 46, height: 46, flex: "none", borderRadius: 14, display: "grid", placeItems: "center", background: "rgba(255,255,255,.18)" }}><GdIco n={inv.length ? "mail" : "bell"} s={24} /></span><span><b style={{ fontSize: 16 }}>{inv.length ? `دعوة من المدرسة لحضوركم${inv[0].date ? ` يوم ${maDay(maDate(inv[0].date))} ${mlFmtT(inv[0].time)}` : ""}` : `لديكم ${maAr(P.length)} تنبيه من المدرسة`}</b><div style={{ fontSize: 12.5, fontWeight: 800, opacity: .92 }}>اضغط للاطلاع والرد — غياب ابنكم {d.abs.length ? `${maAr(d.abs.length)} يوم` : "لا يوجد"} • تأخره {d.lat.length ? `${maAr(d.lat.length)} مرة` : "لا يوجد"}</div></span></button>; })()}
         {d && tab !== "file" && <GdSummons me={me} d={d} compact onRep={v => setD(x => ({ ...x, reps: [v, ...maArr(x.reps)] }))} />}
@@ -36069,7 +36082,7 @@ function GuardianPortal({ onBack }) {
             {tab === "tt" && <GuardianTT me={me} />}
             {tab === "week" && <GuardianWeek me={me} reps={d.reps} />}
             {tab === "talent" && <React.Suspense fallback={RD_WAIT}><TalentStudent api={talentApi()} me={{ sid: me.sid || "n" + asmK(me.name), name: me.name, ck: me.ck }} /></React.Suspense>}
-            {tab === "attx" && <React.Suspense fallback={RD_WAIT}>{d && d.sx ? <AttInsights s={d.sx} name={me.name} hijri={dk => maHijri(maDate(dk))} /> : <div className="pt-item text-center" style={{ fontWeight: 800, color: "#64748b" }}>لا توجد سجلات حضور كافية بعد.</div>}</React.Suspense>}
+            {tab === "attx" && <React.Suspense fallback={RD_WAIT}>{d && d.sx ? <AttInsights s={d.sx} defy={dfyX.days} name={me.name} hijri={dk => maHijri(maDate(dk))} /> : <div className="pt-item text-center" style={{ fontWeight: 800, color: "#64748b" }}>لا توجد سجلات حضور كافية بعد.</div>}</React.Suspense>}
             {tab === "uniform" && <React.Suspense fallback={RD_WAIT}><UniformGuardian api={ufApi()} me={{ sid: String(me.sid), ck: me.ck, name: me.name }} /></React.Suspense>}
             {tab === "rem" && <React.Suspense fallback={RD_WAIT}><RemStudent api={remApi()} me={{ sid: me.sid, ck: me.ck, name: me.name }} /></React.Suspense>}
             {tab === "voice" && <React.Suspense fallback={RD_WAIT}><VoiceGuardian api={voiceApi()} me={{ sid: me.sid || "n" + asmK(me.name), name: me.name, ck: me.ck }} /></React.Suspense>}
@@ -53692,6 +53705,60 @@ const UAL_NODE = "school-alerts";
 const UAL_COL = { red: ["#b91c1c", "#ef4444", "#fef2f2", "أحمر — عاجل"], orange: ["#c2410c", "#f97316", "#fff7ed", "برتقالي — مهم"], green: ["#15803d", "#22c55e", "#f0fdf4", "أخضر — بشرى"], blue: ["#1d4ed8", "#3b82f6", "#eff6ff", "أزرق — إعلامي"] };
 const UAL_AUD = [["parent", "👪 أولياء الأمور والطلاب (بوابة الطالب)"], ["home", "🏠 زوار الصفحة الرئيسية"], ["staff", "🧑‍🏫 المعلمون والإداريون"]];
 const UAL_TPL = { title: "تنبيه مهم لأولياء الأمور", text: `غدًا الخميس نستكمل الخطة الدراسية لهذا الأسبوع، ويستمتع أبناؤنا بعده بأسبوع من الراحة؛ فلنحرص على أن يُتمّوا أسبوعهم بجدٍّ وانضباط.\nولهذا نشدّد ونؤكد أهمية الحضور غدًا، كما عهدناكم شركاء وداعمين لنا؛ فلا نرضى أن تضيع ثمرة جهودنا وجهودكم بغياب غير مقبول ولا مبرر، والإجازة على الأبواب.\nننتظر طلابنا غدًا الخميس، وتقديرًا للمنضبطين، نعدهم بالتجاوز عن غياب يوم واحد من مجموع غياباتهم السابقة، وفق ما تسمح به الأنظمة.\n⚠️ سيُحتسب غياب غدٍ الخميس ويُرصد، ويمكنكم مراجعة سجل الطالب عبر موقع المدرسة.\n\nإدارة ${SP.name}` };
+// ⛔ الغياب رغم التنبيه: يوم الحضور المستهدف بالتنبيه (day) — أو يُستنتج «غداً» من نص التنبيه
+const UAL_RD = "school-alerts-rd";   // {alertId:{sid:ts}} اطّلاع ولي الأمر على التنبيه («قرأت التنبيه»)
+const UAL_ACK = "school-alerts-ack"; // {sid:{dk:{at,n}}} إقرار ولي الأمر بالاطلاع وتحمّل المسؤولية
+const ualNext = dk => { const d = maDate(dk); do d.setDate(d.getDate() + 1); while (d.getDay() === 5 || d.getDay() === 6); return maKey(d); };
+const ualDay = a => !a || a.trk === false || !(a.aud && a.aud.parent) ? "" : a.day || (a.from && /غد/.test(`${a.title || ""} ${a.text || ""}`) ? ualNext(String(a.from).slice(0, 10)) : "");
+const ualDefyMsg = n => n >= 2 ? `تكرّر غياب ابنكم (${maAr(n)} أيام) رغم تنبيهكم المسبق؛ فعلى وليّ الأمر تحمّل مسؤولية الإجراءات المتخذة بحق الطالب وفق لائحة السلوك والمواظبة.` : "غاب ابنكم رغم تنبيهكم المسبق بأهمية الحضور؛ وتكرار ذلك يُحمّل وليّ الأمر مسؤولية الإجراءات المتخذة بحق الطالب وفق لائحة السلوك والمواظبة.";
+function useUalDefy(me, d) {
+  const [A, setA] = useState([]); const [rd, setRd] = useState({}); const [ack, setAck] = useState({}); const sid = me && me.sid;
+  useEffect(() => { if (!sid) return; let ok = true; Promise.all([maGet(UAL_NODE).catch(() => null), maGet(ANN_DEFY).catch(() => null)]).then(([v, w]) => { if (ok) setA([...maArr(v).filter(a => a && a.id), ...Object.entries(ptObj(w)).filter(([, x]) => x && x.day).map(([id, x]) => annDefyAlert(id, x))].filter(a => ualDay(a))); }); maGet(`${UAL_ACK}/${sid}`).then(v => { if (ok) setAck(ptObj(v)); }).catch(() => {}); return () => { ok = false; }; }, [sid]);
+  const L = useMemo(() => { if (!d || !A.length) return []; const ex = absExcSet(d.sx, d.exc); const by = {}; A.forEach(a => { const k = ualDay(a); (by[k] = by[k] || []).push(a); });
+    return [...new Set(maArr(d.abs))].filter(k => !ex.has(k) && by[k]).sort().map(dk => ({ dk, al: by[dk] })); }, [A, d]);
+  const ids = L.flatMap(x => x.al.map(a => a.id)).join(",");
+  useEffect(() => { if (!sid || !ids) return; let ok = true; const I = ids.split(","); Promise.all(I.map(id => maGet(`${UAL_RD}/${id}/${sid}`).catch(() => null))).then(r => { if (ok) setRd(Object.fromEntries(I.map((id, i) => [id, r[i]]))); }); return () => { ok = false; }; }, [sid, ids]);
+  return { L, rd, ack, setAck, days: L.map(x => x.dk) }; }
+function GdDefy({ me, X }) { const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false);
+  if (!X || !X.L.length) return null; const { L, rd, ack } = X; const n = L.length; const pend = L.filter(x => !ack[x.dk]);
+  const tm = t => { try { const d = new Date(+t); return `${maDay(d)} ${maHijri(d)} — ${d.toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" })}`; } catch { return ""; } };
+  const doAck = async () => { if (!me.sid || !pend.length) return; setBusy(true); const v = { at: Date.now(), n: me.name || "" }; const P = {}; pend.forEach(x => { P[`${UAL_ACK}/${me.sid}/${x.dk}`] = v; }); const ok = await fbPatch(P); setBusy(false); if (ok) X.setAck(a => ({ ...a, ...Object.fromEntries(pend.map(x => [x.dk, v])) })); };
+  return <div dir="rtl" style={{ borderRadius: 24, overflow: "hidden", border: "2px solid #dc2626", boxShadow: "0 22px 44px -26px #7f1d1d", background: "#fff" }}>
+    <style>{`@keyframes dfyRing{0%,100%{transform:rotate(0)}15%{transform:rotate(-14deg)}30%{transform:rotate(12deg)}45%{transform:rotate(-8deg)}60%{transform:rotate(5deg)}}@keyframes dfyPulse{0%,100%{box-shadow:0 0 0 0 #ef4444aa}50%{box-shadow:0 0 0 9px #ef444400}}`}</style>
+    <button type="button" onClick={() => setOpen(!open)} style={{ all: "unset", cursor: "pointer", display: "flex", gap: 14, alignItems: "center", padding: "14px 16px", width: "calc(100% - 32px)", color: "#fff", background: "radial-gradient(500px 160px at 0% -40%,rgba(201,162,39,.35),transparent 60%),linear-gradient(135deg,#111827,#450a0a 55%,#991b1b)" }}>
+      <span style={{ position: "relative", flex: "none", width: 58, height: 58, borderRadius: 18, display: "grid", placeItems: "center", background: "linear-gradient(135deg,#ef4444,#991b1b)", border: "2px solid #c9a227", animation: "dfyPulse 1.8s infinite" }}>
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" style={{ animation: "dfyRing 2.4s infinite" }}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /><line x1="3" y1="3" x2="21" y2="21" stroke="#fde68a" strokeWidth="2.6" /></svg>
+        <b style={{ position: "absolute", top: -8, left: -8, minWidth: 24, height: 24, borderRadius: 99, background: "#c9a227", color: "#111827", fontSize: 13, display: "grid", placeItems: "center", border: "2px solid #fff", padding: "0 4px" }}>{maAr(n)}</b></span>
+      <span style={{ flex: 1, minWidth: 0, display: "grid", gap: 2 }}><span style={{ fontSize: 12, fontWeight: 800, color: "#fde68a" }}>⛔ تنبيه مسؤولية لولي الأمر</span><b style={{ fontSize: 18 }}>غياب رغم التنبيه — {maAr(n)} {n === 1 ? "يوم" : n === 2 ? "يومان" : "أيام"}</b><span style={{ fontSize: 13, fontWeight: 700, opacity: .92, lineHeight: 1.7 }}>{ualDefyMsg(n)}</span></span>
+      <span style={{ fontSize: 13, fontWeight: 900, color: "#fde68a", flex: "none" }}>{open ? "▲" : "▼ الحصر"}</span></button>
+    {open && <div style={{ padding: "12px 14px", display: "grid", gap: 8 }}>
+      {L.map(({ dk, al }, i) => { const r = al.map(a => rd[a.id]).find(Boolean); return <div key={dk} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 12px", borderRadius: 16, background: "#fef2f2", border: "1px solid #fecaca", borderRight: "5px solid #111827" }}>
+        <span style={{ flex: "none", width: 34, height: 34, borderRadius: 11, background: "#111827", color: "#fde68a", display: "grid", placeItems: "center", fontWeight: 900 }}>{maAr(i + 1)}</span>
+        <div style={{ flex: 1, display: "grid", gap: 3, fontSize: 13, fontWeight: 700, color: "#334155" }}><b style={{ fontSize: 14.5, color: "#7f1d1d" }}>🚫 غياب يوم {maDay(maDate(dk))} {maHijri(maDate(dk))}</b>
+          <span>📢 سبقه تنبيه: «{al.map(a => a.title || "تنبيه").join("» و«")}»{al[0].from ? ` — نُشر ${tm(new Date(al[0].from).getTime())}` : ""}</span>
+          <span style={{ color: r ? "#b91c1c" : "#64748b", fontWeight: 800 }}>{r ? `👁️ اطّلعتم على التنبيه: ${tm(r)}` : al.some(a => a.src === "ann") ? "📢 نُشر التنبيه في إعلانات المدرسة لأولياء الأمور" : "📲 وصل التنبيه عبر بوابة الطالب وإشعارات الجوال"}</span>
+          {ack[dk] && <span style={{ color: "#15803d", fontWeight: 800 }}>✍️ أقرّ ولي الأمر بالاطلاع: {tm(ack[dk].at)}</span>}</div></div>; })}
+      <div style={{ borderRadius: 16, padding: "10px 12px", background: "#fffbeb", border: "1.5px solid #c9a227", fontSize: 13, fontWeight: 800, color: "#78350f", lineHeight: 1.9 }}>⚖️ تُحتسب هذه الأيام غياباً بدون عذر، وتُطبَّق بشأنها إجراءات المواظبة المتدرجة الواردة في لائحة السلوك والمواظبة. للاستفسار أو تقديم عذر مقبول يُرجى التواصل مع إدارة المدرسة.</div>
+      {pend.length ? <button type="button" className="ma-btn" disabled={busy} onClick={doAck} style={{ justifySelf: "start", background: "linear-gradient(135deg,#111827,#7f1d1d)", color: "#fff", border: "none", fontWeight: 900 }}>{busy ? "⏳" : "✍️ اطّلعت على ذلك وأتعهد بمتابعة انتظام ابني"}</button>
+        : <div style={{ fontSize: 12.5, fontWeight: 800, color: "#15803d" }}>✅ تم الإقرار بالاطلاع على جميع الأيام</div>}
+    </div>}</div>; }
+// لوحة الإدارة: الغائبون رغم التنبيه ليوم التنبيه المستهدف + إشعار أولياء أمورهم
+function UalDefyAdmin({ a, by, onClose }) { const dk = ualDay(a); const [R, setR] = useState(null); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
+  useEffect(() => { (async () => { const [att, ax, ros, rdv] = await Promise.all([maGet(`${MA_ATT}/${dk}`), maGet(`${ABSX}/${dk}`), maGet(MA_ROSTER), maGet(`${UAL_RD}/${a.id}`)]); const X = ptObj(ax), RD = ptObj(rdv), RO = ptObj(ros); const out = [];
+    Object.entries(ptObj(att)).sort((x, y) => spxCkSort(x[0], y[0])).forEach(([ck, r]) => maArr(r && r.absent).forEach(s => { if (!s) return; const sid = s.id || (maArr(RO[ck] && RO[ck].students).find(x => x && x.name === s.name) || {}).id || ""; const e = sid && X[sid]; if (e && e.s === "e") return; out.push({ ck, sid, name: s.name || "", rd: sid ? RD[sid] : null }); }));
+    setR({ L: out, att: Object.keys(ptObj(att)).length }); })().catch(() => setR({ L: [], att: 0, err: 1 })); }, [a.id]);
+  const send = async () => { const U = R.L.filter(x => x.sid); if (!U.length) return; if (!window.confirm(`إرسال رسالة «غياب رغم التنبيه» إلى أولياء أمور ${maAr(U.length)} طالباً؟`)) return; setBusy(true);
+    const r = await pushSend({ to: { uids: U.map(x => "s_" + x.sid) }, title: "⛔ غياب رغم التنبيه", body: `غاب ابنكم يوم ${maDay(maDate(dk))} ${maHijri(maDate(dk))} رغم التنبيه المسبق بأهمية الحضور؛ وتكرار ذلك يُحمّل وليّ الأمر مسؤولية الإجراءات المتخذة بحق الطالب وفق لائحة السلوك والمواظبة.`, url: "/#parent", urlS: "/#parent", tag: "defy-" + a.id, urgent: true, by });
+    await fbPatch({ [a.src === "ann" ? `${ANN_DEFY}-sent/${a.id}` : `${UAL_NODE}/${a.id}/defy`]: { at: Date.now(), n: U.length, sent: (r && r.sent) || 0, by } }); setBusy(false); setMsg(r && r.ok ? `📲 أُرسلت الرسالة — وصلت ${maAr(r.sent || 0)} جهازاً، وتظهر لكل ولي أمر في بوابته بعلامة مميزة` : "⚠️ " + ((r && r.msg) || "تعذّر الإرسال — تظهر العلامة في البوابة على كل حال")); };
+  const prn = () => printWindow(`<div dir="rtl" style="font-family:Tajawal,Arial;padding:24px"><h2 style="color:#7f1d1d;margin:0">⛔ حصر الغياب رغم التنبيه</h2><p style="font-weight:700">${SP.name} — يوم ${maDay(maDate(dk))} ${maHijri(maDate(dk))} — التنبيه: «${a.title || ""}»</p><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="background:#111827;color:#fff"><th style="padding:6px;border:1px solid #ccc">م</th><th style="padding:6px;border:1px solid #ccc">اسم الطالب</th><th style="padding:6px;border:1px solid #ccc">الفصل</th><th style="padding:6px;border:1px solid #ccc">اطّلع ولي الأمر على التنبيه</th></tr>${R.L.map((x, i) => `<tr><td style="padding:6px;border:1px solid #ccc;text-align:center">${i + 1}</td><td style="padding:6px;border:1px solid #ccc">${x.name}</td><td style="padding:6px;border:1px solid #ccc;text-align:center">${maClassName(x.ck)}</td><td style="padding:6px;border:1px solid #ccc;text-align:center">${x.rd ? "نعم" : "—"}</td></tr>`).join("")}</table><p style="margin-top:20px;font-weight:700">مدير المدرسة: ........................</p></div>`, "الغياب رغم التنبيه");
+  return <div className="ma-card p-3 grid gap-2" style={{ border: "2px solid #111827", background: "#fff" }}>
+    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><b style={{ fontSize: 15.5, color: "#7f1d1d" }}>⛔ الغائبون رغم التنبيه — {maDay(maDate(dk))} {maHijri(maDate(dk))}</b><span style={{ flex: 1 }} />
+      {R && R.L.length > 0 && <><button className="ma-btn" style={{ background: "#111827", color: "#fff", fontWeight: 900 }} disabled={busy} onClick={send}>📲 إرسال رسالة المسؤولية لأولياء أمورهم</button><button className="ma-btn" onClick={prn}>🖨️ طباعة الحصر</button></>}<button className="ma-btn" onClick={onClose}>✕</button></div>
+    {!R ? <div style={{ color: "#94a3b8", fontWeight: 800 }}>⏳ جارٍ الحصر…</div> : !R.att ? <div style={{ color: "#64748b", fontWeight: 800 }}>لم يُرفع تحضير هذا اليوم بعد — يظهر الحصر بعد رفع كشف «حضوري»</div> : !R.L.length ? <div style={{ color: "#15803d", fontWeight: 900 }}>✅ لا يوجد غياب بدون عذر في هذا اليوم — استجاب الجميع للتنبيه</div>
+      : <><div style={{ fontSize: 13, fontWeight: 800, color: "#334155" }}>{maAr(R.L.length)} طالباً غابوا بدون عذر • {maAr(R.L.filter(x => x.rd).length)} منهم اطّلع وليّ أمره على التنبيه داخل البوابة{a.defy ? ` • 📲 أُرسلت الرسالة سابقاً لـ ${maAr(a.defy.n)}` : ""}</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{R.L.map((x, i) => <span key={i} style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 10, padding: "4px 9px", fontSize: 12.5, fontWeight: 800, color: "#7f1d1d" }}>{x.rd ? "👁️ " : ""}{x.name} <small style={{ color: "#64748b" }}>({maClassName(x.ck)})</small></span>)}</div></>}
+    {msg && <div style={{ fontSize: 12.5, fontWeight: 800, color: "#1d4ed8" }}>{msg}</div>}
+    <small style={{ color: "#64748b", fontWeight: 700 }}>تظهر لكل طالب غاب علامة «⛔ غياب رغم التنبيه» في بوابة ولي الأمر مع حصر الأيام ورسالة المسؤولية تلقائياً، حتى دون إرسال الإشعار. الغياب الذي يُقبل عذره يُستبعد تلقائياً.</small></div>; }
 const ualLocal = d => { const p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 const ualActive = (a, aud, now = ualLocal(new Date())) => a && a.on && a.text && (!aud || (a.aud && a.aud[aud])) && (!a.from || a.from <= now) && (!a.to || a.to >= now);
 // صوت صفارة إنذار / جرس — Web Audio (المتصفحات تمنع الصوت قبل أول لمسة، فيبدأ عند أول لمسة إن مُنع)
@@ -53726,11 +53793,13 @@ function UalShow({ a, onClose, preview }) {
 function UrgentAlert({ aud }) { const [Q, setQ] = useState([]);
   useEffect(() => { if (!aud) return; let ok = true; maGet(UAL_NODE).then(v => { if (!ok) return; const now = ualLocal(new Date()); const L = maArr(v).filter(a => ualActive(a, aud, now)).filter(a => { const k = "pam-ual-" + a.id + "-" + (a.ver || 0); try { if (a.rep === "once") return !localStorage.getItem(k); if (a.rep !== "every") return !sessionStorage.getItem(k); } catch {} return true; }).sort((x, y) => (y.at || 0) - (x.at || 0)); setQ(L); }).catch(() => {}); return () => { ok = false; }; }, [aud]);
   const a = Q[0]; if (!a) return null;
-  const done = () => { const k = "pam-ual-" + a.id + "-" + (a.ver || 0); try { if (a.rep === "once") localStorage.setItem(k, "1"); else sessionStorage.setItem(k, "1"); } catch {} setQ(q => q.slice(1)); };
+  const done = () => { const k = "pam-ual-" + a.id + "-" + (a.ver || 0); try { if (a.rep === "once") localStorage.setItem(k, "1"); else sessionStorage.setItem(k, "1"); } catch {}
+    if (aud === "parent") { try { const m = JSON.parse(localStorage.getItem("pam-parent") || "null"); if (m && m.sid) maGet(`${UAL_RD}/${a.id}/${m.sid}`).then(v => { if (!v) fbPatch({ [`${UAL_RD}/${a.id}/${m.sid}`]: Date.now() }); }).catch(() => {}); } catch {} }
+    setQ(q => q.slice(1)); };
   return <UalShow key={a.id} a={a} onClose={done} />; }
 // صفحة الإدارة: إنشاء التنبيهات وجدولتها ومعاينتها
 const UalF = ({ l, children, w }) => <label style={{ display: "grid", gap: 4, fontSize: 12.5, fontWeight: 800, color: "#475569", flex: w ? `0 1 ${w}` : "1 1 180px" }}>{l}{children}</label>;
-function UrgentAlertAdmin({ by = "الإدارة" }) { const [L, setL] = useState(null); const [ed, setEd] = useState(null); const [pv, setPv] = useState(null); const [msg, setMsg] = useState("");
+function UrgentAlertAdmin({ by = "الإدارة" }) { const [L, setL] = useState(null); const [ed, setEd] = useState(null); const [dfy, setDfy] = useState(null); const [pv, setPv] = useState(null); const [msg, setMsg] = useState("");
   const toast = m => { setMsg(m); setTimeout(() => setMsg(""), 2800); };
   const load = async () => setL(maArr(await maGet(UAL_NODE)).filter(x => x && x.id).sort((a, b) => (b.at || 0) - (a.at || 0)));
   useEffect(() => { load(); }, []);
@@ -53750,7 +53819,7 @@ function UrgentAlertAdmin({ by = "الإدارة" }) { const [L, setL] = useStat
   return <div className="grid gap-3" dir="rtl">
     <div style={{ borderRadius: 24, padding: "18px 20px", color: "#fff", background: "radial-gradient(600px 200px at 110% -30%,rgba(255,255,255,.18),transparent 60%),linear-gradient(135deg,#7f1d1d,#b91c1c 55%,#ef4444)", boxShadow: "0 20px 40px -24px #7f1d1d", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
       <span style={{ fontSize: 44 }}>🚨</span><div style={{ flex: 1, minWidth: 220 }}><b style={{ fontSize: 21 }}>التنبيهات العاجلة المنبثقة</b><div style={{ fontSize: 13, fontWeight: 700, opacity: .9 }}>رسالة تظهر فور دخول الموقع لأولياء الأمور أو الزوار أو المنسوبين — بوقت محدد ومدة عرض وصوت صفارة</div></div>
-      <button className="ma-btn" style={{ background: "#fff", color: "#b91c1c", fontWeight: 900 }} onClick={() => setEd(blank())}>➕ تنبيه جديد</button><button className="ma-btn" style={{ background: "#fff3", color: "#fff", border: "1.5px solid #fff8" }} onClick={() => setEd({ ...blank(), ...UAL_TPL })}>📋 قالب: الحضور غداً الخميس</button></div>
+      <button className="ma-btn" style={{ background: "#fff", color: "#b91c1c", fontWeight: 900 }} onClick={() => setEd(blank())}>➕ تنبيه جديد</button><button className="ma-btn" style={{ background: "#fff3", color: "#fff", border: "1.5px solid #fff8" }} onClick={() => setEd({ ...blank(), ...UAL_TPL, day: ualNext(maKey(new Date())), trk: true })}>📋 قالب: الحضور غداً الخميس</button></div>
     {ed && <div className="ma-card p-4 grid gap-3" style={{ border: "2px solid #fca5a5" }}>
       <b style={{ fontSize: 16 }}>{L && L.some(x => x.id === ed.id) ? "✏️ تعديل التنبيه" : "➕ تنبيه جديد"}</b>
       <UalF l="عنوان التنبيه"><input className="ma-inp" value={ed.title} onChange={e => setEd({ ...ed, title: e.target.value })} /></UalF>
@@ -53764,15 +53833,20 @@ function UrgentAlertAdmin({ by = "الإدارة" }) { const [L, setL] = useStat
         {ed.snd !== "none" && <UalF l="مدة الصوت" w="130px"><select className="ma-inp" value={ed.sndS} onChange={e => setEd({ ...ed, sndS: +e.target.value })}>{[3, 6, 10, 15, 30].map(s => <option key={s} value={s}>{maAr(s)} ث</option>)}</select></UalF>}
         <UalF l="🎨 اللون"><select className="ma-inp" value={ed.col} onChange={e => setEd({ ...ed, col: e.target.value })}>{Object.entries(UAL_COL).map(([k, v]) => <option key={k} value={k}>{v[3]}</option>)}</select></UalF>
         <UalF l="🔁 التكرار"><select className="ma-inp" value={ed.rep} onChange={e => setEd({ ...ed, rep: e.target.value })}><option value="visit">مرة في كل زيارة للموقع</option><option value="every">عند كل فتح للصفحة</option><option value="once">مرة واحدة فقط لكل جهاز</option></select></UalF></div>
+      {ed.aud && ed.aud.parent && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", padding: "10px 12px", borderRadius: 14, background: "#111827", color: "#fff" }}>
+        <UalF l={<span style={{ color: "#fde68a" }}>⛔ يوم الحضور المستهدف — لرصد «الغياب رغم التنبيه»</span>}><input type="date" className="ma-inp" value={ed.day || ""} onChange={e => setEd({ ...ed, day: e.target.value, trk: true })} /></UalF>
+        <label style={{ fontWeight: 800, fontSize: 12.5 }}><input type="checkbox" checked={ed.trk !== false} onChange={e => setEd({ ...ed, trk: e.target.checked })} /> رصد الغائبين في هذا اليوم وتمييزهم لدى أولياء أمورهم</label>
+        <small style={{ flexBasis: "100%", fontWeight: 700, opacity: .85 }}>{ed.trk === false ? "الرصد موقوف لهذا التنبيه" : ualDay(ed) ? `سيُرصد غياب يوم ${maDay(maDate(ualDay(ed)))} ${maHijri(maDate(ualDay(ed)))}${ed.day ? "" : " (استُنتج من كلمة «غداً»)"}` : "اختر اليوم الذي يحثّ التنبيه على حضوره"}</small></div>}
       <label style={{ fontWeight: 800, fontSize: 13.5 }}><input type="checkbox" checked={!!ed.on} onChange={e => setEd({ ...ed, on: e.target.checked })} /> مفعّل</label>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button className="ma-btn pri" onClick={() => save(ed)}>💾 حفظ ونشر</button><button className="ma-btn" onClick={() => setPv(ed)}>👁️ معاينة مع الصوت</button><button className="ma-btn" onClick={() => setEd(null)}>إلغاء</button></div>
       <small style={{ color: "#64748b", fontWeight: 700, lineHeight: 1.8 }}>ℹ️ المتصفحات تمنع تشغيل الصوت تلقائياً قبل أن يلمس الزائر الشاشة — يبدأ الصوت مع أول لمسة، ويظهر زر «🔊 اضغط لتشغيل الصوت».</small></div>}
     {L === null ? <div className="ma-card p-4" style={{ textAlign: "center", color: "#94a3b8", fontWeight: 800 }}>⏳</div> : !L.length ? <div className="ma-card p-5" style={{ textAlign: "center", color: "#64748b", fontWeight: 800 }}>لا توجد تنبيهات — أنشئ تنبيهاً جديداً أو استخدم القالب</div>
       : L.map(a => { const s = st(a), C = UAL_COL[a.col] || UAL_COL.red; return <div key={a.id} className="ma-card p-3 grid gap-2" style={{ borderRight: `6px solid ${C[0]}` }}>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><b style={{ fontSize: 15.5 }}>🚨 {a.title}</b><span style={{ background: s[2], color: s[1], borderRadius: 999, padding: "2px 10px", fontSize: 12, fontWeight: 900 }}>{s[0]}</span><span style={{ flex: 1 }} />
-          <button className="ma-btn" onClick={() => setPv(a)}>👁️</button><button className="ma-btn" style={{ background: "#fef2f2", color: "#b91c1c", fontWeight: 900 }} onClick={() => pushIt(a)}>📲 إشعار للجوالات الآن</button><button className="ma-btn" onClick={() => setEd({ ...a, aud: { ...a.aud } })}>✏️ تعديل</button><button className="ma-btn" onClick={() => tog(a)}>{a.on ? "⏸️ إيقاف" : "▶️ تفعيل"}</button><button className="ma-btn" style={{ color: "#b91c1c" }} onClick={() => del(a)}>🗑</button></div>
+          <button className="ma-btn" onClick={() => setPv(a)}>👁️</button><button className="ma-btn" style={{ background: "#fef2f2", color: "#b91c1c", fontWeight: 900 }} onClick={() => pushIt(a)}>📲 إشعار للجوالات الآن</button>{ualDay(a) && ualDay(a) <= maKey(new Date()) && <button className="ma-btn" style={{ background: "#111827", color: "#fde68a", fontWeight: 900 }} onClick={() => setDfy(dfy === a.id ? null : a.id)}>⛔ الغائبون رغم التنبيه</button>}<button className="ma-btn" onClick={() => setEd({ ...a, aud: { ...a.aud } })}>✏️ تعديل</button><button className="ma-btn" onClick={() => tog(a)}>{a.on ? "⏸️ إيقاف" : "▶️ تفعيل"}</button><button className="ma-btn" style={{ color: "#b91c1c" }} onClick={() => del(a)}>🗑</button></div>
         <div style={{ fontSize: 13, fontWeight: 700, color: "#334155", whiteSpace: "pre-wrap", maxHeight: 66, overflow: "hidden" }}>{a.text}</div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", fontSize: 11.5, fontWeight: 800, color: "#475569" }}><span>🕒 {fmt(a.from)} ← {fmt(a.to)}</span><span>• ⏱️ {a.dur ? `${maAr(a.dur)} ث` : "حتى الإغلاق"}</span><span>• {UAL_AUD.filter(([k]) => a.aud && a.aud[k]).map(([, l]) => l.split(" (")[0]).join("، ")}</span><span>• {a.snd === "none" ? "🔇" : a.snd === "bell" ? "🔔 جرس" : "🚨 صفارة"}</span>{a.push && <span style={{ color: "#b91c1c" }}>• 📲 أُرسل إشعار جوال لـ {maAr(a.push.sent || 0)} جهاز</span>}</div></div>; })}
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", fontSize: 11.5, fontWeight: 800, color: "#475569" }}><span>🕒 {fmt(a.from)} ← {fmt(a.to)}</span><span>• ⏱️ {a.dur ? `${maAr(a.dur)} ث` : "حتى الإغلاق"}</span><span>• {UAL_AUD.filter(([k]) => a.aud && a.aud[k]).map(([, l]) => l.split(" (")[0]).join("، ")}</span><span>• {a.snd === "none" ? "🔇" : a.snd === "bell" ? "🔔 جرس" : "🚨 صفارة"}</span>{a.push && <span style={{ color: "#b91c1c" }}>• 📲 أُرسل إشعار جوال لـ {maAr(a.push.sent || 0)} جهاز</span>}{ualDay(a) && <span style={{ color: "#111827" }}>• ⛔ يرصد غياب {maDay(maDate(ualDay(a)))} {maHijri(maDate(ualDay(a)))}</span>}</div>
+        {dfy === a.id && <UalDefyAdmin a={a} by={by} onClose={() => setDfy(null)} />}</div>; })}
     {pv && <UalShow a={pv} preview onClose={() => setPv(null)} />}
     {msg && <div style={{ position: "fixed", bottom: 20, left: "50%", transform: "translateX(-50%)", background: "#0f172a", color: "#fff", borderRadius: 14, padding: "10px 16px", fontWeight: 800, zIndex: 999 }}>{msg}</div>}
   </div>; }
@@ -54907,6 +54981,7 @@ function SchoolWebsiteInner() {
     Object.keys(prev).forEach(id => { if (!(id in next)) jobs.push(annDelete(id)); });
     annSavedRef.current = next;
     try { localStorage.setItem(DB_CACHE_PREFIX + "school-announcements", JSON.stringify(list)); } catch {}
+    try { const idx = {}; list.forEach(a => { if (a.defy && a.defyDay) idx[String(a.id)] = { day: a.defyDay, title: String(a.title || "").replace(/<[^>]*>/g, "").slice(0, 120), from: typeof a.id === "number" && a.id > 1e12 ? ualLocal(new Date(a.id)) : "" }; }); const js = JSON.stringify(idx); if (annSavedRef.dfy !== js) { annSavedRef.dfy = js; jobs.push(dbFirebasePut(ANN_DEFY, Object.keys(idx).length ? idx : null)); } } catch {}
     const res = await Promise.all(jobs);
     return res.every(Boolean);
   };

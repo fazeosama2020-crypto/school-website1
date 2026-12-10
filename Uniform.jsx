@@ -148,7 +148,7 @@ export function UniformGuardian({ api, me }) {
   const [D, setD] = useState(null); const [all, setAll] = useState(false);
   useEffect(() => { const t = new Date(), f = new Date(); f.setDate(f.getDate() - 200); api.range(api.key(f), api.key(t)).then(setD).catch(() => setD({})); }, []);
   if (!D) return <Wrap><div className="uf-card" style={{ textAlign: "center" }}>⏳</div></Wrap>;
-  const rows = []; Object.entries(obj(D)).forEach(([dk, byC]) => { const rec = obj(obj(byC)[me.ck]); if (!rec.at) return; if (obj(rec.ab)[me.sid]) return; const x = recOf(obj(rec.v)[me.sid]); rows.push({ dk, ...x, by: rec.by }); });
+  const rows = []; Object.entries(obj(D)).forEach(([dk, byC]) => { const C = obj(byC); const oc = Object.keys(C).find(k => k !== me.ck && C[k] && (obj(C[k].v)[me.sid] || obj(C[k].ab)[me.sid])); const rec = obj(C[oc || me.ck]); if (!rec.at) return; if (obj(rec.ab)[me.sid]) return; const x = recOf(obj(rec.v)[me.sid]); rows.push({ dk, ...x, by: rec.by }); });
   rows.sort((a, b) => b.dk.localeCompare(a.dk)); const chk = rows.filter(r => !r.ex); const v = chk.filter(r => r.k.length); const p = pct(chk.length - v.length, chk.length); const td = api.key(new Date()); const today = rows.find(r => r.dk === td);
   const kc = Object.fromEntries(KS.map(k => [k, v.filter(r => r.k.includes(k)).length])); const rep = KS.filter(k => kc[k] >= 3);
   let streak = 0; for (const r of chk) { if (r.k.length) break; streak++; }
@@ -172,4 +172,4 @@ export function UniformGuardian({ api, me }) {
         : <div style={{ padding: 14, textAlign: "center", fontWeight: 800, color: "#15803d" }}>🌟 لا توجد أي ملاحظة على الزي والمظهر — أحسنتم</div>}</div>
   </Wrap>;
 }
-export async function uniformTodayViol(api, me) { try { const rec = obj(await api.maGet(`${NODE}/${api.key(new Date())}/${me.ck}`)); return recOf(obj(rec.v)[me.sid]).k.length > 0; } catch { return false; } }
+export async function uniformTodayViol(api, me) { try { const C = obj(await api.maGet(`${NODE}/${api.key(new Date())}`)); const rec = obj(Object.values(C).find(r => r && obj(r.v)[me.sid]) || C[me.ck]); return recOf(obj(rec.v)[me.sid]).k.length > 0; } catch { return false; } }
