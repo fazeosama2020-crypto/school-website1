@@ -1023,8 +1023,20 @@ function AnnFxPanel({ hlC, setHlC, hlA, setHlA, hlM, setHlM, doHl, wrapSel, wrap
   </div>;
 }
 
-function RichEditor({ value, onChange }) {
+// ⚡ حقل نصي خفيف: يكتب محلياً فوراً ويُبلغ الصفحة بعد توقف الكتابة ٣٠٠ م.ث أو عند مغادرة الحقل
+function DebField({ as = "input", value, onChange, onBlur, ...rest }) { const [v, setV] = useState(value ?? ""); const t = useRef(null); const foc = useRef(false); const cb = useRef(onChange); cb.current = onChange;
+  useEffect(() => { if (!foc.current && !t.current) setV(value ?? ""); }, [value]);
+  const commit = x => { if (t.current) { clearTimeout(t.current); t.current = null; } cb.current && cb.current({ target: { value: x } }); };
+  useEffect(() => () => { if (t.current) clearTimeout(t.current); }, []);
+  return React.createElement(as, { ...rest, value: v, onFocus: () => { foc.current = true; }, onChange: e => { const x = e.target.value; setV(x); if (t.current) clearTimeout(t.current); t.current = setTimeout(() => commit(x), 300); }, onBlur: e => { foc.current = false; if (t.current) commit(v); onBlur && onBlur(e); } }); }
+// ⚡ المحرر غير متحكَّم به: لا يُعاد رسمه مع كل حرف، وتُرسل القيمة للصفحة بعد توقف الكتابة (أو عند مغادرة المحرر)
+//    كان كل حرف يُسلسل المحتوى كاملاً (مع الصور) ويعيد رسم صفحة الإعلانات كلها — سبب البطء
+const RichEditor = React.memo(function RichEditor(props) { return <RichEditorImpl {...props} />; }, () => true);
+function RichEditorImpl({ value, onChange }) {
   const editorRef  = useRef(null);
+  const tRef = useRef(null);
+  const flush = () => { if (tRef.current) { clearTimeout(tRef.current); tRef.current = null; } if (editorRef.current) onChange(editorRef.current.innerHTML); };
+  useEffect(() => () => { if (tRef.current) { clearTimeout(tRef.current); tRef.current = null; if (editorRef.current) onChange(editorRef.current.innerHTML); } }, []);
   const wrapRef    = useRef(null);
   const fileRef    = useRef(null);
   const rowRef     = useRef(null);
@@ -1201,7 +1213,7 @@ function RichEditor({ value, onChange }) {
     readFileAsync(file, "dataurl").then(dataUrl => { exec("insertHTML", imgTag(dataUrl, sz.w)); });
     e.target.value = "";
   };
-  const handleInput = () => { if (editorRef.current) onChange(editorRef.current.innerHTML); };
+  const handleInput = () => { if (tRef.current) clearTimeout(tRef.current); tRef.current = setTimeout(flush, 350); };
   useEffect(() => { if (editorRef.current && !editorRef.current.innerHTML && value) editorRef.current.innerHTML = value; }, []);
   const closeAll = () => { setShowEmoji(false); setShowStickers(false); setShowColors(false); setShowBgColors(false); setShowFonts(false); setShowFx(false); };
 
@@ -1408,7 +1420,7 @@ function RichEditor({ value, onChange }) {
       </div>
       {showFx && <AnnFxPanel {...{ hlC, setHlC, hlA, setHlA, hlM, setHlM, doHl, wrapSel, wrapIn, exec, unFx, saveSel, onClose: () => setShowFx(false) }} />}
       <style>{ANN_FX_CSS}</style>
-      <div ref={editorRef} contentEditable dir="rtl" onPaste={onPaste} onInput={handleInput} onKeyUp={saveSel} onMouseUp={saveSel} onBlur={saveSel}
+      <div ref={editorRef} contentEditable dir="rtl" onPaste={onPaste} onInput={handleInput} onKeyUp={saveSel} onMouseUp={saveSel} onBlur={() => { saveSel(); flush(); }}
         className="ann-ed min-h-36 p-4 text-sm leading-relaxed focus:outline-none"
         style={{ direction: "rtl", fontFamily: "'Noto Naskh Arabic', serif" }}
         data-placeholder="اكتب محتوى الإعلان هنا…"></div>
@@ -1842,8 +1854,14 @@ async function annCompressHtml(html) {
 }
 
 // ── تهيئة نص الإعلان للعرض على الجوال: تصغير الخطوط الكبيرة، إزالة العروض الثابتة والمسافات الزائدة، ومنع انكسار التواريخ
+// ⚡ نتيجة التنسيق تُحفظ لكل محتوى، فلا يُعاد تحليل كل الإعلانات (بصورها) مع كل إعادة رسم للصفحة
+const ANN_FIT_C = new Map();
 function annFit(html) {
   if (!html || typeof html !== "string") return html || "";
+  const hit = ANN_FIT_C.get(html); if (hit !== undefined) return hit;
+  const out = annFitRaw(html); if (ANN_FIT_C.size > 150) ANN_FIT_C.delete(ANN_FIT_C.keys().next().value); ANN_FIT_C.set(html, out); return out;
+}
+function annFitRaw(html) {
   try {
     const doc = new DOMParser().parseFromString(`<div id="annr">${html}</div>`, "text/html");
     const root = doc.getElementById("annr"); if (!root) return html;
@@ -13291,7 +13309,7 @@ function AnnouncementsPage({ announcements, setAnnouncements, saveAnnouncements,
             <div style={{ fontSize:13, fontWeight:800, color:"#0d9488", marginBottom:10 }}>✏️ إعلان جديد</div>
 
             {/* العنوان */}
-            <input type="text" placeholder="عنوان الإعلان..." value={newAnn.title}
+            <DebField type="text" placeholder="عنوان الإعلان..." value={newAnn.title}
               onChange={e => setNewAnn(p=>({...p,title:e.target.value,titleHtml:""}))}
               style={{ width:"100%", padding:"10px 12px", borderRadius:10, border:"2px solid #e2e8f0",
                        fontSize:15, fontWeight:800, color: newAnn.titleColor, marginBottom:8,
@@ -13308,7 +13326,7 @@ function AnnouncementsPage({ announcements, setAnnouncements, saveAnnouncements,
             </div>
 
             {/* المحتوى — textarea بسيط في الجوال */}
-            <textarea placeholder="محتوى الإعلان..." value={newAnn.content.replace(/<[^>]*>/g,'')}
+            <DebField as="textarea" placeholder="محتوى الإعلان..." value={newAnn.content.replace(/<[^>]*>/g,'')}
               onChange={e => setNewAnn(p=>({...p,content:e.target.value}))}
               rows={4}
               style={{ width:"100%", padding:"10px 12px", borderRadius:10, border:"2px solid #e2e8f0",
@@ -13389,9 +13407,9 @@ function AnnouncementsPage({ announcements, setAnnouncements, saveAnnouncements,
                   /* وضع التعديل — جوال */
                   <div style={{ padding:12 }}>
                     <div style={{ fontSize:12, fontWeight:800, color:"#0d9488", marginBottom:8 }}>✏️ تعديل الإعلان</div>
-                    <input value={editAnn.title} onChange={e=>setEditAnn(p=>({...p,title:e.target.value,titleHtml:""}))}
+                    <DebField value={editAnn.title} onChange={e=>setEditAnn(p=>({...p,title:e.target.value,titleHtml:""}))}
                       style={{ width:"100%", padding:"8px 10px", borderRadius:10, border:"2px solid #0d9488", fontSize:14, fontWeight:800, color:editAnn.titleColor||"#1f2937", fontFamily:"'Cairo',sans-serif", boxSizing:"border-box", outline:"none", marginBottom:8 }} />
-                    <textarea value={editAnn.content.replace(/<[^>]*>/g,'')}
+                    <DebField as="textarea" value={editAnn.content.replace(/<[^>]*>/g,'')}
                       onChange={e=>setEditAnn(p=>({...p,content:e.target.value}))} rows={3}
                       style={{ width:"100%", padding:"8px 10px", borderRadius:10, border:"1.5px solid #e2e8f0", fontSize:12, resize:"vertical", fontFamily:"'Cairo',sans-serif", boxSizing:"border-box", outline:"none", marginBottom:8, lineHeight:1.8 }} />
                     <AnnDatePicker ann={editAnn} setAnn={setEditAnn} /><AnnDefyPick ann={editAnn} setAnn={setEditAnn} />
@@ -13539,7 +13557,7 @@ function AnnouncementsPage({ announcements, setAnnouncements, saveAnnouncements,
         <div className="bg-white rounded-2xl p-5 shadow-md border border-teal-200 mb-6">
           <h3 className="font-bold text-teal-800 mb-4">إضافة إعلان جديد</h3>
           <div className="space-y-3">
-            <input type="text" placeholder="عنوان الإعلان" value={newAnn.title} onChange={e => setNewAnn(p => ({...p, title: e.target.value, titleHtml: ""}))}
+            <DebField type="text" placeholder="عنوان الإعلان" value={newAnn.title} onChange={e => setNewAnn(p => ({...p, title: e.target.value, titleHtml: ""}))}
               className={"w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-teal-400 focus:outline-none font-black " + (newAnn.titleSize||"text-xl")}
               style={{ color: newAnn.titleColor || "#1f2937" }} />
             <AnnTitleFx val={newAnn} setVal={setNewAnn} />
@@ -13606,7 +13624,7 @@ function AnnouncementsPage({ announcements, setAnnouncements, saveAnnouncements,
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-sm font-black text-teal-700">✏️ تعديل الإعلان</span>
                 </div>
-                <input value={editAnn.title} onChange={e => setEditAnn(p => ({...p, title: e.target.value, titleHtml: ""}))}
+                <DebField value={editAnn.title} onChange={e => setEditAnn(p => ({...p, title: e.target.value, titleHtml: ""}))}
                   className={"w-full px-4 py-2.5 rounded-xl border-2 border-teal-300 focus:outline-none font-black " + (editAnn.titleSize||"text-xl")}
                   style={{color: editAnn.titleColor||"#1f2937"}} placeholder="العنوان" />
                 <AnnTitleFx key={"e" + editId} val={editAnn} setVal={setEditAnn} />
