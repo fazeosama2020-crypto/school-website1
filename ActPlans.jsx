@@ -6,6 +6,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { LSP_WEEKS, LSP_PER, LSP_RULES, OCC_LIST, ACT_INFO } from "./actSeed.js";
+import { ActAssign } from "./ActAssign.jsx";
 
 const N = { CFG: "school-actp/cfg", LSP: "school-actp/lsp", OCC: "school-actp/occ", IMG: "school-actp-img" };
 const C = { d: "#0b3a4a", t: "#14596b", t2: "#1f7488", l: "#e6f1f4", g: "#c9a227", o: "#f4a259", oc: "#cfe6ec" };
@@ -257,11 +258,13 @@ export function ActPlans({ api, me, canEdit = true, plan0 = "lsp" }) {
     <div className="ap-seg">
       <button className={plan === "lsp" ? "on" : ""} onClick={() => setPlan("lsp")}>🕒 خطة برامج الفترات اللاصفية</button>
       <button className={plan === "occ" ? "on" : ""} onClick={() => setPlan("occ")}>🇸🇦 الأيام الوطنية والمناسبات العالمية</button>
+      <button className={plan === "tk" ? "on" : ""} onClick={() => setPlan("tk")}>📝 قرارات التكليف</button>
       <button className={plan === "cfg" ? "on" : ""} onClick={() => setPlan("cfg")}>⚙️ بيانات السجل</button>
       <button className="ap-b g" style={{ marginRight: "auto" }} disabled={!!busy} onClick={() => run("all", () => printRegister(api, D, O, cfg, "all"))}>{busy === "all" ? "⏳ يُجهَّز السجل…" : "📘 طباعة السجل الكامل بالغلاف"}</button>
     </div>
     {plan === "lsp" && <Lsp {...{ api, cfg, D, setD, O, put, canEdit, run, busy, flash }} />}
     {plan === "occ" && <Occ {...{ api, cfg, D, O, setO, put, canEdit, run, busy }} />}
+    {plan === "tk" && <ActAssign api={api} canEdit={canEdit} lead={cfg.lead} principal={cfg.principal} />}
     {plan === "cfg" && <Cfg {...{ cfg, setCfg, put, canEdit, flash }} />}
     {msg && <div className="ap-msg">{msg}</div>}
   </div>;

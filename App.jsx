@@ -321,8 +321,10 @@ function WithTasks({ src, user, children }) {
     {m === "main" ? children : <React.Suspense fallback={RD_WAIT}><TaskBoard api={tkApi()} me={{ name: user?.name || "مدير المدرسة" }} src={src} /></React.Suspense>}</div>;
 }
 const saApi = () => ({ maGet, maPut, school: NQ_SCHOOL, logo: SCHOOL_LOGO, moeLogo: MOE_LOGO, loadStaff: () => dpApi().loadStaff() });
-const SAH_TABS = [["lsp", "🕒", "خطة الفترات اللاصفية", "١٦ أسبوعاً • التنفيذ • الشواهد • التقارير"], ["occ", "🇸🇦", "الأيام الوطنية والمناسبات", "٥ مناسبات • التوثيق والطباعة"], ["health", "🩺", "البرامج الصحية المدرسية", "الخطة المشتركة ١٤٤٨هـ"], ["follow", "📋", "بطاقة متابعة النشاط", "استمارة المشرف • التنفيذ والشواهد"], ["cards", "🏆", "بطاقات تنفيذ المسابقات والبرامج", "النموذج الوزاري • طباعة"], ["acts", "🎯", "الأنشطة المدرسية", "سجل الأنشطة والفعاليات"]];
-const apApi = () => ({ maGet, maPut, school: NQ_SCHOOL, logo: SCHOOL_LOGO, moeLogo: MOE_LOGO, print: printWindow });
+const SAH_TABS = [["lsp", "🕒", "خطة الفترات اللاصفية", "١٦ أسبوعاً • التنفيذ • الشواهد • التقارير"], ["occ", "🇸🇦", "الأيام الوطنية والمناسبات", "٥ مناسبات • التوثيق والطباعة"], ["tk", "📝", "قرارات التكليف", "تكليف المعلمين بحصة النشاط • طباعة"], ["health", "🩺", "البرامج الصحية المدرسية", "الخطة المشتركة ١٤٤٨هـ"], ["follow", "📋", "بطاقة متابعة النشاط", "استمارة المشرف • التنفيذ والشواهد"], ["cards", "🏆", "بطاقات تنفيذ المسابقات والبرامج", "النموذج الوزاري • طباعة"], ["acts", "🎯", "الأنشطة المدرسية", "سجل الأنشطة والفعاليات"]];
+const apApi = () => ({ maGet, maPut, school: NQ_SCHOOL, logo: SCHOOL_LOGO, moeLogo: MOE_LOGO, print: printWindow, SigPad: HfxSigPad, className: ck => maClassName(ck),
+  loadStaff: () => dpApi().loadStaff(), mgrSig: async () => { try { return (await vsLoad()).mgr.sig || ""; } catch { return ""; } },
+  classes: async () => Object.keys(ptObj(await maGet(MA_ROSTER))).sort((a, b) => a.localeCompare(b, "en", { numeric: true })).map(ck => ({ ck, n: maClassName(ck), lv: MA_LV[+ck.split("-")[0] - 1]?.n || "" })) });
 // النشاط الطلابي داخل بوابة الإداريين ورائد النشاط — يحمّل الأنشطة ويحفظها بنفس عقدة لوحة الإدارة
 function StaffActHub({ me }) {
   const [list, setList] = useState(null); const saved = useRef(null);
@@ -359,7 +361,7 @@ function StuActHub({ tab0, user, activities, setActivities, saveActivities, adm 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 8, marginTop: 12 }}>{SAH_TABS.map(([k, ic, t, d]) => <button key={k} type="button" onClick={() => setTab(k)} style={{ fontFamily: "inherit", cursor: "pointer", textAlign: "right", borderRadius: 14, padding: "9px 12px", border: tab === k ? "2px solid #c9a227" : "1px solid rgba(255,255,255,.28)", background: tab === k ? "#fff" : "rgba(255,255,255,.1)", color: tab === k ? "#0b2d5c" : "#fff", display: "flex", gap: 8, alignItems: "center" }}><span style={{ fontSize: 22 }}>{ic}</span><span><b style={{ display: "block", fontSize: 14.5 }}>{t}</b><small style={{ fontWeight: 700, opacity: .8 }}>{d}</small></span></button>)}</div>
     </div>
     {adm && <ActLeadBar />}
-    {(tab === "lsp" || tab === "occ") && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={W}><ActPlans api={apApi()} me={user} canEdit plan0={tab} /></React.Suspense></div>}
+    {(tab === "lsp" || tab === "occ" || tab === "tk") && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={W}><ActPlans api={apApi()} me={user} canEdit plan0={tab} /></React.Suspense></div>}
     {tab === "health" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={W}><HealthPlan me={{ name: user?.name || "الإدارة" }} api={hpApi()} canEdit={true} /></React.Suspense></div>}
     {tab === "follow" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={W}><StudentActivity api={saApi()} by={user?.name || "مدير المدرسة"} /></React.Suspense></div>}
     {tab === "cards" && <React.Suspense fallback={W}><ActCards api={actApi()} me={{ name: user?.name || "الإدارة", role: "principal" }} admin /></React.Suspense>}
