@@ -14,6 +14,8 @@ const SYSTEM_IP = "أنت خبير في التخطيط المدرسي وتحسي
 const SYSTEM_INI = "أنت خبير في النشاط الطلابي والتوجيه والإرشاد وتصميم الهويات البصرية للمبادرات المدرسية في المملكة العربية السعودية. تصوغ مبادرات ولقاءات مدرسية عملية قابلة للتنفيذ والقياس، مرتبطة بقيم المدرسة ورؤية المملكة ٢٠٣٠ ومجالات التقويم المدرسي، بعربية فصيحة موجزة جذابة، دون اختلاق أرقام أو أسماء أشخاص. وعند تصميم الشعار ترسم أيقونة SVG بسيطة مسطّحة احترافية معبّرة عن فكرة المبادرة.";
 // الجدول المدرسي الذكي (kind: "tt"): تحويل طلبات المدير إلى قيود للمولّد وتحليل الجدول التجريبي — عدّاد يومي مستقل (school-sl-uset)
 const SYSTEM_TT = "أنت خبير في بناء الجداول المدرسية وتوزيع الحصص في مدارس وزارة التعليم بالمملكة العربية السعودية، تعرف أنصبة المعلمين وحصص الانتظار والممارسات التربوية في توزيع المواد على اليوم والأسبوع. تحوّل طلبات مدير المدرسة إلى قيود دقيقة قابلة للتحقيق، وتلتزم بأسماء المعلمين والمواد والفصول كما وردت حرفيًا دون اختلاق، وتكتب بعربية فصيحة موجزة، وتعيد الناتج كاملًا وفق القالب المطلوب.";
+// مساعد مَدار (kind: "ask"): يحوّل سؤال القائد إلى استعلام منظم على بيانات المدرسة — لا تُرسل أسماء الطلاب ولا بياناتهم، فقط السؤال ووصف الحقول — عدّاد مستقل (school-sl-useq)
+const SYSTEM_ASK = "أنت محلل بيانات مدرسية في مدرسة متوسطة سعودية. تحوّل سؤال القائد المكتوب بالعربية (فصحى أو عامية) إلى استعلام منظم دقيق على جدول الطلاب أو الفصول وفق الحقول المعطاة فقط، دون اختلاق حقول أو قيم. إن كان السؤال غامضاً فاختر أقرب تفسير عملي واذكره في التوضيح. لا تكتب إلا عبر الأداة.";
 const fbGet = async p => { try { const r = await fetch(`${FB}/${p}.json`); return await r.json(); } catch { return null; } };
 const fbPatch = async o => { try { await fetch(`${FB}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) }); } catch {} };
 const vals = v => (v && typeof v === "object" ? Object.values(v) : []);
@@ -45,9 +47,9 @@ module.exports = async function handler(req, res) {
     // ② الحدود
     // الرسوم التوضيحية لها عدّاد يومي مستقل حتى لا تُنقص تحليلات المعلم
     const isIP = b.kind === "ip";
-    const isNB = b.kind === "nb"; const isINI = b.kind === "ini"; const isTT = b.kind === "tt"; // التغذية الراجعة لأسئلة «مراجع نافس» — عدّاد مستقل
-    const UN = isTT ? "school-sl-uset" : isIP ? "school-sl-usei" : isNB ? "school-sl-usen" : isINI ? "school-sl-usea" : b.kind === "vis" ? "school-sl-usev" : b.kind === "b" ? "school-sl-useb" : "school-sl-use";
-    const lim = isTT ? (+C.ttDaily > 0 ? +C.ttDaily : 30) : isIP ? (+C.ipDaily > 0 ? +C.ipDaily : 40) : isNB ? (+C.nbDaily > 0 ? +C.nbDaily : 150) : isINI ? (+C.iniDaily > 0 ? +C.iniDaily : 40) : daily;
+    const isASK = b.kind === "ask"; const isNB = b.kind === "nb"; const isINI = b.kind === "ini"; const isTT = b.kind === "tt"; // التغذية الراجعة لأسئلة «مراجع نافس» — عدّاد مستقل
+    const UN = isASK ? "school-sl-useq" : isTT ? "school-sl-uset" : isIP ? "school-sl-usei" : isNB ? "school-sl-usen" : isINI ? "school-sl-usea" : b.kind === "vis" ? "school-sl-usev" : b.kind === "b" ? "school-sl-useb" : "school-sl-use";
+    const lim = isASK ? (+C.askDaily > 0 ? +C.askDaily : 80) : isTT ? (+C.ttDaily > 0 ? +C.ttDaily : 30) : isIP ? (+C.ipDaily > 0 ? +C.ipDaily : 40) : isNB ? (+C.nbDaily > 0 ? +C.nbDaily : 150) : isINI ? (+C.iniDaily > 0 ? +C.iniDaily : 40) : daily;
     const [used, mUsed] = await Promise.all([fbGet(`${UN}/${day}/${hk}`), fbGet(`school-sl-usem/${mon}`)]);
     if ((+used || 0) >= lim) return res.status(200).json({ ok: false, code: "daily", msg: isNB ? `بلغت حد تجهيز التغذية الراجعة اليومي (${lim} صفحة) — يتجدد غدًا` : isIP ? `بلغت حد توليد خطة التحسين اليومي (${lim}) — يتجدد غدًا` : `استنفدت حدّك اليومي (${daily} تحليلات) — يتجدد غدًا. يمكنك الاستفادة من بنك الدروس دون حدود.` });
     if ((+mUsed || 0) >= monthly) return res.status(200).json({ ok: false, code: "monthly", msg: "بلغت المدرسة السقف الشهري للتحليلات — راجع الإدارة" });
@@ -62,7 +64,7 @@ module.exports = async function handler(req, res) {
     // ④ الاتصال مع البث التدريجي للنص (يرى المعلم التقدّم ولا تنتهي مهلة الخادم)
     let r = null, model = "", err = "";
     for (const m of MODELS) {
-      r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" }, body: JSON.stringify({ model: m, max_tokens: Math.min(+b.max || 7000, 9000), system: isTT ? SYSTEM_TT : isIP ? SYSTEM_IP : isINI ? SYSTEM_INI : SYSTEM, stream: true, messages: [{ role: "user", content }], ...(tool ? { tools: [tool], tool_choice: { type: "tool", name: tool.name } } : {}) }) });
+      r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" }, body: JSON.stringify({ model: m, max_tokens: Math.min(+b.max || 7000, 9000), system: isASK ? SYSTEM_ASK : isTT ? SYSTEM_TT : isIP ? SYSTEM_IP : isINI ? SYSTEM_INI : SYSTEM, stream: true, messages: [{ role: "user", content }], ...(tool ? { tools: [tool], tool_choice: { type: "tool", name: tool.name } } : {}) }) });
       if (r.ok) { model = m; break; }
       err = await r.text(); if (!/not_found|model/i.test(err)) break;
     }
