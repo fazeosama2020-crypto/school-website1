@@ -74,6 +74,9 @@ async function leaderActions(api, name) {
   const S = Object.values(obj(sr)).filter(x => x && x.st === "pend" && x.title); if (S.length) A.push({ lv: 3, ic: "✍️", t: `${ar(S.length)} ${S.length === 1 ? "طلب توقيع ينتظرك" : "طلبات توقيع تنتظرك"}`, d: S.slice(0, 2).map(x => x.title).join(" • "), go: "sigreq" });
   const sbN = Object.values(obj(sbx)).filter(v => v && v.st === "sub" && !v.pm).length; if (sbN) A.push({ lv: 1, ic: "🛡️", t: `${ar(sbN)} حصة احتياط مسندة اليوم`, d: "متابعة توقيع الاستلام", go: "sbsign" });
   if (act && act.red) A.push({ lv: 2, ic: "🏅", t: `${ar(act.red)} ${act.red === 1 ? "تنبيه عاجل" : "تنبيهات عاجلة"} في النشاط الطلابي`, d: act.top || "", go: "activities" });
+  const [cpc, tvn] = await Promise.all([safe(() => api.maGet("school-forms/candc"), null), safe(async () => { const m = await import("./TVoice.jsx"); return m.tvNewCount(api.maGet); }, 0)]);
+  if (cpc && +cpc.n > 0) A.push({ lv: 3, ic: "🛡️", t: `${pl(+cpc.n, "طالب بلغ", "طلاب بلغوا", "طالباً بلغوا")} ${ar(cpc.th || 10)} أيام غياب بدون عذر`, d: "بانتظار اعتماد الإدارة والإرشاد لنموذج حماية الطفل", go: "forms" });
+  if (tvn) A.push({ lv: 2, ic: "📣", t: `${pl(tvn, "رسالة جديدة", "رسائل جديدة", "رسالة جديدة")} في منبر المعلم`, d: "ملاحظات واقتراحات ومطالب المعلمين", go: "tvoice" });
   if (K.late) A.push({ lv: 1, ic: "🌅", t: `${pl(K.late, "طالب متأخر", "طلاب متأخرون", "طالباً متأخراً")} صباح اليوم`, d: "", go: "morninglate" });
   return { A, K };
 }
