@@ -299,7 +299,7 @@ function CircViewer({ c, pages, logo, onRead, lazyId, me, admin, goto, onProgres
   useEffect(() => { setPP(Array.isArray(pages) ? pages : []); }, [pages]);
   const [pi, setPi] = useState(0); const [zoom, setZoom] = useState(null);
   const endRef = useRef(null); const [endVis, setEndVis] = useState(false); const readDone = useRef(false); const maxP = useRef(0); const loading = useRef(new Set());
-  const lay = c.lay || (c.src === "pdf" ? "book" : "v"); const W = (CR_SZ.find(x => x[0] === c.size) || CR_SZ[0])[2];
+  const lay = c.lay || (c.src === "pdf" ? "book" : "v"); const W = c.sw ? Math.max(30, Math.min(100, +c.sw)) : (CR_SZ.find(x => x[0] === c.size) || CR_SZ[0])[2];
   const secs = maArr(c.sec).filter(s => s && s.t && s.p >= 0 && s.p < Math.max(1, P.length)).sort((a, b) => a.p - b.p);
   // تحميل الصفحات عند الحاجة
   const need = i => { if (!lazyId || i < 0 || i >= P.length || P[i] || loading.current.has(i)) return; loading.current.add(i); crGetPage(lazyId, i).then(s => { loading.current.delete(i); if (s) setPP(a => { const b = [...a]; b[i] = s; return b; }); }); };
@@ -337,7 +337,7 @@ function CircViewer({ c, pages, logo, onRead, lazyId, me, admin, goto, onProgres
           {many ? <input type="range" min={0} max={P.length - 1} value={pi} onChange={e => setPi(+e.target.value)} style={{ width: "100%", maxWidth: 820, direction: "rtl" }} /> : P.length > 1 && <div className="cr-chips" style={{ justifyContent: "center" }}>{P.map((_, i) => <button key={i} className={`cr-chip ${i === pi ? "on" : ""}`} style={{ padding: "2px 9px" }} onClick={() => setPi(i)}>{maAr(i + 1)}</button>)}</div>}
           <NoteList p={pi} /><NoteBtn p={pi} />
         </div>
-        : lay === "h" ? <div className="cr-grid2">{P.map((s, i) => <div key={i} id={`crp-${c.id}-${i}`} style={{ display: "grid", gap: 4 }}><Img i={i} style={{ width: "100%" }} /><NoteList p={i} /><NoteBtn p={i} /></div>)}</div>
+        : (lay === "h" || lay === "g3") ? <div className="cr-grid2" style={{ width: `${W}%`, margin: "0 auto", ...(lay === "g3" ? { gridTemplateColumns: "repeat(3,minmax(0,1fr))" } : {}) }}>{P.map((s, i) => <div key={i} id={`crp-${c.id}-${i}`} style={{ display: "grid", gap: 4 }}><Img i={i} style={{ width: "100%" }} /><NoteList p={i} /><NoteBtn p={i} /></div>)}</div>
         : P.map((s, i) => <div key={i} id={`crp-${c.id}-${i}`} style={{ width: "100%", display: "grid", gap: 4, justifyItems: "center" }}><Img i={i} style={{ width: `${W}%` }} /><NoteList p={i} /><NoteBtn p={i} /></div>))}
       <div ref={endRef} style={{ height: 2, width: "100%" }} />
     </div>

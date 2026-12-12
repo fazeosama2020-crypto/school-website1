@@ -2980,7 +2980,7 @@ function RichEditorImpl({ value, onChange }) {
   const [showFonts, setShowFonts] = useState(false);
   const [showFx, setShowFx] = useState(false);
   const [hlC, setHlC] = useState("#fde047"); const [hlA, setHlA] = useState(0.35); const [hlM, setHlM] = useState("full");
-  const [imgSize, setImgSize] = useState("medium");
+  const [imgSize, setImgSize] = useState("medium"); const [pdfLay, setPdfLay] = useState("col"); const [pdfBusy, setPdfBusy] = useState(""); const pdfRef = useRef(null);
   const [overlay, setOverlay] = useState(null);
   const [customW, setCustomW] = useState("");
 
@@ -3039,6 +3039,22 @@ function RichEditorImpl({ value, onChange }) {
     const urls = await Promise.all(files.map(f => readFileAsync(f, "dataurl")));
     const w = files.length === 1 ? "60%" : files.length === 2 ? "49%" : "32.5%";
     exec("insertHTML", `<div style="display:flex;gap:1%;justify-content:center;align-items:flex-start;margin:8px 0;flex-wrap:nowrap">${urls.map(u => `<img src="${u}" style="width:${w};max-width:${w};height:auto;border-radius:12px;object-fit:cover;cursor:pointer;" />`).join("")}</div><p><br></p>`);
+  };
+  // 📄 إدراج ملف PDF (ملف أو ملفان) كصفحات صور — تعمل عليها كل أدوات الصور: الحجم والمحاذاة والتحريك والسحب
+  const handlePdf = async (e) => {
+    const all = [...(e.target.files || [])].filter(f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)); e.target.value = ""; if (!all.length) return;
+    if (all.length > 2) alert("يمكن إدراج ملفين PDF كحد أقصى في المرة الواحدة — سيُدرج أول ملفين");
+    const files = all.slice(0, 2); const sz = IMG_SIZES[imgSize] || IMG_SIZES.medium; const MAXP = 12; let html = "";
+    try {
+      for (let k = 0; k < files.length; k++) { const f = files[k];
+        const pages = await wpPdfToImages(f, (i, n) => setPdfBusy(`⏳ تحويل «${f.name.replace(/\.pdf$/i, "")}»: صفحة ${i} من ${n}`), { max: MAXP, w: 1000, wl: 1300, q: 0.74 });
+        const nm = f.name.replace(/\.pdf$/i, "").replace(/[<>&"]/g, "");
+        html += `<div style="display:flex;align-items:center;gap:8px;justify-content:center;margin:10px auto 4px;padding:6px 14px;border-radius:999px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-weight:800;font-size:13px;width:fit-content">📄 ${nm} • ${pages.length} ${pages.length > 2 && pages.length < 11 ? "صفحات" : "صفحة"}</div>`;
+        if (pdfLay === "row" && pages.length > 1) { for (let i = 0; i < pages.length; i += 2) html += `<div style="display:flex;gap:1.5%;justify-content:center;align-items:flex-start;margin:6px 0">${pages.slice(i, i + 2).map(u => `<img src="${u}" style="width:48.5%;max-width:48.5%;height:auto;border-radius:10px;border:1px solid #e2e8f0;box-shadow:0 6px 16px -10px rgba(15,40,71,.45);cursor:pointer;" />`).join("")}</div>`; }
+        else html += pages.map(u => `<img src="${u}" style="width:${sz.w};max-width:100%;height:auto;border-radius:10px;border:1px solid #e2e8f0;box-shadow:0 6px 16px -10px rgba(15,40,71,.45);margin:8px auto;display:block;cursor:pointer;" />`).join("");
+      }
+      setPdfBusy(""); exec("insertHTML", html + "<p><br></p>");
+    } catch { setPdfBusy(""); alert("⚠️ تعذّر قراءة ملف PDF — تأكد أن الملف سليم وغير محمي بكلمة مرور"); }
   };
   const imgAlign = (mode) => { const img = selImgRef.current; if (!img) return; img.style.float = ""; img.style.margin = ""; img.style.display = "block";
     if (mode === "right") { img.style.float = "right"; img.style.margin = "4px 0 8px 14px"; img.style.display = "inline"; if (!/%|px/.test(img.style.width) || parseFloat(img.style.width) > 60) img.style.width = "45%"; }
@@ -3319,6 +3335,10 @@ function RichEditorImpl({ value, onChange }) {
         <ToolBtn onClick={() => { saveSel(); fileRef.current?.click(); }} title="إضافة صورة">📷 صورة</ToolBtn>
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImage} />
         <ToolBtn onClick={() => { saveSel(); rowRef.current?.click(); }} title="اختر صورتين أو ثلاثاً لتظهر متجاورة">🖼️🖼️ صور متجاورة</ToolBtn>
+        <ToolBtn onClick={() => { saveSel(); pdfRef.current?.click(); }} title="ملف أو ملفا PDF — تُدرج صفحاتها كصور يمكن التحكم في حجمها ومكانها">📄 PDF</ToolBtn>
+        <select value={pdfLay} onChange={e => setPdfLay(e.target.value)} title="طريقة عرض صفحات PDF" style={{ fontSize: 12, fontWeight: 700, border: "1px solid #e2e8f0", borderRadius: 8, padding: "4px 6px", background: "#fff" }}><option value="col">📄 الصفحات تحت بعضها</option><option value="row">📄📄 صفحتان في الصف</option></select>
+        <input ref={pdfRef} type="file" accept="application/pdf,.pdf" multiple className="hidden" onChange={handlePdf} />
+        {pdfBusy && <span style={{ fontSize: 12, fontWeight: 800, color: "#b45309", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 8, padding: "4px 8px" }}>{pdfBusy}</span>}
         <input ref={rowRef} type="file" accept="image/*" multiple className="hidden" onChange={handleRow} />
         <div className="relative">
           <ToolBtn onClick={() => { closeAll(); setShowEmoji(!showEmoji); }} title="إيموجي">😊 إيموجي</ToolBtn>
