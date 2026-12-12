@@ -8615,7 +8615,7 @@ const MOE_LOGO = hfxAbs(moeLogoImg);
 // ═══════════════════════════════════════════════════════════════
 const CR_NODE = "school-circ", CR_PG = "school-circ-pg", CR_SIG = "school-circ-sig", CR_SEEN = "school-circ-seen", CR_CFG = "school-circ-cfg", CR_READ = "school-circ-read";
 
-const CR_SZ = [["full", "كامل العرض", 100], ["lg", "كبير", 86], ["md", "متوسط", 68]];
+const CR_SZ = [["full", "كامل العرض", 100], ["lg", "كبير", 86], ["md", "متوسط", 68], ["sm", "صغير", 50]];
 
 
 
