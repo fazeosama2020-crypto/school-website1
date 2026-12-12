@@ -4124,6 +4124,12 @@ function BehaviorNotesPage({ by = "الإدارة", admin = false }) {
   const [note, setNote] = useState(""); const [pv, setPv] = useState(false); const [q, setQ] = useState("");
   const [last, setLast] = useState(null); const [msg, setMsg] = useState(""); const [pend, setPend] = useState(bnPendGet().length); const [pickCls, setPickCls] = useState(true);
   const toast = t => { setMsg(t); clearTimeout(toast.t); toast.t = setTimeout(() => setMsg(""), 3500); };
+  // ✍️ توقيع ولي الأمر على الملاحظات (يُقرأ من بوابة ولي الأمر)
+  const [bnA, setBnA] = useState({}); const [sigV, setSigV] = useState(null);
+  useEffect(() => { const f = () => maGet("school-bnack").then(v => setBnA(ptObj(v))).catch(() => {}); f(); const t = setInterval(f, 60000); return () => clearInterval(t); }, []);
+  const ackOf = r => ptObj(bnA[r.sid])[r.id]; const needS = r => r && r.id && String(r.dk || dateK) >= "2026-12-01" && String(r.dk || dateK) >= maKey(new Date(Date.now() - 60 * 864e5));
+  const remind = (L) => { const S = [...new Set(L.map(r => r.sid))]; S.forEach(sid => pushSend({ to: { uids: ["s_" + sid] }, title: "✍️ ملاحظة من المعلم تنتظر توقيعكم", body: "نأمل الاطلاع على ملاحظة المعلم والتوقيع عليها من بوابة ولي الأمر", url: "/", tag: "bnrem-" + sid })); toast(`🔔 أُرسل التذكير إلى ${maAr(S.length)} ${S.length > 2 && S.length < 11 ? "أولياء أمور" : "ولي أمر"}`); };
+  const showSig = async r => { const a = ackOf(r); if (!a) return; setSigV({ r, a, img: null }); const img = await maGet(`school-bnsig/${r.sid}/${a.s}`).catch(() => null); setSigV(o => o && o.r.id === r.id ? { ...o, img: img || "" } : o); };
   useEffect(() => { (async () => {
     const [m, r, c] = await Promise.all([maGet(MA_META), maGet(MA_ROSTER), maGet(BN_CFG)]);
     setClasses(maClasses(m && Array.isArray(m.counts) ? m.counts.map(n => +n || 0) : [6, 4, 4])); setRos(ptObj(r));
@@ -4190,8 +4196,20 @@ function BehaviorNotesPage({ by = "الإدارة", admin = false }) {
           </div>}
         </>}
 
+        {tab === "log" && (() => { const M = []; Object.entries(ptObj(month)).forEach(([dk, d]) => Object.values(ptObj(d)).forEach(r => { if (r && r.sid && r.id) M.push({ ...r, dk: r.dk || dk }); })); dayL.forEach(r => { if (!M.some(x => x.id === r.id)) M.push({ ...r, dk: r.dk || dateK }); });
+          const mine = M.filter(r => needS(r) && (admin || r.by === by)); const sg = mine.filter(ackOf).length; const pd = mine.filter(r => !ackOf(r));
+          return mine.length ? <div className="ma-card p-3 flex items-center gap-3 flex-wrap" style={{ borderRight: "5px solid #d97706", background: "#fffbeb" }}><span style={{ fontSize: 24 }}>✍️</span>
+            <div style={{ flex: 1, minWidth: 200 }}><b style={{ fontSize: 14.5 }}>توقيع أولياء الأمور على {admin ? "الملاحظات" : "ملاحظاتك"} هذا الشهر</b><div style={{ fontSize: 12.5, fontWeight: 800, color: "#64748b" }}>✅ وقّع {maAr(sg)} • ⏳ بانتظار {maAr(pd.length)} من {maAr(mine.length)}</div>
+              <div style={{ height: 8, borderRadius: 6, background: "#fde68a", marginTop: 5, overflow: "hidden" }}><div style={{ height: "100%", width: `${Math.round(sg / mine.length * 100)}%`, background: "linear-gradient(90deg,#16a34a,#4ade80)" }} /></div></div>
+            {pd.length > 0 && <button className="ma-btn" style={{ background: "#d97706", color: "#fff", border: "none", fontWeight: 900 }} onClick={() => remind(pd)}>🔔 تذكير من لم يوقّع ({maAr(pd.length)})</button>}</div> : null; })()}
+        {sigV && <div style={{ position: "fixed", inset: 0, zIndex: 900, background: "rgba(15,23,42,.55)", display: "grid", placeItems: "center", padding: 14 }} onClick={() => setSigV(null)}><div className="ma-card p-4 grid gap-2" style={{ width: "min(420px,100%)", textAlign: "center" }} onClick={e => e.stopPropagation()}>
+          <b style={{ fontSize: 16 }}>✍️ توقيع ولي أمر الطالب {sigV.r.name}</b><div style={{ fontSize: 12.5, fontWeight: 800, color: "#64748b" }}>{maDay(new Date(sigV.a.at))} {maHijri(new Date(sigV.a.at))}</div>
+          {sigV.img == null ? <div style={{ padding: 20, color: "#94a3b8", fontWeight: 800 }}>⏳</div> : sigV.img ? <img src={sigV.img} alt="التوقيع" style={{ maxWidth: "100%", maxHeight: 160, margin: "0 auto", background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12 }} /> : <div style={{ color: "#94a3b8", fontWeight: 800 }}>لا توجد صورة للتوقيع</div>}
+          <button className="ma-btn" onClick={() => setSigV(null)}>إغلاق</button></div></div>}
         {tab === "log" && <div className="grid gap-2">{dayL.map(r => { const c = bnCat(cats, r.cat); return (
           <div key={r.id} className="bn-log" style={{ borderRight: `4px solid ${c.c}` }}><span style={{ fontSize: 20 }}>{c.ic}</span><b>{r.name}</b><span style={{ color: "#64748b" }}>{maClassName(r.ck)}</span><span className="pt-st" style={{ background: c.c + "1a", color: c.c }}>{c.t}</span>{r.note && <span style={{ color: "#334155" }}>📝 {r.note}</span>}<span style={{ marginRight: "auto", fontSize: 11.5, color: "#94a3b8" }}>{mlFmtT(r.time)} • {r.by}</span>
+            {needS({ ...r, dk: r.dk || dateK }) && (ackOf(r) ? <button className="ma-btn" style={{ padding: "2px 9px", background: "#dcfce7", color: "#15803d", border: "none", fontWeight: 900, fontSize: 11.5 }} title="عرض توقيع ولي الأمر" onClick={() => showSig(r)}>✅ وقّع ولي الأمر {maHijri(new Date(ackOf(r).at))}</button>
+              : <><span style={{ padding: "2px 9px", background: "#fef3c7", color: "#b45309", borderRadius: 999, fontWeight: 900, fontSize: 11.5 }}>⏳ لم يوقّع ولي الأمر</span><button className="ma-btn" style={{ padding: "2px 8px" }} title="تذكير ولي الأمر بالتوقيع" onClick={() => remind([r])}>🔔</button></>)}
             <button className="ma-btn" style={{ padding: "2px 8px" }} title="إظهار لولي الأمر" onClick={() => togglePv(r)}>{r.pv ? "👪✓" : "👪"}</button><button className="ma-btn" style={{ padding: "2px 8px" }} onClick={() => editNote(r)}>✏️</button><button className="ma-btn" style={{ padding: "2px 8px" }} onClick={() => del(r)}>🗑</button></div>); })}
           {!dayL.length && <div className="ma-card p-8 text-center" style={{ color: "#15803d", fontWeight: 900 }}>🌟 لا ملاحظات سلوكية {isToday ? "اليوم" : "في هذا اليوم"}</div>}</div>}
         {tab === "stats" && <BehaviorStats cats={cats} classes={classes} ros={ros} by={by} />}
