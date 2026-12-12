@@ -9,4 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: curl -sS --max-time 55 "https://school-website1-sigma.vercel.app/api/cron" || true
+      # 🤖 الغياب الآلي: فحص الأعذار بالذكاء الاصطناعي + رسائل الغياب لأولياء الأمور
+      - run: curl -sS --max-time 58 "https://school-website1-sigma.vercel.app/api/absauto" || true
+
 
