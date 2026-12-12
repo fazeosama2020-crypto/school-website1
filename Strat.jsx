@@ -3,6 +3,9 @@
 // ويعمل بدون ذكاء اصطناعي (مطابقة ذكية) أو بمفتاح الذكاء الاصطناعي (خطة درس كاملة مكيّفة).
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { STRATS, SUBJ, GRADES, GOALS, CATS, PRINTS } from "./StratData.js";
+import { DROP } from "./StratProData.js";
+const DROPS = new Set(DROP.map(x => x[0])); // استراتيجيات مستبعدة بعد الموازنة مع الدليل العملي
+const StratPro = React.lazy(() => import("./StratPro.jsx").then(m => ({ default: m.StratPro })));
 
 const NAVY = "#0f2847", NAVY2 = "#14365f", GOLD = "#c9a227", GOLD2 = "#f5d77a";
 const LOG = "school-strat/log";
@@ -19,7 +22,7 @@ const HINTS = [[/مقارن|الفرق|أوجه|يقارن|مقابل|تشابه
   [/قضية|رأي|حكم|موقف|قيم|أخلاق|سلوك/, "discuss"], [/مراجعة|وحدة|اختبار/, "review"], [/مسائل|تمارين|حل|تطبيق|معادل/, "practice"], [/قراءة|نص|قصة|حدث/, "concept"]];
 export function recommend(q, used = {}) {
   const goals = q.goals || []; const tg = new Set(goals); const topic = q.topic || ""; const hint = new Set(HINTS.filter(([r]) => r.test(topic)).map(x => x[1]));
-  return STRATS.map(s => { let sc = 0; const why = [];
+  return STRATS.filter(s => !DROPS.has(s.id)).map(s => { let sc = 0; const why = [];
     const gm = s.g.filter(x => tg.has(x)); if (gm.length) { sc += 6 * gm.length - (s.g.indexOf(gm[0]) * .6); why.push("يحقق هدفك: " + gm.map(x => GL[x][1]).join("، ")); } else if (goals.length) sc -= 4;
     const hm = s.g.filter(x => hint.has(x) && !tg.has(x)); if (hm.length) { sc += 2.5; why.push("يناسب طبيعة الموضوع"); }
     if (q.subj) { if (s.s.includes(q.subj)) { sc += 3; why.push("مناسب جداً لمادة " + SN[q.subj]); } else if (!s.s.length) sc += 1.2; else sc -= .5; }
@@ -200,7 +203,7 @@ const inp = { boxSizing: "border-box", padding: "9px 12px", borderRadius: 12, bo
 const btn = (bg, c = "#fff", bd = "none") => ({ border: bd, borderRadius: 12, padding: "9px 14px", fontFamily: "inherit", fontWeight: 900, fontSize: 13.5, cursor: "pointer", background: bg, color: c, display: "inline-flex", alignItems: "center", gap: 6 });
 const chip = on => ({ border: `1.5px solid ${on ? GOLD : "#e2e8f0"}`, borderRadius: 999, padding: "6px 12px", fontFamily: "inherit", fontWeight: 800, fontSize: 13, cursor: "pointer", background: on ? "#fffbeb" : "#fff", color: on ? NAVY : "#475569" });
 export function StratHub({ api, me = {} }) {
-  const [tab, setTab] = useState("wiz"); const [q, setQ] = useState(() => LS.get("st-q", { subj: "", grade: "", topic: "", goals: [], time: 15, grp: "any" })); const [res, setRes] = useState(null);
+  const [tab, setTab] = useState("pro"); const [q, setQ] = useState(() => LS.get("st-q", { subj: "", grade: "", topic: "", goals: [], time: 15, grp: "any" })); const [res, setRes] = useState(null);
   const [open, setOpen] = useState(null); const [plan, setPlan] = useState(null); const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [tool, setTool] = useState(null);
   const [logs, setLogs] = useState(null); const [logFor, setLogFor] = useState(null); const [key, setKey] = useState(""); const [hasKey, setHasKey] = useState(() => !!(api.hasKey && api.hasKey()));
   const [lib, setLib] = useState({ q: "", c: "", g: "" });
@@ -217,10 +220,11 @@ export function StratHub({ api, me = {} }) {
     <style>{`.st-card{transition:transform .18s,box-shadow .18s}.st-card:hover{transform:translateY(-3px);box-shadow:0 18px 30px -20px #0f2847}`}</style>
     <div style={{ borderRadius: 24, padding: "18px 18px 14px", color: "#fff", background: `radial-gradient(600px 220px at 100% -40%,rgba(201,162,39,.45),transparent 60%),radial-gradient(400px 200px at 0% 120%,rgba(124,58,237,.35),transparent 60%),linear-gradient(135deg,${NAVY},${NAVY2})`, display: "grid", gap: 12 }}>
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}><div style={{ width: 58, height: 58, borderRadius: 18, background: "rgba(255,255,255,.1)", border: `2px solid ${GOLD}`, display: "grid", placeItems: "center", fontSize: 30, flex: "none" }}>🎓</div>
-        <div><div style={{ fontSize: 12.5, color: GOLD2, fontWeight: 800 }}>{ar(STRATS.length)} استراتيجية تدريس • أدوات حصة جاهزة • تخطيط ذكي</div><b style={{ fontSize: 22 }}>مستشار استراتيجيات التدريس</b></div></div>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{T("wiz", "🎯 اقترح لدرسي")}{T("lib", "📚 المكتبة")}{T("tools", "🧰 أدوات الحصة")}{T("log", api.admin ? "📊 سجل التنفيذ" : "🗂️ سجلي")}</div></div>
+        <div><div style={{ fontSize: 12.5, color: GOLD2, fontWeight: 800 }}>{ar(STRATS.length - DROPS.size)} استراتيجية تدريس • أدوات حصة جاهزة • تخطيط ذكي</div><b style={{ fontSize: 22 }}>مستشار استراتيجيات التدريس</b></div></div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{T("pro", "📑 المعتمدة وتقرير التطبيق")}{T("wiz", "🎯 اقترح لدرسي")}{T("lib", "📚 المكتبة")}{T("tools", "🧰 أدوات الحصة")}{T("log", api.admin ? "📊 سجل التنفيذ" : "🗂️ سجلي")}</div></div>
 
     {open ? <StratView api={api} s={open} ctx={ctx} me={me} onBack={() => setOpen(null)} onLog={s => setLogFor(s)} /> : <>
+    {tab === "pro" && <React.Suspense fallback={<div style={{ padding: 30, textAlign: "center", fontWeight: 900, color: "#64748b" }}>⏳</div>}><StratPro api={api} me={me} /></React.Suspense>}
     {tab === "wiz" && <>
       <div style={{ background: "#fff", borderRadius: 22, border: "1px solid #e2e8f0", padding: 14, display: "grid", gap: 12 }}>
         <div><b style={lbl}>① المادة</b><div style={row}>{SUBJ.map(([k, l]) => <button key={k} type="button" style={chip(q.subj === k)} onClick={() => setQ({ ...q, subj: q.subj === k ? "" : k })}>{l}</button>)}</div></div>
@@ -248,7 +252,7 @@ export function StratHub({ api, me = {} }) {
     </>}
     {tab === "lib" && <div style={{ display: "grid", gap: 10 }}><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><input value={lib.q} onChange={e => setLib({ ...lib, q: e.target.value })} placeholder="🔎 ابحث باسم الاستراتيجية أو فكرتها" style={{ ...inp, flex: 1, minWidth: 200 }} />
       <select value={lib.c} onChange={e => setLib({ ...lib, c: e.target.value })} style={inp}><option value="">كل التصنيفات</option>{Object.keys(CATS).map(c => <option key={c}>{c}</option>)}</select><select value={lib.g} onChange={e => setLib({ ...lib, g: e.target.value })} style={inp}><option value="">كل الأهداف</option>{GOALS.map(g => <option key={g[0]} value={g[0]}>{g[1]}</option>)}</select></div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(230px,1fr))", gap: 10 }}>{STRATS.filter(s => (!lib.c || s.c === lib.c) && (!lib.g || s.g.includes(lib.g)) && (!lib.q || (s.n + s.idea).includes(lib.q))).map(s => { const K = CATS[s.c]; return <button key={s.id} type="button" className="st-card" onClick={() => setOpen(s)} style={{ all: "unset", cursor: "pointer", borderRadius: 18, background: "#fff", border: "1px solid #e2e8f0", borderTop: `4px solid ${K.c}`, padding: "10px 12px", display: "grid", gap: 4 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(230px,1fr))", gap: 10 }}>{STRATS.filter(s => !DROPS.has(s.id) && (!lib.c || s.c === lib.c) && (!lib.g || s.g.includes(lib.g)) && (!lib.q || (s.n + s.idea).includes(lib.q))).map(s => { const K = CATS[s.c]; return <button key={s.id} type="button" className="st-card" onClick={() => setOpen(s)} style={{ all: "unset", cursor: "pointer", borderRadius: 18, background: "#fff", border: "1px solid #e2e8f0", borderTop: `4px solid ${K.c}`, padding: "10px 12px", display: "grid", gap: 4 }}>
         <span style={{ fontSize: 11.5, fontWeight: 800, color: K.c }}>{K.ic} {s.c} • ⏱ {ar(s.t[0])}–{ar(s.t[1])} د</span><b style={{ color: NAVY, fontSize: 15 }}>{s.n}</b><span style={{ fontSize: 12.5, color: "#64748b", fontWeight: 600, lineHeight: 1.6 }}>{s.idea.slice(0, 85)}…</span>{used[s.id] && <span style={{ fontSize: 11, fontWeight: 800, color: "#15803d" }}>✓ نفّذتها</span>}</button>; })}</div></div>}
     {tab === "tools" && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(170px,1fr))", gap: 10 }}>{Object.entries(TOOLS).filter(([k]) => k !== "heads").map(([k, [ic, l]]) => <button key={k} type="button" className="st-card" onClick={() => setTool(k)} style={{ all: "unset", cursor: "pointer", borderRadius: 20, background: "#fff", border: "1px solid #e2e8f0", padding: "18px 12px", display: "grid", justifyItems: "center", gap: 6, textAlign: "center" }}><span style={{ fontSize: 40 }}>{ic}</span><b style={{ color: NAVY }}>{l}</b></button>)}</div>}
     {tab === "log" && <div style={{ display: "grid", gap: 10 }}>{logs == null ? <div style={{ color: "#94a3b8", fontWeight: 800 }}>⏳ جارٍ التحميل…</div> : !myLogs.length ? <div style={{ background: "#fff", borderRadius: 18, padding: 20, textAlign: "center", color: "#64748b", fontWeight: 700 }}>لا يوجد تنفيذ مسجل بعد. افتح أي استراتيجية واضغط «📌 سجّل أنني نفّذتها».</div> : <>

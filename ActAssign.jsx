@@ -6,7 +6,9 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { OCC_LIST, LSP_PER, ACT_INFO } from "./actSeed.js";
 
-const N = { TK: "school-actp/tk", CFG: "school-actp/tkcfg" };
+const N = { TK: "school-actp/tk", CFG: "school-actp/tkcfg", SIG: "school-actp/tksig" };
+const normN = s => String(s || "").replace(/^(أ\.|ا\.|الأستاذ|الاستاذ|أ\/)\s*/, "").replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, "");
+export const tidOf = s => normN(s).replace(/[.#$/\[\]]/g, "_") || "x";
 const obj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const arr = v => (Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : []);
 const ar = n => String(n ?? "").replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
@@ -15,7 +17,8 @@ const hij = (d, o = { day: "numeric", month: "long", year: "numeric" }) => { try
 const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
 const PERIODS = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة"];
 const BODY = "بناءً على الصلاحيات الممنوحة لنا، وبناءً على ما ورد في دليل الخطط الدراسية (الإصدار السادس) عليه يعتمد تكليفكم بتنفيذ برامج النشاط الطلابي حسب الجدول المرفق لحصص النشاط الطلابي لهذا الفصل الدراسي الأول كما يمتد تكليفكم لتنفيذ برامج الأيام والمناسبات الوطنية والعالمية للفصول المسندة إليكم وفق المحتوى المعتمد من المركز الوطني للمناهج، والتقيد بالمدة الزمنية المحددة، واستخدام أدوات التقويم المحددة لكل برنامج، على أن يتم تزويد رائد النشاط الطلابي بالتقارير المعتمدة مع نهاية البرنامج مدعومةً بالصور آملين وكما عهدناكم أن تنال هذه البرامج رعايتكم واهتمامكم";
-const blank = () => ({ id: "", names: [], cls: [], occ: OCC_LIST.map((_, i) => i), lsp: [], slots: [], extra: "", ack: true, at: 0 });
+const tdy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const blank = () => ({ id: "", from: tdy(), names: [], cls: [], occ: OCC_LIST.map((_, i) => i), lsp: [], slots: [], extra: "", ack: true, at: 0 });
 
 const CSS = `
 .tk{display:grid;gap:14px}
@@ -47,12 +50,13 @@ const CSS = `
 `;
 
 // ── ورقة القرار (تُستخدم للمعاينة داخل الموقع وللطباعة) — الوحدة cqw للمعاينة و mm للطباعة
-const paperHtml = (api, cfg, t, name, u) => {
+export const paperHtml = (api, cfg, t, name, u) => {
   const U = v => u === "mm" ? `${v}mm` : `${(v / 210 * 100).toFixed(3)}cqw`;
   const cls = arr(t.cls).map(api.className || (x => x)); const occ = arr(t.occ).map(i => OCC_LIST[i]).filter(Boolean);
   const lsp = arr(t.lsp).map(k => LSP_PER[k]).filter(Boolean); const slots = arr(t.slots).filter(s => s && s.d !== undefined && s.p !== undefined);
   const sch = String(api.school || "").replace(/^مدرسة\s*/, "");
   const rows = [cls.length && ["الفصول المسندة", cls.join(" ، ")], slots.length && ["حصة النشاط الطلابي", slots.map(s => `${DAYS[s.d]} — الحصة ${PERIODS[s.p]}${s.c ? ` (${(api.className || (x => x))(s.c)})` : ""}`).join(" • ")], occ.length && ["الأيام والمناسبات", occ.map(o => `${o.t} (${ar(o.h)})`).join(" • ")], lsp.length && ["الفترات اللاصفية", lsp.join(" • ")], t.extra && ["مهام إضافية", t.extra]].filter(Boolean);
+  const tsg = obj(obj(t.sg)[tidOf(name)]); const ackOn = !!(t.ack || tsg.img);
   const sigImg = (src, h) => src ? `<img src="${src}" style="height:${U(h)};max-width:${U(45)};object-fit:contain;display:block;margin:${U(1)} auto 0">` : `<div style="height:${U(h)}"></div>`;
   return `<div style="position:relative;width:100%;height:100%;font-family:Tajawal,Cairo,sans-serif;color:#0f172a;direction:rtl;padding:${U(7)};box-sizing:border-box">
   <div style="position:absolute;inset:${U(4)};border:${U(.9)} solid #14485a;border-radius:${U(2)}"></div><div style="position:absolute;inset:${U(5.4)};border:${U(.3)} solid #c9a227;border-radius:${U(1.5)}"></div>
@@ -69,16 +73,16 @@ const paperHtml = (api, cfg, t, name, u) => {
   <div style="margin:${U(4)} ${U(6)} 0;font-size:${U(3.55)};font-weight:700;line-height:2.05;text-align:justify">${esc(BODY)}${cls.length ? ` <b style="color:#0b2d5c">(${esc(cls.join("، "))})</b>` : ""} ،،،</div>
   ${rows.length ? `<table style="margin:${U(4)} ${U(6)} 0;width:calc(100% - ${U(12)});border-collapse:collapse;font-size:${U(3)}"><tr><td colspan="2" style="background:#14596b;color:#fff;font-weight:900;text-align:center;padding:${U(1.4)};border-radius:${U(1)} ${U(1)} 0 0">بيان التكليف</td></tr>${rows.map(([a, b]) => `<tr><td style="width:${U(36)};background:#e6f1f4;color:#0b3a4a;font-weight:900;padding:${U(1.5)} ${U(2)};border:${U(.25)} solid #b8cfd7">${a}</td><td style="padding:${U(1.5)} ${U(2.5)};border:${U(.25)} solid #b8cfd7;font-weight:700;line-height:1.7">${esc(b)}</td></tr>`).join("")}</table>` : ""}
   <div style="text-align:center;margin-top:${U(5)};font-size:${U(3.9)};font-weight:900;color:#0b2d5c">جهدكم محلُّ التقدير … والمتميّز يستحق التكريم</div>
-  <div style="position:absolute;left:${U(12)};right:${U(12)};bottom:${t.ack ? U(34) : U(18)};display:grid;grid-template-columns:1fr ${U(30)} 1fr;align-items:start;text-align:center;font-size:${U(3.4)};font-weight:900">
+  <div style="position:absolute;left:${U(12)};right:${U(12)};bottom:${ackOn ? U(36) : U(18)};display:grid;grid-template-columns:1fr ${U(30)} 1fr;align-items:start;text-align:center;font-size:${U(3.4)};font-weight:900">
     <div>رائد النشاط<br><span style="color:#0b2d5c">${esc(cfg.lead || ACT_INFO.lead)}</span>${sigImg(cfg.leadSig, 13)}</div>
     <div><div style="width:${U(25)};height:${U(25)};margin:auto;border-radius:50%;border:${U(.5)} dashed #94a3b8;display:grid;place-items:center;color:#94a3b8;font-size:${U(3)}">الختم</div></div>
     <div>مدير المدرسة<br><span style="color:#0b2d5c">${esc(cfg.principal || ACT_INFO.principal)}</span>${sigImg(cfg.useMgr !== false ? cfg.mgrSig : "", 13)}</div></div>
-  ${t.ack ? `<div style="position:absolute;left:${U(12)};right:${U(12)};bottom:${U(13)};border:${U(.3)} solid #cfe0e6;border-radius:${U(1.5)};padding:${U(2)} ${U(3)};display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:${U(3)};font-size:${U(3)};font-weight:800;background:#f6fafb"><span>تبلّغت بالقرار — المعلم: ${esc(name || "")}</span><span>التوقيع: ...................</span><span>التاريخ: ....../....../${ar(ACT_INFO.year)}هـ</span></div>` : ""}
+  ${ackOn ? `<div style="position:absolute;left:${U(12)};right:${U(12)};bottom:${U(13)};border:${U(.3)} solid ${tsg.img ? "#86c5a4" : "#cfe0e6"};border-radius:${U(1.5)};padding:${U(1.6)} ${U(3)};display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:${U(3)};align-items:center;min-height:${U(15)};font-size:${U(3)};font-weight:800;background:${tsg.img ? "#f0fdf4" : "#f6fafb"}"><span>تبلّغت بالقرار — المعلم: <span style="color:#0b2d5c">${esc(name || "")}</span></span><span style="display:flex;align-items:center;gap:${U(1.5)}">التوقيع: ${tsg.img ? `<img src="${tsg.img}" style="height:${U(11)};max-width:${U(34)};object-fit:contain">` : "..................."}</span><span>التاريخ: ${tsg.at ? hij(new Date(tsg.at)) : `....../....../${ar(ACT_INFO.year)}هـ`}</span></div>` : ""}
   <div style="position:absolute;left:${U(9)};right:${U(9)};bottom:${U(7)};display:flex;justify-content:space-between;font-size:${U(2.4)};font-weight:700;color:#64748b;border-top:${U(.3)} solid #14596b;padding-top:${U(1)}"><span>${esc(ACT_INFO.dept)}</span><span>${esc(api.school || "")}</span></div>
 </div>`;
 };
 
-function printTk(api, cfg, list) {
+export function printTk(api, cfg, list) {
   const pages = list.flatMap(t => arr(t.names).map(n => `<section class="pg">${paperHtml(api, cfg, t, n, "mm")}</section>`)).join("");
   const html = `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>قرارات التكليف بحصة النشاط الطلابي</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet"><base href="${location.origin}/">
   <style>@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;background:#e5e7eb;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bar{position:sticky;top:0;z-index:9;background:#0b3a4a;color:#fff;padding:10px;text-align:center;font-family:Tajawal,sans-serif;font-weight:800}.bar button{font-family:inherit;font-weight:900;border:none;border-radius:10px;padding:8px 22px;background:#c9a227;color:#3b2a00;cursor:pointer;margin-right:10px}.pg{width:210mm;height:297mm;margin:6mm auto;background:#fff;page-break-after:always;overflow:hidden;box-shadow:0 4mm 10mm rgba(0,0,0,.15)}@media print{.bar{display:none}body{background:#fff}.pg{margin:0;box-shadow:none}}</style></head>
@@ -90,8 +94,8 @@ export function ActAssign({ api, canEdit = true, lead, principal }) {
   const [staff, setStaff] = useState([]); const [classes, setClasses] = useState([]); const [list, setList] = useState(null);
   const [cfg, setCfg] = useState({}); const [t, setT] = useState(blank()); const [pick, setPick] = useState(""); const [pad, setPad] = useState(false); const [msg, setMsg] = useState(""); const [pv, setPv] = useState(0);
   useEffect(() => { (async () => {
-    const [st, cl, L, c, mg] = await Promise.all([api.loadStaff ? api.loadStaff().catch(() => []) : [], api.classes ? api.classes().catch(() => []) : [], api.maGet(N.TK), api.maGet(N.CFG), api.mgrSig ? api.mgrSig().catch(() => "") : ""]);
-    setStaff(arr(st)); setClasses(arr(cl)); setList(Object.values(obj(L)).sort((a, b) => (b.at || 0) - (a.at || 0))); setCfg({ lead: lead || ACT_INFO.lead, principal: principal || ACT_INFO.principal, ...obj(c), mgrSig: mg || "" });
+    const [st, cl, L, c, mg, SG] = await Promise.all([api.loadStaff ? api.loadStaff().catch(() => []) : [], api.classes ? api.classes().catch(() => []) : [], api.maGet(N.TK), api.maGet(N.CFG), api.mgrSig ? api.mgrSig().catch(() => "") : "", api.maGet(N.SIG)]);
+    setStaff(arr(st)); setClasses(arr(cl)); setList(Object.values(obj(L)).map(x => ({ ...x, sg: obj(obj(SG)[x.id]) })).sort((a, b) => (b.at || 0) - (a.at || 0))); setCfg({ lead: lead || ACT_INFO.lead, principal: principal || ACT_INFO.principal, ...obj(c), mgrSig: mg || "" });
   })(); }, []);
   const flash = x => { setMsg(x); setTimeout(() => setMsg(""), 2000); };
   const set = (k, v) => setT(o => ({ ...o, [k]: v }));
@@ -99,7 +103,7 @@ export function ActAssign({ api, canEdit = true, lead, principal }) {
   const addName = n => { n = (n || "").trim(); if (n && !t.names.includes(n)) set("names", [...t.names, n]); setPick(""); };
   const save = async () => { if (!t.names.length) { alert("اختر اسم المعلم أولاً"); return null; } const no = t.no || (Math.max(0, ...arr(list).map(x => +x.no || 0)) + 1);
     const x = { ...t, id: t.id || "t" + Date.now().toString(36), no, at: t.at || Date.now(), upd: Date.now() };
-    const ok = await api.maPut(`${N.TK}/${x.id}`, x); if (ok === false) { flash("⚠️ تعذّر الحفظ"); return null; }
+    const { sg, ...rec } = x; const ok = await api.maPut(`${N.TK}/${x.id}`, rec); if (ok === false) { flash("⚠️ تعذّر الحفظ"); return null; }
     setList(L => [x, ...arr(L).filter(y => y.id !== x.id)]); setT(x); flash("✅ حُفظ القرار"); return x; };
   const del = async x => { if (!window.confirm(`حذف قرار تكليف «${x.names.join("، ")}»؟`)) return; await api.maPut(`${N.TK}/${x.id}`, null); setList(L => L.filter(y => y.id !== x.id)); if (t.id === x.id) setT(blank()); };
   const saveCfg = async c => { const n = { ...cfg, ...c }; setCfg(n); const { mgrSig, ...keep } = n; await api.maPut(N.CFG, keep); };
@@ -123,6 +127,7 @@ export function ActAssign({ api, canEdit = true, lead, principal }) {
           <div className="tk-chips">{classes.map(c => <button key={c.ck} className={`tk-chip ${t.cls.includes(c.ck) ? "on" : ""}`} disabled={!canEdit} onClick={() => tog("cls", c.ck)}>{c.n}</button>)}{!classes.length && <small style={{ color: "#94a3b8", fontWeight: 800 }}>لا توجد فصول في كشوف الموقع</small>}</div>
         </div>
         <div className="tk-card"><div className="tk-h"><i>٣</i>حصة النشاط الطلابي (اليوم والحصة)</div>
+          <label className="tk-row" style={{ fontWeight: 900, fontSize: 13 }}>يبدأ التكليف من<input type="date" className="tk-sel" style={{ width: 170 }} value={t.from || ""} disabled={!canEdit} onChange={e => set("from", e.target.value)} /><small style={{ color: "#64748b", fontWeight: 700 }}>{t.from ? hij(new Date(t.from + "T12:00:00")) : ""} — تُطلب التقارير من هذا التاريخ فقط</small></label>
           {t.slots.map((s, i) => <div key={i} className="tk-row"><select className="tk-sel" style={{ width: 120 }} value={s.d ?? ""} disabled={!canEdit} onChange={e => set("slots", t.slots.map((x, j) => j === i ? { ...x, d: +e.target.value } : x))}>{DAYS.map((d, k) => <option key={k} value={k}>{d}</option>)}</select>
             <select className="tk-sel" style={{ width: 130 }} value={s.p ?? ""} disabled={!canEdit} onChange={e => set("slots", t.slots.map((x, j) => j === i ? { ...x, p: +e.target.value } : x))}>{PERIODS.map((d, k) => <option key={k} value={k}>الحصة {d}</option>)}</select>
             <select className="tk-sel" style={{ flex: 1, minWidth: 130 }} value={s.c || ""} disabled={!canEdit} onChange={e => set("slots", t.slots.map((x, j) => j === i ? { ...x, c: e.target.value } : x))}><option value="">— الفصل (اختياري) —</option>{classes.map(c => <option key={c.ck} value={c.ck}>{c.n}</option>)}</select>
@@ -134,7 +139,7 @@ export function ActAssign({ api, canEdit = true, lead, principal }) {
           <div className="tk-h" style={{ marginTop: 4 }}><i>٥</i>الفترات اللاصفية (اختياري)</div>
           <div className="tk-chips">{Object.entries(LSP_PER).map(([k, v]) => <button key={k} className={`tk-chip ${t.lsp.includes(k) ? "on" : ""}`} disabled={!canEdit} onClick={() => tog("lsp", k)}>{v}</button>)}</div>
           <label style={{ display: "grid", gap: 4, fontWeight: 900, fontSize: 12.5, color: "#334155" }}>مهام إضافية (اختياري)<textarea className="tk-sel" style={{ minHeight: 56 }} disabled={!canEdit} value={t.extra} onChange={e => set("extra", e.target.value)} placeholder="مثال: الإشراف على النادي الثقافي، تنفيذ مسابقة القراءة…" /></label>
-          <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 800, fontSize: 13 }}><input type="checkbox" checked={!!t.ack} disabled={!canEdit} onChange={e => set("ack", e.target.checked)} /> إضافة خانة «تبلّغت بالقرار» لتوقيع المعلم</label>
+          <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 800, fontSize: 13 }}><input type="checkbox" checked={!!t.ack} disabled={!canEdit} onChange={e => set("ack", e.target.checked)} /> إضافة خانة «تبلّغت بالقرار» لتوقيع المعلم <small style={{ color: "#64748b" }}>(تظهر تلقائياً بتوقيعه متى وقّع من بوابته)</small></label>
         </div>
         <div className="tk-card"><div className="tk-h"><i>٦</i>التوقيعات</div>
           <div className="tk-row"><b style={{ minWidth: 110 }}>رائد النشاط</b><input className="tk-sel" style={{ flex: 1 }} value={cfg.lead || ""} disabled={!canEdit} onChange={e => setCfg(c => ({ ...c, lead: e.target.value }))} onBlur={() => saveCfg({})} /></div>
@@ -147,7 +152,7 @@ export function ActAssign({ api, canEdit = true, lead, principal }) {
       <div className="tk-prev"><div style={{ fontWeight: 900, color: "#0b3a4a", marginBottom: 8, display: "flex", justifyContent: "space-between" }}><span>👁️ معاينة القرار</span>{prevName && <span style={{ color: "#64748b", fontSize: 13 }}>{prevName}</span>}</div><div className="tk-paper" dangerouslySetInnerHTML={{ __html: html }} /></div>
     </div>
     <div className="tk-card"><div className="tk-h"><i>📂</i>القرارات المحفوظة</div>
-      <div className="tk-list">{list.map(x => <div key={x.id} className="tk-it"><span style={{ fontSize: 24 }}>📄</span><div style={{ flex: 1, minWidth: 200 }}><b>{x.names.join("، ")}</b><small>رقم {ar(x.no)} • {hij(new Date(x.at))} • {arr(x.cls).length ? arr(x.cls).map(api.className || (y => y)).join("، ") : "بدون فصول"} • {ar(arr(x.occ).length)} مناسبات</small></div>
+      <div className="tk-list">{list.map(x => <div key={x.id} className="tk-it"><span style={{ fontSize: 24 }}>📄</span><div style={{ flex: 1, minWidth: 200 }}><b>{x.names.join("، ")}</b><span style={{ display: "flex", gap: 5, flexWrap: "wrap", margin: "3px 0" }}>{x.names.map(n => obj(obj(x.sg)[tidOf(n)]).img ? <span key={n} style={{ fontSize: 11.5, fontWeight: 900, color: "#15803d", background: "#dcfce7", borderRadius: 8, padding: "1px 8px" }}>✍️ وقّع {x.names.length > 1 ? n.split(" ")[0] : "المعلم"} بالعلم</span> : <span key={n} style={{ fontSize: 11.5, fontWeight: 900, color: "#b45309", background: "#fef3c7", borderRadius: 8, padding: "1px 8px" }}>⏳ لم يوقّع {x.names.length > 1 ? n.split(" ")[0] : "المعلم"} بعد</span>)}</span><small>رقم {ar(x.no)} • {hij(new Date(x.at))} • {arr(x.cls).length ? arr(x.cls).map(api.className || (y => y)).join("، ") : "بدون فصول"} • {ar(arr(x.occ).length)} مناسبات</small></div>
         <button className="tk-b" onClick={() => { setT({ ...blank(), ...x }); setPv(0); window.scrollTo({ top: 0, behavior: "smooth" }); }}>✏️ فتح</button><button className="tk-b g" onClick={() => printTk(api, cfg, [x])}>🖨 طباعة</button>{canEdit && <button className="tk-b r" onClick={() => del(x)}>🗑</button>}</div>)}
         {!list.length && <div style={{ color: "#94a3b8", fontWeight: 800, textAlign: "center", padding: 14 }}>لا توجد قرارات محفوظة بعد — اختر المعلم واحفظ أول قرار</div>}</div></div>
     {pad && SigPad && <SigPad title="توقيع رائد النشاط" onCancel={() => setPad(false)} onDone={img => { setPad(false); saveCfg({ leadSig: img }); }} />}

@@ -7,6 +7,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { LSP_WEEKS, LSP_PER, LSP_RULES, OCC_LIST, ACT_INFO } from "./actSeed.js";
 import { ActAssign } from "./ActAssign.jsx";
+import { ActAlerts, ActTeachers } from "./ActTeach.jsx";
 
 const N = { CFG: "school-actp/cfg", LSP: "school-actp/lsp", OCC: "school-actp/occ", IMG: "school-actp-img" };
 const C = { d: "#0b3a4a", t: "#14596b", t2: "#1f7488", l: "#e6f1f4", g: "#c9a227", o: "#f4a259", oc: "#cfe6ec" };
@@ -248,7 +249,7 @@ async function printRegister(api, D, O, cfg, part) {
 export function ActPlans({ api, me, canEdit = true, plan0 = "lsp" }) {
   const [plan, setPlan] = useState(plan0); useEffect(() => setPlan(plan0), [plan0]);
   const [cfg, setCfg] = useState(null); const [D, setD] = useState(null); const [O, setO] = useState(null);
-  const [msg, setMsg] = useState(""); const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(""); const [jump, setJump] = useState({ k: 0 });
   useEffect(() => { (async () => { const [c, d, o] = await Promise.all([api.maGet(N.CFG), api.maGet(N.LSP), api.maGet(N.OCC)]); setCfg({ start: "2026-08-23", lead: ACT_INFO.lead, principal: ACT_INFO.principal, deputy: "", own: {}, ...obj(c) }); setD({ s: {}, m: {}, w: {}, p: {}, ...obj(d) }); setO(obj(o)); })(); }, []);
   const flash = t => { setMsg(t); setTimeout(() => setMsg(""), 1800); };
   const put = async (path, v) => { const ok = await api.maPut(path, v); if (ok === false) flash("⚠️ تعذّر الحفظ — تحقق من الاتصال"); return ok; };
@@ -259,11 +260,14 @@ export function ActPlans({ api, me, canEdit = true, plan0 = "lsp" }) {
       <button className={plan === "lsp" ? "on" : ""} onClick={() => setPlan("lsp")}>🕒 خطة برامج الفترات اللاصفية</button>
       <button className={plan === "occ" ? "on" : ""} onClick={() => setPlan("occ")}>🇸🇦 الأيام الوطنية والمناسبات العالمية</button>
       <button className={plan === "tk" ? "on" : ""} onClick={() => setPlan("tk")}>📝 قرارات التكليف</button>
+      <button className={plan === "tm" ? "on" : ""} onClick={() => setPlan("tm")}>👥 ملفات المعلمين</button>
       <button className={plan === "cfg" ? "on" : ""} onClick={() => setPlan("cfg")}>⚙️ بيانات السجل</button>
       <button className="ap-b g" style={{ marginRight: "auto" }} disabled={!!busy} onClick={() => run("all", () => printRegister(api, D, O, cfg, "all"))}>{busy === "all" ? "⏳ يُجهَّز السجل…" : "📘 طباعة السجل الكامل بالغلاف"}</button>
     </div>
-    {plan === "lsp" && <Lsp {...{ api, cfg, D, setD, O, put, canEdit, run, busy, flash }} />}
-    {plan === "occ" && <Occ {...{ api, cfg, D, O, setO, put, canEdit, run, busy }} />}
+    {plan !== "cfg" && <ActAlerts api={api} tick={plan + jump.k} onGo={g => { setJump({ ...g, k: Date.now() }); setPlan(g.plan); }} />}
+    {plan === "lsp" && <Lsp key={"l" + jump.k} jw={jump.plan === "lsp" ? jump.w : 0} jv={jump.plan === "lsp" ? jump.view : ""} {...{ api, cfg, D, setD, O, put, canEdit, run, busy, flash }} />}
+    {plan === "occ" && <Occ key={"o" + jump.k} jo={jump.plan === "occ" ? jump.o : null} {...{ api, cfg, D, O, setO, put, canEdit, run, busy }} />}
+    {plan === "tm" && <ActTeachers key={"t" + jump.k} api={api} canEdit={canEdit} tid0={jump.plan === "tm" ? jump.tid : ""} />}
     {plan === "tk" && <ActAssign api={api} canEdit={canEdit} lead={cfg.lead} principal={cfg.principal} />}
     {plan === "cfg" && <Cfg {...{ cfg, setCfg, put, canEdit, flash }} />}
     {msg && <div className="ap-msg">{msg}</div>}
@@ -280,9 +284,9 @@ function Hero({ api, cfg, oc, title, sub, kpis, pct, children }) {
 }
 
 // ═════════════ الفترات اللاصفية
-function Lsp({ api, cfg, D, setD, put, canEdit, run, busy, flash }) {
+function Lsp({ api, cfg, D, setD, put, canEdit, run, busy, flash, jw, jv }) {
   const today = new Date(); const curW = Math.max(1, Math.min(16, Math.floor((today - new Date(cfg.start + "T00:00:00")) / 864e5 / 7) + 1));
-  const [wn, setWn] = useState(curW); const [view, setView] = useState("weeks"); const [pg, setPg] = useState(null); const [q, setQ] = useState(""); const [pf, setPf] = useState("");
+  const [wn, setWn] = useState(jw || curW); const [view, setView] = useState(jv || "weeks"); const [pg, setPg] = useState(null); const [q, setQ] = useState(""); const [pf, setPf] = useState("");
   const w = LSP_WEEKS[wn - 1]; const S = wkStats(D, w); const W = obj(obj(D.w)[wn]);
   const all = LSP_WEEKS.reduce((a, x) => { const s = wkStats(D, x); a.y += s.y; a.mins += s.mins; return a; }, { y: 0, mins: 0 });
   const evC = Object.values(obj(D.w)).reduce((a, x) => a + Object.keys(obj(obj(x).imgs)).length, 0) + Object.values(obj(D.p)).reduce((a, x) => a + Object.keys(obj(obj(x).imgs)).length, 0);
@@ -360,8 +364,8 @@ function Progs({ api, cfg, D, setD, put, canEdit, pg, setPg, q, setQ, pf, setPf,
 }
 
 // ═════════════ الأيام الوطنية والمناسبات
-function Occ({ api, cfg, O, setO, put, canEdit, run, busy }) {
-  const [op, setOp] = useState(null); const now = new Date();
+function Occ({ api, cfg, O, setO, put, canEdit, run, busy, jo }) {
+  const [op, setOp] = useState(jo ?? null); const now = new Date();
   const done = OCC_LIST.filter((_, i) => obj(O[i]).st === "done").length;
   const evC = OCC_LIST.reduce((a, _, i) => a + Object.keys(obj(obj(O[i]).imgs)).length, 0);
   const sesD = OCC_LIST.reduce((a, _, i) => a + (+obj(O[i]).ses || 0), 0); const sesT = OCC_LIST.reduce((a, o) => a + o.n, 0);
