@@ -122,7 +122,19 @@ export function ExtEvalPage({ api, me }) {
   // فحص أقسام الموقع (عدّ سطحي سريع لا يحمّل البيانات)
   const scan = async () => { setCnt({}); const ks = Object.entries(SRC).filter(([, v]) => v[3]); const out = {};
     await Promise.all(ks.map(async ([k, v]) => { try { const r = await fetch(`${api.fb}/school/${v[3]}.json?shallow=true`); const j = await r.json(); out[k] = j && typeof j === "object" ? Object.keys(j).length : 0; } catch { out[k] = null; } }));
-    setCnt(out); toast("🔎 حُدّثت أعداد شواهد الموقع"); };
+    setCnt(out); toast("🔎 حُدّثت أعداد شواهد الموقع"); return out; };
+  // ⚡ الشواهد التلقائية: كل قسم في الموقع فيه أعمال فعلية يُعتمد شاهداً لمؤشراته — دون رفع أي ملف، ويُحدَّث عدد الأعمال في الشواهد السابقة
+  const [auto, setAuto] = useState(false);
+  const autoEv = async () => { if (!window.confirm("سيُفحص الموقع ويُعتمد كل قسم فيه أعمال فعلية شاهداً لمؤشراته تلقائياً (دون حذف أي شاهد). متابعة؟")) return; setAuto(true);
+    try { const C = await scan(); const P = []; let nI = 0, nA = 0, nU = 0; const FM2 = { ...FM };
+      for (const I of EXT_IND) { if (sOf(I.id).na) continue; const have = obj(FM2[I.id]); let hit = false;
+        for (const k of I.w) { const v = SRC[k]; const c = C[k]; if (!v || !v[3] || !c) continue; const ex = Object.entries(have).find(([, f]) => f && f.k === "site" && f.sk === k);
+          if (ex) { if (ex[1].cnt !== c) { P.push([`${NODE}/fm/${I.id}/${ex[0]}/cnt`, c]); FM2[I.id] = { ...obj(FM2[I.id]), [ex[0]]: { ...ex[1], cnt: c } }; nU++; } continue; }
+          const id = fid(); const m = { n: v[1], k: "site", sk: k, e: -1, cnt: c, at: Date.now(), by, auto: 1 }; P.push([`${NODE}/fm/${I.id}/${id}`, m]); FM2[I.id] = { ...obj(FM2[I.id]), [id]: m }; nA++; hit = true; }
+        if (hit) nI++; }
+      for (let i = 0; i < P.length; i += 8) await Promise.all(P.slice(i, i + 8).map(([p, v]) => api.maPut(p, v)));
+      setFM(FM2); toast(nA || nU ? `⚡ أُضيف ${ar(nA)} شاهداً من أعمال المدرسة لـ ${ar(nI)} مؤشراً${nU ? ` • حُدّث ${ar(nU)}` : ""}` : "✅ كل شواهد الموقع معتمدة ومحدّثة");
+    } catch { toast("⚠️ تعذّر إكمال الشواهد التلقائية"); } setAuto(false); };
   useEffect(() => { if (!ld) scan(); }, [ld]);
   // إضافة شاهد
   const addFile = async (id, e, f, x = "") => { if (!f) return; const isPdf = /pdf/i.test(f.type) || /\.pdf$/i.test(f.name); const isImg = /^image\//.test(f.type);
@@ -171,7 +183,7 @@ export function ExtEvalPage({ api, me }) {
     <div className="xe-tool"><input className="xe-in" style={{ flex: "1 1 200px" }} value={q} onChange={e => setQ(e.target.value)} placeholder="🔎 ابحث في المؤشرات ودلالات التحقق…" />
       <select className="xe-in" value={flt} onChange={e => setFlt(e.target.value)}><option value="">كل المؤشرات</option><option value="todo">لم يكتمل تقييمها</option><option value="noev">بلا شواهد مرفوعة</option><option value="n">فيها جزئي/غير متحقق</option><option value="na">لا ينطبق</option></select>
       <button className="xe-b" onClick={() => setOpen(o => Object.keys(o).length ? {} : Object.fromEntries(L.map(I => [I.id, 1])))}>{Object.keys(open).length ? "▲ طيّ الكل" : "▼ فتح الكل"}</button>
-      <button className="xe-b" onClick={scan}>🔎 فحص شواهد الموقع</button><button className="xe-b" onClick={() => setEd({ ...cfg })}>⚙️ بيانات الغلاف</button>
+      <button className="xe-b" onClick={autoEv} disabled={auto} style={{ background: "linear-gradient(135deg,#0b2545,#1e4b8f)", color: "#f5d77a", borderColor: "#0b2545" }}>{auto ? "⏳ جارٍ الاعتماد…" : "⚡ الشواهد التلقائية من الموقع"}</button><button className="xe-b" onClick={scan}>🔎 فحص شواهد الموقع</button><button className="xe-b" onClick={() => setEd({ ...cfg })}>⚙️ بيانات الغلاف</button>
       <button className="xe-b gd" style={{ marginInlineStart: "auto" }} onClick={() => setPr({ cover: 1, sum: 1, ind: 1, sg: 0, att: 0, only: dom || "" })}>🖨 طباعة الملف</button></div>
     {msg && <div style={{ position: "fixed", bottom: 18, insetInline: 0, margin: "0 auto", width: "fit-content", zIndex: 950, background: "#0b2545", color: "#fff", borderRadius: 999, padding: "8px 18px", fontWeight: 900, boxShadow: "0 10px 30px rgba(0,0,0,.3)" }}>{msg}</div>}
     {L.map(I => { const d = domOf(I.d); const s = sOf(I.id); const r = score(I, s); const F = files(I.id); const op = !!open[I.id]; const n = EXT_IND.indexOf(I) + 1; const lv = lvl(r.pct); const A = ai[I.id];
