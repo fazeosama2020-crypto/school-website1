@@ -111,7 +111,7 @@ export function computeAlerts(X, now = new Date()) {
   const A = []; const { D, O, cfg, by, sub } = X;
   const WM = []; LSP_WEEKS.forEach(w => { const end = dayDate(cfg.start, w.n, 4); end.setHours(23, 59); if (now <= end) return; const miss = w.rows.filter(r => !obj(D.s)[slot(w.n, r.d, r.k)]).length; if (miss) WM.push({ w: w.n, miss, end }); });
   if (WM.length === 1) A.push({ lv: 3, ic: "📅", t: `الأسبوع ${WN[WM[0].w - 1]}: ${ar(WM[0].miss)} فترة لم يُرصد تنفيذها`, d: `انتهى الأسبوع في ${hij(WM[0].end)} — حدّد «نُفّذ / لم ينفذ» لكل فترة`, go: { plan: "lsp", w: WM[0].w } });
-  else if (WM.length > 1) A.push({ lv: 3, ic: "📅", t: `${ar(WM.length)} أسابيع منتهية فيها ${ar(WM.reduce((a, x) => a + x.miss, 0))} فترة لم يُرصد تنفيذها`, d: "الأسابيع: " + WM.map(x => WN[x.w - 1]).join("، ") + " — ابدأ بالأقدم", go: { plan: "lsp", w: WM[0].w } });
+  else if (WM.length > 1) A.push({ lv: 3, ic: "📅", t: `${ar(WM.length)} ${WM.length <= 10 ? "أسابيع منتهية" : "أسبوعاً منتهياً"} فيها ${ar(WM.reduce((a, x) => a + x.miss, 0))} فترة لم يُرصد تنفيذها`, d: "الأسابيع: " + WM.map(x => WN[x.w - 1]).join("، ") + " — ابدأ بالأقدم", go: { plan: "lsp", w: WM[0].w } });
   OCC_LIST.forEach((o, i) => { const d = new Date(o.gd + "T23:59:00"); const dd = Math.ceil((new Date(o.gd + "T12:00:00") - now) / 864e5); const R = obj(O[i]);
     if (now > d && !R.st) A.push({ lv: 3, ic: "🇸🇦", t: `${o.t}: مرّ تاريخها ولم تُوثّق`, d: `${o.h} هـ — سجّل حالة التنفيذ وأضف الشواهد`, go: { plan: "occ", o: i } });
     else if (R.st === "done" && !Object.keys(obj(R.imgs)).length) A.push({ lv: 2, ic: "📷", t: `${o.t}: نُفّذت بلا صور شواهد`, d: "أضف صور الاحتفاء بالمناسبة لتكتمل في السجل", go: { plan: "occ", o: i } });
@@ -289,3 +289,14 @@ export function ActMy({ api, me }) {
       </div></div></div>}
   </div>;
 }
+
+// ═════ ملخّصات خفيفة لصفحة «يومي»
+export async function myActStatus(api, name) {
+  const X = await loadAll(api); const k = tidOf(name); const mine = X.by[k]; const now = new Date();
+  const decs = mine ? mine.decs : []; const tk = decs.length ? tasksOf(decs, X.cfg.start) : { T: [], lsp: [] }; const S = obj(X.sub[k]);
+  const st = tk.T.map(t => stOf(t, S[t.key], now));
+  const P = progsOf(name, X.cfg, tk.lsp).filter(p => p.at.some(a => dayDate(X.cfg.start, a.w, a.d) <= now) && !Object.keys(obj(obj(obj(X.D.p)[progKey(p.t)]).imgs)).length);
+  if (!decs.length && !P.length) return null;
+  return { unsigned: decs.filter(d => !obj(obj(d.sg)[k]).img).length, late: st.filter(s => s === "late" || s === "ret").length, open: st.filter(s => s === "open").length, progNeed: P.length };
+}
+export async function actAlertsCount(api) { const A = computeAlerts(await loadAll(api)); const R = A.filter(a => a.lv === 3); return { red: R.length, top: R[0] ? R[0].t : "" }; }
