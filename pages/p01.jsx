@@ -1,6 +1,6 @@
 // ⚙️ صفحات مُستخرجة من App.jsx تُحمَّل عند فتحها فقط (تخفيف الموقع)
 import React, { useEffect, useRef, useState } from "react";
-import { ABSX, AG_CSS, AG_TYPES, AL_A, AL_CSS, AL_GRID, AL_INK, AL_L, ANN_AUDIENCES, ANN_FX_CSS, ASM_CFG, ASM_CSS, ASM_DP_RULE, ASM_NODE, ASM_PCSS, ASM_Q, ASM_ST, AT_CM, AT_CSS, AT_EV, AT_EVL, AT_FQ, AT_LOG, AT_NODE, AT_ROLES, AT_ST, AgAlertCard, AlNotify, AnnAudience, AnnDateLine, AnnT, AnnViews, AtCmBox, AtCmView, AtStars, Badge, CVW_CSS, CV_ALERT_CSS, CreativeAnnouncementsView, DB, DU_AT, DU_SIG, DU_TY, ExcReport, GD_ABS_SUMMON, GD_CSS, GD_LATE_WARN, HD_CSS, HD_NODE, HD_T, IN_CSS, InPer, LIC_NODE, MA_ATT, MA_CSS, MA_IDX, MA_LATE, MA_LV, MA_META, MA_ROSTER, MNAV_CSS, NAV_TOOL_DESC, NoticeAdmin, PT_CSS, PT_EXC, PT_PREP, PT_STAFF, PosterStudio, PublicComments, RichEditor, SIDX, SP, STT_CSS, Sticker, StudentAbsencePage, TT_ABS, TT_CFG, TT_LOG, TT_NODE, TT_ORD, TT_PDF, UalDefyAdmin, absxExcPatch, absxRec, absxS, agAlerts, agAr, agChime, agDate, agDay, agFmt, agKey, agLeft, agMin, agPhase, agSave, agType, agUk, alEsc, alLegend, alSvgTrend, alSvgWeek, annCompressHtml, annDefyAlert, annFit, annGToHijri, annTitleClean, asmCut, asmDP, asmDays, asmEff, asmHas, asmHij, asmK, asmLateM, asmMine, asmPast, asmTeachers, asmWeek, atGetSeen, atId, atItems, atLate, atPeople, atSetSeen, atTasks, atUpdates, cvChime, cvLoad, cvMatch, cvNorm, cvTeachers, cx, duAst, duDue, duLoad, duSigOf, fbPatch, fbRange, gdInviteAfter, gdLvl, gdNextDays, hdParse, inHdr, inOpen, inPeriod, inSig, licHash, licNormId, loadXLSX, maAr, maArr, maClassName, maClasses, maDate, maDay, maGet, maGreg, maHijri, maKey, maNormDay, maOff, maPad, maPut, maWorkDay, mlFmtT, mlToMin, navStyleOf, printWindow, psImgs, psTxt, ptEsc, ptId, ptObj, ptVals, pushSend, sidxAbs, spxCompute, spxLoad, stickerRot, sttFindMe, sttPlan, sttWkLoad, ttAbsLbl, ttAbsRng, ttClean, ttDayIdx, ttFixTimes, ttFresh, ttPTo, ualNext, useAgenda, weekLabel } from "../App.jsx";
+import { AnnAckBox, AnnAckPick, AnnAckGuardian, annAckApi, ABSX, AG_CSS, AG_TYPES, AL_A, AL_CSS, AL_GRID, AL_INK, AL_L, ANN_AUDIENCES, ANN_FX_CSS, ASM_CFG, ASM_CSS, ASM_DP_RULE, ASM_NODE, ASM_PCSS, ASM_Q, ASM_ST, AT_CM, AT_CSS, AT_EV, AT_EVL, AT_FQ, AT_LOG, AT_NODE, AT_ROLES, AT_ST, AgAlertCard, AlNotify, AnnAudience, AnnDateLine, AnnT, AnnViews, AtCmBox, AtCmView, AtStars, Badge, CVW_CSS, CV_ALERT_CSS, CreativeAnnouncementsView, DB, DU_AT, DU_SIG, DU_TY, ExcReport, GD_ABS_SUMMON, GD_CSS, GD_LATE_WARN, HD_CSS, HD_NODE, HD_T, IN_CSS, InPer, LIC_NODE, MA_ATT, MA_CSS, MA_IDX, MA_LATE, MA_LV, MA_META, MA_ROSTER, MNAV_CSS, NAV_TOOL_DESC, NoticeAdmin, PT_CSS, PT_EXC, PT_PREP, PT_STAFF, PosterStudio, PublicComments, RichEditor, SIDX, SP, STT_CSS, Sticker, StudentAbsencePage, TT_ABS, TT_CFG, TT_LOG, TT_NODE, TT_ORD, TT_PDF, UalDefyAdmin, absxExcPatch, absxRec, absxS, agAlerts, agAr, agChime, agDate, agDay, agFmt, agKey, agLeft, agMin, agPhase, agSave, agType, agUk, alEsc, alLegend, alSvgTrend, alSvgWeek, annCompressHtml, annDefyAlert, annFit, annGToHijri, annTitleClean, asmCut, asmDP, asmDays, asmEff, asmHas, asmHij, asmK, asmLateM, asmMine, asmPast, asmTeachers, asmWeek, atGetSeen, atId, atItems, atLate, atPeople, atSetSeen, atTasks, atUpdates, cvChime, cvLoad, cvMatch, cvNorm, cvTeachers, cx, duAst, duDue, duLoad, duSigOf, fbPatch, fbRange, gdInviteAfter, gdLvl, gdNextDays, hdParse, inHdr, inOpen, inPeriod, inSig, licHash, licNormId, loadXLSX, maAr, maArr, maClassName, maClasses, maDate, maDay, maGet, maGreg, maHijri, maKey, maNormDay, maOff, maPad, maPut, maWorkDay, mlFmtT, mlToMin, navStyleOf, printWindow, psImgs, psTxt, ptEsc, ptId, ptObj, ptVals, pushSend, sidxAbs, spxCompute, spxLoad, stickerRot, sttFindMe, sttPlan, sttWkLoad, ttAbsLbl, ttAbsRng, ttClean, ttDayIdx, ttFixTimes, ttFresh, ttPTo, ualNext, useAgenda, weekLabel } from "../App.jsx";
 
 function AITeacherPage() {
   const CLAUDE_API_KEY = import.meta.env.VITE_CLAUDE_API_KEY || "";
@@ -2617,7 +2617,7 @@ function AnnouncementsPage({ announcements, setAnnouncements, saveAnnouncements,
                        fontSize:13, lineHeight:1.8, resize:"vertical", fontFamily:"'Cairo',sans-serif",
                        boxSizing:"border-box", outline:"none", marginBottom:8 }} />
 
-            <AnnDatePicker ann={newAnn} setAnn={setNewAnn} /><AnnDefyPick ann={newAnn} setAnn={setNewAnn} />
+            <AnnDatePicker ann={newAnn} setAnn={setNewAnn} /><AnnDefyPick ann={newAnn} setAnn={setNewAnn} /><React.Suspense fallback={null}><AnnAckPick api={annAckApi()} ann={newAnn} setAnn={setNewAnn} /></React.Suspense>
             {/* التصنيف والأولوية */}
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginBottom:10 }}>
               <select value={newAnn.category} onChange={e=>setNewAnn(p=>({...p,category:e.target.value}))}
@@ -2696,7 +2696,7 @@ function AnnouncementsPage({ announcements, setAnnouncements, saveAnnouncements,
                     <DebField as="textarea" value={editAnn.content.replace(/<[^>]*>/g,'')}
                       onChange={e=>setEditAnn(p=>({...p,content:e.target.value}))} rows={3}
                       style={{ width:"100%", padding:"8px 10px", borderRadius:10, border:"1.5px solid #e2e8f0", fontSize:12, resize:"vertical", fontFamily:"'Cairo',sans-serif", boxSizing:"border-box", outline:"none", marginBottom:8, lineHeight:1.8 }} />
-                    <AnnDatePicker ann={editAnn} setAnn={setEditAnn} /><AnnDefyPick ann={editAnn} setAnn={setEditAnn} />
+                    <AnnDatePicker ann={editAnn} setAnn={setEditAnn} /><AnnDefyPick ann={editAnn} setAnn={setEditAnn} /><React.Suspense fallback={null}><AnnAckPick api={annAckApi()} ann={editAnn} setAnn={setEditAnn} /></React.Suspense>
                     <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:6, marginBottom:8 }}>
                       <select value={editAnn.category} onChange={e=>setEditAnn(p=>({...p,category:e.target.value}))}
                         style={{ padding:"7px 8px", borderRadius:8, border:"1.5px solid #e2e8f0", fontSize:12, fontFamily:"'Cairo',sans-serif", outline:"none" }}>
@@ -2868,7 +2868,7 @@ function AnnouncementsPage({ announcements, setAnnouncements, saveAnnouncements,
               ))}
             </div>
             <RichEditor value={newAnn.content} onChange={v => setNewAnn(p => ({...p, content: v}))} />
-            <AnnDatePicker ann={newAnn} setAnn={setNewAnn} /><AnnDefyPick ann={newAnn} setAnn={setNewAnn} />
+            <AnnDatePicker ann={newAnn} setAnn={setNewAnn} /><AnnDefyPick ann={newAnn} setAnn={setNewAnn} /><React.Suspense fallback={null}><AnnAckPick api={annAckApi()} ann={newAnn} setAnn={setNewAnn} /></React.Suspense>
             <div className="flex gap-3 flex-wrap items-center">
               <select value={newAnn.category} onChange={e => setNewAnn(p => ({...p, category: e.target.value}))}
                 className="px-4 py-2.5 rounded-xl border-2 border-gray-200 text-sm focus:outline-none">
@@ -2928,7 +2928,7 @@ function AnnouncementsPage({ announcements, setAnnouncements, saveAnnouncements,
                   ))}
                 </div>
                 <RichEditor value={editAnn.content} onChange={v => setEditAnn(p => ({...p, content: v}))} />
-                <AnnDatePicker ann={editAnn} setAnn={setEditAnn} /><AnnDefyPick ann={editAnn} setAnn={setEditAnn} />
+                <AnnDatePicker ann={editAnn} setAnn={setEditAnn} /><AnnDefyPick ann={editAnn} setAnn={setEditAnn} /><React.Suspense fallback={null}><AnnAckPick api={annAckApi()} ann={editAnn} setAnn={setEditAnn} /></React.Suspense>
                 <div className="flex gap-2 flex-wrap items-center">
                   <select value={editAnn.category} onChange={e => setEditAnn(p => ({...p, category: e.target.value}))}
                     className="px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white">
