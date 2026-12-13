@@ -177,7 +177,7 @@ function GuardianPortal({ onBack }) {
   const updNote = nx => setD(p => ({ ...p, notes: p.notes.map(y => y.id === nx.id ? nx : y) }));
   const excSt = s => s === "ok" ? ["✅ مقبول", "#dcfce7", "#15803d"] : s === "no" ? ["❌ مرفوض", "#fee2e2", "#b91c1c"] : ["⏳ قيد المراجعة", "#fef3c7", "#b45309"];
   const disc = gdDisc(d);
-  const tabs = [...(remOn ? [["rem", "📐 أسئلتي العلاجية"]] : []), ["file", "🧾 الملف الشامل"], ["attx", "📈 مؤشرات المواظبة"], ["uniform", "👔 الزي المدرسي"], ["wk", "📬 ملخص الأسبوع"], ["grades", "📊 درجاتي ومستواي"], ["p1", "🎓 نتائج الفترة"], ["qrn", "📖 حلقة القرآن"], ["tt", "🗓️ جدولي"], ["perf", "📈 تقريري"], ["pnotes", "📒 ملاحظات الحصص"], ["level", "📊 المستوى"], ["week", "🏅 الأسبوع والأوسمة"], ["abs", `🚫 الغياب${d ? ` (${maAr(d.abs.length)})` : ""}`], ["late", `⏰ التأخر${d ? ` (${maAr(d.lat.length)})` : ""}`], ["beh", `📝 السلوك${d && d.bn ? ` (${maAr(d.bn.length)})` : ""}`], ["alerts", `📨 التنبيهات والدعوات${d && d.reps && d.reps.filter(GD_PENDING).length ? ` (${maAr(d.reps.filter(GD_PENDING).length)} جديد)` : ""}`], ["daily", "📒 المتابعة اليومية"], ["ann", "📣 الإعلانات"], ["exc", "📝 الأعذار"], ["note", "💬 ملاحظة للمدرسة"], ["voice", `🗣️ صوتك مسموع${vUn && tab !== "voice" ? ` 🔴 ${maAr(vUn)} رد جديد` : ""}`], ["talent", "🌟 اكتشف موهبتك"]];
+  const tabs = [...(remOn ? [["rem", "📐 أسئلتي العلاجية"]] : []), ["file", "🧾 الملف الشامل"], ["grades", "🎓 نتائجي واختباراتي"], ["attx", "📈 مؤشرات المواظبة"], ["uniform", "👔 الزي المدرسي"], ["wk", "📬 ملخص الأسبوع"], ["qrn", "📖 حلقة القرآن"], ["tt", "🗓️ جدولي"], ["perf", "📈 تقريري"], ["pnotes", "📒 ملاحظات الحصص"], ["level", "📊 المستوى"], ["week", "🏅 الأسبوع والأوسمة"], ["abs", `🚫 الغياب${d ? ` (${maAr(d.abs.length)})` : ""}`], ["late", `⏰ التأخر${d ? ` (${maAr(d.lat.length)})` : ""}`], ["beh", `📝 السلوك${d && d.bn ? ` (${maAr(d.bn.length)})` : ""}`], ["alerts", `📨 التنبيهات والدعوات${d && d.reps && d.reps.filter(GD_PENDING).length ? ` (${maAr(d.reps.filter(GD_PENDING).length)} جديد)` : ""}`], ["daily", "📒 المتابعة اليومية"], ["ann", "📣 الإعلانات"], ["exc", "📝 الأعذار"], ["note", "💬 ملاحظة للمدرسة"], ["voice", `🗣️ صوتك مسموع${vUn && tab !== "voice" ? ` 🔴 ${maAr(vUn)} رد جديد` : ""}`], ["talent", "🌟 اكتشف موهبتك"]];
   return (
     <div className="ma pt px-3 md:px-6 py-5" dir="rtl" style={{ minHeight: "100vh", background: disc ? disc.b.bg : "linear-gradient(180deg,#eff6ff,#f8fafc)", transition: "background .6s" }}>
       <style>{MA_CSS + PT_CSS + GD_CSS + (typeof scCSS !== "undefined" ? scCSS : "") + (disc ? `.gd-hero{box-shadow:0 0 0 3px ${disc.b.c2},0 24px 50px -30px ${disc.b.c}!important}.gd-tabs .on{background:${disc.b.c}!important;border-color:${disc.b.c}!important}` : "")}</style>
@@ -238,7 +238,7 @@ function GuardianPortal({ onBack }) {
         <div className="gd-tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><GdIco n={GD_TABI[k] || "file"} s={16} />{String(l).replace(/^[^؀-ۿ]+/, "")}</button>)}</div>
         {!d ? <div className="p-10 text-center font-bold text-gray-400">جاري التحميل…</div> : (
           <div className="grid gap-3">
-            {tab === "file" && <GuardianDossier me={me} d={d} setTab={setTab} onRep={v => setD(x => ({ ...x, reps: [v, ...maArr(x.reps)] }))} />}{tab === "p1" && <React.Suspense fallback={RD_WAIT}><PeriodStudent api={perApi()} me={me} /></React.Suspense>}{tab === "qrn" && <React.Suspense fallback={RD_WAIT}><QuranStudent api={qrnApi()} me={me} /></React.Suspense>}{tab === "perf" && <GuardianPerf me={me} />}{tab === "pnotes" && <GuardianPeriodNotes me={me} />}
+            {tab === "file" && <GuardianDossier me={me} d={d} setTab={setTab} onRep={v => setD(x => ({ ...x, reps: [v, ...maArr(x.reps)] }))} />}{tab === "qrn" && <React.Suspense fallback={RD_WAIT}><QuranStudent api={qrnApi()} me={me} /></React.Suspense>}{tab === "perf" && <GuardianPerf me={me} />}{tab === "pnotes" && <GuardianPeriodNotes me={me} />}
             {tab === "level" && (d.cls.length ? d.cls.map((r, i) => (
               <div key={i} className="pt-item">
                 <div className="flex items-center justify-between flex-wrap gap-2"><b style={{ fontSize: 15 }}>📚 {r.subject || "تقييم عام"} <small style={{ fontSize: 12, color: "#7c3aed" }}>{pLabel(r.pm, r.pk)}</small></b><span style={{ fontSize: 12, fontWeight: 800, color: "#64748b" }}>👤 {r.teacher}{r.at ? " • " + ptWhen(r.at) : ""}</span></div>
@@ -255,7 +255,7 @@ function GuardianPortal({ onBack }) {
             {tab === "uniform" && <React.Suspense fallback={RD_WAIT}><UniformGuardian api={ufApi()} me={{ sid: String(me.sid), ck: me.ck, name: me.name }} /></React.Suspense>}
             {tab === "rem" && <React.Suspense fallback={RD_WAIT}><RemStudent api={remApi()} me={{ sid: me.sid, ck: me.ck, name: me.name }} /></React.Suspense>}
             {tab === "voice" && <React.Suspense fallback={RD_WAIT}><VoiceGuardian api={voiceApi()} me={{ sid: me.sid || "n" + asmK(me.name), name: me.name, ck: me.ck }} /></React.Suspense>}
-            {tab === "wk" && <React.Suspense fallback={RD_WAIT}><ParentWeekly api={impApi()} me={{ ...me, sid: me.sid || "n" + asmK(me.name) }} /></React.Suspense>}{(tab === "grades" || tab === "diag" || tab === "nafes") && <StuGradesHub me={me} sub0={tab === "diag" ? "diag" : tab === "nafes" ? "nq" : "marks"} />}
+            {tab === "wk" && <React.Suspense fallback={RD_WAIT}><ParentWeekly api={impApi()} me={{ ...me, sid: me.sid || "n" + asmK(me.name) }} /></React.Suspense>}{(tab === "grades" || tab === "diag" || tab === "nafes" || tab === "p1") && <StuAllResults me={me} />}
             {tab === "abs" && <NoticeBanner k="exc" />}
             {tab === "abs" && (() => { const excS = absExcSet(d.sx, d.exc); const n = d.abs.length, en = d.abs.filter(k => excS.has(k)).length; const sx = d.sx; return <div className="pt-item grid gap-2">
               <div className="flex items-center gap-2 flex-wrap"><span className="gd-ch" style={{ background: "#fee2e2", color: "#b91c1c" }}><GdIco n="ban" /></span><b style={{ fontSize: 16 }}>الغياب: {maAr(n)} {n === 1 ? "يوم" : "أيام"}</b>{sx && sx.days ? <span className="gd-tag" style={{ background: "#f1f5f9", color: "#334155" }}>{maAr(Math.round(1000 * n / sx.days) / 10)}٪ من {maAr(sx.days)} يوم دراسي مرصود</span> : null}{en > 0 && <span className="gd-tag" style={{ background: "#dcfce7", color: "#15803d" }}>بعذر مقبول: {maAr(en)}</span>}{n - en > 0 && <span className="gd-tag" style={{ background: "#fee2e2", color: "#b91c1c" }}>بدون عذر: {maAr(n - en)}</span>}</div>
@@ -373,6 +373,64 @@ function fgCalcPublic(sheet, st) {
   const groups = maArr(sheet.groups).map(g => { const cs = cols.filter(x => x.c.groupId === g.id); const got = cs.reduce((a, x) => a + (x.v == null ? 0 : x.v * w(x.c)), 0); const max = cs.reduce((a, x) => a + (+x.c.max || 0) * w(x.c), 0); return { g, cs, got: Math.round(got * 100) / 100, max: Math.round(max * 100) / 100, any: cs.some(x => x.v != null) }; });
   const total = Math.round(groups.reduce((a, x) => a + x.got, 0) * 100) / 100, max = Math.round(groups.reduce((a, x) => a + x.max, 0) * 100) / 100;
   return { groups, total, max, any: groups.some(x => x.any) };
+}
+
+// ══════════ 🎓 نتائجي واختباراتي — صفحة واحدة تجمع كل ما يخص الطالب أكاديمياً (لولي الأمر وللمدرسة عند البحث بالهوية) ══════════
+const SAR_BK = [["math", "📐", "الرياضيات", "#4338ca"], ["sci", "🔬", "العلوم", "#0e7490"], ["ar", "📖", "لغتي", "#15803d"]];
+const sarKey = sid => String(sid || "").replace(/[.#$[\]/]/g, "");
+function SarNafsTrain({ me, X }) {
+  if (!X) return <div className="pt-item text-center" style={{ color: "#94a3b8" }}>⏳</div>;
+  const any = SAR_BK.some(([b]) => X.pre[b] || X.qr[b]);
+  if (!any) return <div className="pt-item text-center" style={{ color: "#94a3b8", fontWeight: 800 }}>📭 لم يبدأ الطالب التدريب في مراجع نافس بعد</div>;
+  return <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 10 }}>{SAR_BK.map(([b, ic, t, c]) => { const pr = X.pre[b], q = X.qr[b]; const acc = q && q.g ? Math.round(q.c / q.g * 100) : null;
+    return <div key={b} style={{ background: "#fff", borderRadius: 18, border: "1px solid #e2e8f0", borderTop: `5px solid ${c}`, padding: 12, display: "grid", gap: 8 }}>
+      <b style={{ color: c, fontSize: 15 }}>{ic} {t}</b>
+      <div style={{ display: "flex", gap: 6 }}>
+        <div style={{ flex: 1, textAlign: "center", background: "#f8fafc", borderRadius: 12, padding: "6px 2px" }}><b style={{ display: "block", fontSize: 20, color: pr != null ? c : "#94a3b8" }}>{pr != null ? maAr(pr) + "٪" : "—"}</b><small style={{ fontWeight: 800, color: "#64748b", fontSize: 11 }}>الاختبار القبلي</small></div>
+        <div style={{ flex: 1, textAlign: "center", background: "#f8fafc", borderRadius: 12, padding: "6px 2px" }}><b style={{ display: "block", fontSize: 20, color: q ? c : "#94a3b8" }}>{q ? maAr(q.pages) : "٠"}</b><small style={{ fontWeight: 800, color: "#64748b", fontSize: 11 }}>صفحة تدرّب عليها</small></div>
+        <div style={{ flex: 1, textAlign: "center", background: "#f8fafc", borderRadius: 12, padding: "6px 2px" }}><b style={{ display: "block", fontSize: 20, color: acc == null ? "#94a3b8" : acc >= 70 ? "#15803d" : acc >= 50 ? "#d97706" : "#dc2626" }}>{acc == null ? "—" : maAr(acc) + "٪"}</b><small style={{ fontWeight: 800, color: "#64748b", fontSize: 11 }}>دقة الإجابات</small></div></div>
+      {q && <div style={{ fontSize: 12, fontWeight: 800, color: "#475569" }}>✅ {maAr(q.c)} إجابة صحيحة من {maAr(q.g)} سؤالاً{q.last ? ` • آخر تدريب ${maHijri(new Date(q.last))}` : ""}</div>}
+      {q && <div style={{ height: 8, background: "#eef2f7", borderRadius: 9, overflow: "hidden" }}><div style={{ width: `${acc || 0}%`, height: "100%", background: c, borderRadius: 9 }} /></div>}
+    </div>; })}</div>;
+}
+export function StuAllResults({ me, school }) {
+  const sid = me.sid || (me.name ? "n" + asmK(me.name) : ""); const M = { ...me, sid };
+  const [X, setX] = useState(null); const [op, setOp] = useState({ per: 1, marks: 1, diag: 1, nq: 1, nb: 1, form: 0 });
+  useEffect(() => { let on = true; (async () => {
+    const [mk, qr, ...pre] = await Promise.all([maGet(`school-grades-stu/${me.ck}/${sarKey(sid)}`).catch(() => null), maGet(`school-nafsbook-qr/${sid}`).catch(() => null), ...SAR_BK.map(([b]) => maGet(`school-nafsbook-pre/${b}/${sid}`).catch(() => null))]);
+    const L = Object.values(ptObj(mk)).filter(x => x && x.s); const num = L.filter(x => typeof x.v === "number" && +x.mx > 0); const by = {}; L.forEach(x => { by[x.ty || "اختبار"] = (by[x.ty || "اختبار"] || 0) + 1; });
+    const P = {}, Q = {}; SAR_BK.forEach(([b], i) => { const v = pre[i]; if (v && v.of) P[b] = Math.round(v.sc / v.of * 100); const pg = ptObj(ptObj(qr)[b]); let c = 0, g = 0, n = 0, last = 0; Object.values(pg).forEach(x => { if (!x) return; c += +x.c || 0; g += +x.g || 0; n++; last = Math.max(last, +x.at || +x.t || 0); }); if (n) Q[b] = { c, g, pages: n, last }; });
+    on && setX({ n: L.length, avg: num.length ? Math.round(num.reduce((a, x) => a + x.v / x.mx * 100, 0) / num.length) : null, by, pre: P, qr: Q });
+  })(); return () => { on = false; }; }, [sid, me.ck]);
+  const nbPages = X ? Object.values(X.qr).reduce((a, q) => a + q.pages, 0) : 0; const preAvg = X && Object.keys(X.pre).length ? Math.round(Object.values(X.pre).reduce((a, v) => a + v, 0) / Object.keys(X.pre).length) : null;
+  const SEC = [["per", "🎓", "نتائج الفترة (إشعارات نور)", "#0b2545"], ["marks", "📝", "الاختبارات المصححة والقراءة", "#1d4ed8"], ["diag", "🧪", "الاختبار التشخيصي القبلي والبعدي", "#7c3aed"], ["nq", "🎯", "اختبارات نافس التدريبية", "#c2410c"], ["nb", "📚", "التدريب في مراجع نافس والإنجاز", "#0f766e"], ["form", "📘", "التقويم التكويني", "#a16207"]];
+  const go = k => { setOp(o => ({ ...o, [k]: 1 })); setTimeout(() => { const e = document.getElementById("sar-" + k); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); };
+  const tile = (ic, l, v, sub, c) => <div style={{ background: "rgba(255,255,255,.1)", border: "1px solid rgba(255,255,255,.2)", borderRadius: 16, padding: "10px 8px", textAlign: "center" }}><div style={{ fontSize: 12, fontWeight: 800, color: "#e2e8f0" }}>{ic} {l}</div><b style={{ display: "block", fontSize: 24, color: c || "#fde68a" }}>{v}</b>{sub ? <small style={{ fontSize: 11, fontWeight: 700, color: "#cbd5e1" }}>{sub}</small> : null}</div>;
+  return <div dir="rtl" style={{ display: "grid", gap: 12 }}>
+    <div style={{ borderRadius: 24, padding: 16, color: "#fff", background: "radial-gradient(circle at 85% 10%,rgba(201,162,39,.35),transparent 45%),linear-gradient(135deg,#0b2545,#13315c 60%,#1e4b8f)", boxShadow: "0 18px 36px -20px rgba(11,37,69,.9)", display: "grid", gap: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}><span style={{ width: 50, height: 50, borderRadius: 16, background: "linear-gradient(135deg,#fde68a,#c9a227)", color: "#0b2545", display: "grid", placeItems: "center", fontSize: 24, fontWeight: 900 }}>🎓</span>
+        <div style={{ flex: 1 }}><b style={{ fontSize: 19, color: "#fff" }}>{school ? "النتائج والاختبارات" : "نتائجي واختباراتي"}</b><div style={{ fontSize: 12.5, fontWeight: 700, color: "#cbd5e1" }}>{me.name}{me.ck ? ` • ${maClassName(me.ck)}` : ""} — كل اختبارات الطالب وتدريبه في صفحة واحدة</div></div></div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(120px,1fr))", gap: 8 }}>
+        {tile("📝", "اختبارات مرصودة", X ? maAr(X.n) : "…", X && X.avg != null ? `المتوسط ${maAr(X.avg)}٪` : "")}
+        {tile("🎯", "نافس القبلي", preAvg != null ? maAr(preAvg) + "٪" : "—", "متوسط المراجع")}
+        {tile("📚", "صفحات التدريب", X ? maAr(nbPages) : "…", "في مراجع نافس")}
+        {X && Object.entries(X.by).slice(0, 3).map(([k, v]) => <React.Fragment key={k}>{tile("🗂️", k, maAr(v), "اختبار")}</React.Fragment>)}
+      </div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{SEC.map(([k, ic, t]) => <button key={k} type="button" onClick={() => go(k)} style={{ fontFamily: "inherit", cursor: "pointer", border: "1px solid rgba(255,255,255,.3)", background: "rgba(255,255,255,.12)", color: "#fff", borderRadius: 999, padding: "5px 12px", fontWeight: 800, fontSize: 12.5 }}>{ic} {t}</button>)}</div>
+    </div>
+    {SEC.map(([k, ic, t, c]) => <section key={k} id={"sar-" + k} style={{ background: "#fff", borderRadius: 22, border: "1px solid #e2e8f0", boxShadow: "0 10px 26px -22px rgba(11,37,69,.7)", overflow: "hidden", scrollMarginTop: 12 }}>
+      <button type="button" onClick={() => setOp(o => ({ ...o, [k]: !o[k] }))} style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, width: "100%", boxSizing: "border-box", padding: "12px 14px", borderRight: `6px solid ${c}`, background: op[k] ? "#fafbfd" : "#fff" }}>
+        <span style={{ width: 38, height: 38, borderRadius: 12, background: c, color: "#fff", display: "grid", placeItems: "center", fontSize: 19 }}>{ic}</span><b style={{ flex: 1, fontSize: 16, color: "#0b2545" }}>{t}</b><span style={{ fontWeight: 900, color: c }}>{op[k] ? "▲" : "▼"}</span></button>
+      {op[k] ? <div style={{ padding: 12 }}>
+        {k === "per" && (me.nh ? <React.Suspense fallback={RD_WAIT}><PeriodStudent key={me.nh} api={perApi()} me={{ nh: me.nh, name: me.name, ck: me.ck }} /></React.Suspense> : <div className="pt-item" style={{ color: "#94a3b8", fontWeight: 800 }}>الطالب غير مربوط برقم الهوية — اربطه من كشوف الفصول لتظهر نتائج الفترة</div>)}
+        {k === "marks" && <React.Suspense fallback={RD_WAIT}><StudentMarks api={rdApi()} me={M} /></React.Suspense>}
+        {k === "diag" && <DiagStudent me={M} />}
+        {k === "nq" && <NqStudentResults me={M} />}
+        {k === "nb" && <SarNafsTrain me={M} X={X} />}
+        {k === "form" && <GuardianGrades me={M} />}
+      </div> : null}
+    </section>)}
+  </div>;
 }
 
 function StuGradesHub({ me, sub0 = "marks" }) {
