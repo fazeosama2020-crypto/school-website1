@@ -546,6 +546,9 @@ function NafesAdminPage({ by = "الإدارة" }) {
   const [ex, setEx] = useState(null); const [ros, setRos] = useState({}); const [counts, setCounts] = useState([6, 4, 4]); const [ed, setEd] = useState(null); const [scr, setScr] = useState("list"); const [cnt, setCnt] = useState({}); const [nt, setNt] = useState(""); const [msg, setMsg] = useState(""); const [resId, setResId] = useState(""); const [G, setG] = useState([]); const [gOpen, setGOpen] = useState(false);
   const load = async () => { const [e, r, m, g] = await Promise.all([maGet(NQ_EX), maGet(MA_ROSTER), maGet(MA_META), maGet(NQ_STU)]); setG([...nqSetG(g)]); const L = ptVals(e).sort((a, b) => (b.at || 0) - (a.at || 0)); setEx(L); setRos(ptObj(r)); if (m && Array.isArray(m.counts)) setCounts(m.counts.map(n => +n || 0)); const sh = await fetch(`${FIREBASE_URL}/school/${NQ_RES}.json?shallow=true`).then(x => x.json()).catch(() => null); const c = {}; await Promise.all(L.map(async x => { if (sh && sh[x.id]) { const s2 = await fetch(`${FIREBASE_URL}/school/${NQ_RES}/${x.id}.json?shallow=true`).then(y => y.json()).catch(() => null); c[x.id] = s2 ? Object.keys(s2).length : 0; } })); setCnt(c); };
   useEffect(() => { load(); }, []);
+  // 🔄 تحديث أعداد المنجزين تلقائياً كل ١٥ ثانية دون إعادة تحميل الصفحة
+  useEffect(() => { if (!ex || !ex.length) return; const tick = async () => { if (document.hidden) return; const sh = await fetch(`${FIREBASE_URL}/school/${NQ_RES}.json?shallow=true`).then(x => x.json()).catch(() => null); if (!sh) return; const c = {}; await Promise.all(ex.map(async x => { if (sh[x.id]) { const s2 = await fetch(`${FIREBASE_URL}/school/${NQ_RES}/${x.id}.json?shallow=true`).then(y => y.json()).catch(() => null); c[x.id] = s2 ? Object.keys(s2).length : 0; } else c[x.id] = 0; })); setCnt(o => JSON.stringify(o) === JSON.stringify(c) ? o : c); };
+    const iv = setInterval(tick, 15000); return () => clearInterval(iv); }, [ex && ex.map(x => x.id).join()]);
   // اختبار موجّه للأول/الثاني المتوسط لكنه مقصور على «القائمة المعتمدة» (طلاب الثالث) ← يُفتح لطلاب فصوله
   useEffect(() => { (ex || []).forEach(x => { const c = maArr(x.cls); if (x.allowAll && !maArr(x.allow).length && c.length && c.every(k => !String(k).startsWith("3-"))) { const v = { ...x }; delete v.allowAll; maPut(`${NQ_EX}/${x.id}`, v); setEx(L => (L || []).map(y => y.id === x.id ? v : y)); } }); }, [ex && ex.length]);
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(""), 3000); return () => clearTimeout(t); }, [msg]);
@@ -1416,6 +1419,8 @@ function NqResults({ exams, ros, onBack, by, first, lim }) {
   const [eid, setEid] = useState(first || (exams[0] ? exams[0].id : "")); const [R, setR] = useState(null); const [tab, setTab] = useState("charts"); const [ck, setCk] = useState("");
   const [srt, setSrt] = useState("p"); const [q2, setQ2] = useState(""); const [pp, setPp] = useState(null); const [rep, setRep] = useState(null); const [repBusy, setRepBusy] = useState(false); const [repErr, setRepErr] = useState("");
   useEffect(() => { if (!eid) return; setR(null); setRep(null); setRepErr(""); (async () => { const [r, p] = await Promise.all([maGet(`${NQ_RES}/${eid}`), maGet(`${NQ_REP}/${eid}`)]); setR(ptVals(r).map(x => nqLimRec(x, lim))); setRep(p && p.text ? p : null); })(); }, [eid]);
+  // 🔄 النتائج تتحدث تلقائياً كل ١٥ ثانية
+  useEffect(() => { if (!eid) return; const iv = setInterval(async () => { if (document.hidden) return; const r = await maGet(`${NQ_RES}/${eid}`).catch(() => null); if (!r) return; const N = ptVals(r).map(x => nqLimRec(x, lim)); setR(o => (o && o.length === N.length && JSON.stringify(o) === JSON.stringify(N)) ? o : N); }, 15000); return () => clearInterval(iv); }, [eid]);
   const ex = nqLimEx(exams.find(x => x.id === eid), lim);
   if (!ex) return <div className="nq-card">لا توجد اختبارات <button className="nq-b nq-ghost" onClick={onBack}>→ رجوع</button></div>;
   const tcls = nqTcls(ex).filter(k => !lim || lim.cks.includes(k)); const F = (R || []).filter(r => (!ck || r.ck === ck) && (!lim || lim.cks.includes(r.ck)));
@@ -1676,7 +1681,7 @@ function NqTeacherView({ me }) {
 function NqTrack({ exams, ros, by, onBack, lim }) {
   const [R, setR] = useState(null); const [ck, setCk] = useState(""); const [only, setOnly] = useState("all"); const [q, setQ] = useState(""); const [openOnly, setOpenOnly] = useState(true);
   const EX = [...exams].filter(x => !openOnly || x.open !== 0).sort((a, b) => (a.at || 0) - (b.at || 0));
-  useEffect(() => { (async () => { const o = {}; await Promise.all(exams.map(async x => { o[x.id] = ptVals(await maGet(`${NQ_RES}/${x.id}`)); })); setR(o); })(); }, []);
+  useEffect(() => { const run = async () => { const o = {}; await Promise.all(exams.map(async x => { o[x.id] = ptVals(await maGet(`${NQ_RES}/${x.id}`)); })); setR(p => p && JSON.stringify(p) === JSON.stringify(o) ? p : o); }; run(); const iv = setInterval(() => { if (!document.hidden) run(); }, 20000); return () => clearInterval(iv); }, []);
   const stuMap = new Map(); EX.forEach(x => nqTcls(x).filter(k => !lim || lim.cks.includes(k)).forEach(k => nqPool(x, ros, k).forEach(s => { if (!s || !s.name) return; const id = k + "_" + (s.id || s.name); if (!stuMap.has(id)) stuMap.set(id, { id: s.id, name: s.name, ck: k }); })));
   const ALL = [...stuMap.values()]; const CK = [...new Set(ALL.map(s => s.ck))].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
   const inEx = (x, st) => nqPool(x, ros, st.ck).some(s => (s.id || s.name) === (st.id || st.name));
