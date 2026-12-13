@@ -4,9 +4,9 @@
 // • قبل الحصة بـ ٥ دقائق (lesLead): تذكير المعلم بحصته الرسمية، وبالاحتياط الثابت، وبحصة الانتظار المسندة (les / sbx / sub)
 // • كل تذكير يُرسل مرة واحدة فقط: school-push-sent/{يوم}/{مفتاح}
 // • الإعدادات (اختيارية): school-push-cfg = {off, morning, duty, sub, lead, mornAt}
-const { sendTo, fbGet, fbPatch, ksa } = require("./_pushcore.js");
+const { sendTo, fbGet, fbPatch, ksa, flushHeld } = require("./_pushcore.js");
 const DU_TY = { morn: ["الإشراف الصباحي", "06:40"], brk: ["إشراف الفسحة", "09:15"], pray: ["إشراف الصلاة", "11:50"], end: ["مناوبة نهاية الدوام", "12:35"], oth: ["مهمة إشراف", ""], mon: ["المناوبة اليومية", "06:30"] };
-const DEF_TIMES = [["07:00", "07:45"], ["07:45", "08:30"], ["08:30", "09:15"], ["09:35", "10:20"], ["10:20", "11:05"], ["11:25", "12:10"], ["12:10", "12:55"], ["12:55", "13:40"]];
+const DEF_TIMES = [["07:30", "08:15"], ["08:15", "09:00"], ["09:00", "09:45"], ["10:05", "10:45"], ["10:45", "11:25"], ["11:25", "12:05"], ["12:05", "12:45"]];
 const ORD = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة"];
 const ar = n => String(n ?? "").replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
 const toMin = t => { const m = String(t || "").match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
@@ -28,6 +28,8 @@ module.exports = async function handler(req, res) {
     const C = { morning: true, duty: true, sub: true, les: true, sbx: true, lead: 15, lesLead: 5, mornAt: "06:05", ...(cfg0 || {}) };
     if (C.off) return res.status(200).json({ ok: true, skip: "off" });
     const D = duty || {}; if ((D.H || {})[day]) return res.status(200).json({ ok: true, skip: "holiday" });
+    // إرسال الإشعارات المحجوزة من خارج الدوام عند بداية الدوام
+    let heldSent = 0; if (nowM >= (toMin(C.qf) ?? 360)) heldSent = await flushHeld();
     const times = ttc && Array.isArray(ttc.times) && ttc.times.length ? ttc.times : DEF_TIMES;
     const sent = sentD || {}; const mark = {}; const out = [];
     const once = async (key, fn) => { if (sent[key] || mark[key]) return; mark[`school-push-sent/${day}/${key}`] = 1; mark[key] = 1; out.push([key, await fn()]); };
@@ -106,7 +108,7 @@ module.exports = async function handler(req, res) {
     const marks = Object.fromEntries(Object.entries(mark).filter(([k]) => k.startsWith("school-push-sent/")));
     if (Object.keys(marks).length) await fbPatch(marks);
     const dbg = (req.query || {}).debug ? { remote, rmtLessons: rplan ? Object.keys(rplan).length : 0, list: slots.map(s => `${s.f || "?"} ${s.l} ← ${s.tn.join("، ")}`), visits: visits.map(v => `${v.f || "?"} ${v.l} ← ${v.names.join("، ")}`), les: lessons.length, fix: fixSb.length, sb: subs.map(s => `ح${s.p + 1} ${s.ck} ← ${s.ti}`), lead: C.lead, now: nowM } : {};
-    return res.status(200).json({ ok: true, at: now.slice(11, 16), slots: slots.length, subs: subs.length, done: out, ...dbg });
+    return res.status(200).json({ ok: true, at: now.slice(11, 16), heldSent, slots: slots.length, subs: subs.length, done: out, ...dbg });
   } catch (e) {
     return res.status(500).json({ ok: false, msg: e.message });
   }

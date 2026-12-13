@@ -4,7 +4,7 @@
 //   uid: "u_" + بصمة الموظف • "s_" + رقم الطالب
 // • الاستهداف to = {all, roles:[], names:[], uids:[], cls:[], ti:[]} — يُرسل لمن يطابق أيًّا منها
 // • منطق الإرسال في api/_pushcore.js (مشترك مع التذكيرات المجدولة api/cron.js)
-const { sendTo } = require("./_pushcore.js");
+const { sendTo, offHours, holdPush } = require("./_pushcore.js");
 const ALLOWED = ["https://school-website1-sigma.vercel.app"];
 
 module.exports = async function handler(req, res) {
@@ -18,6 +18,8 @@ module.exports = async function handler(req, res) {
   try {
     const b = req.body || {};
     if (b.kind === "ping") return res.status(200).json({ ok: !!process.env.VAPID_PRIVATE_KEY });
+    // خارج الدوام: يُحجز الإشعار ويُرسل صباح يوم الدوام التالي (إلا ما أُرسل بخيار anyTime)
+    if (!b.anyTime && await offHours()) return res.status(200).json(await holdPush(b.to, b));
     return res.status(200).json(await sendTo(b.to, b));
   } catch (e) {
     return res.status(500).json({ ok: false, msg: "خطأ: " + e.message });
