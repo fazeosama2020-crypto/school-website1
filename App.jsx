@@ -8947,14 +8947,16 @@ const rrRange = kind => { const t = new Date(); const k = maKey(t); if (kind ===
 const sttCk = ck => { const [l, s] = String(ck).split("-"); return `${maAr(s)}/${maAr(l)}`; };
 const sttNorm = s => String(s || "").replace(/\(.*?\)/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();
 const sttHM = m => { if (m == null || isNaN(m)) return ""; const h = Math.floor(m / 60), mm = m % 60; return `${maPad(h)}:${maPad(mm)}`; };
+// مطابقة اسم المعلم (من الهوية) بصفّه في الجدول — بالنقاط لا بأول تطابق: يفصل الأسماء الملتصقة (احمدالزهراني) ويرجّح الاسم الثاني، وعند التعادل لا يختار أحداً حتى لا يدخل معلم على جدول زميل يشاركه الاسم الأول والعائلة
+const sttWords = n => sttNorm(n).replace(/عبد\s+ال/g, "عبدال").split(" ").filter(Boolean).flatMap(x => { const m = x.match(/^(.{3,}?)(ال.{2,})$/); return m && !/^(عبد|ابو|ذو)$/.test(m[1]) && !/^ال/.test(x) ? [m[1], m[2]] : [x]; }).filter(x => x !== "بن" && x !== "ابن");
 function sttFindMe(T, name) {
-  const w = sttNorm(name).split(" ").filter(Boolean); if (!w.length || !T) return -1;
-  const rows = T.T.map((n, i) => ({ i, w: sttNorm(n).split(" ").filter(Boolean) }));
-  const a = rows.filter(r => r.w[0] === w[0] && w.slice(1).some(x => r.w.slice(1).includes(x)));
-  if (a.length === 1) return a[0].i;
-  const b = rows.filter(r => r.w[r.w.length - 1] === w[w.length - 1] && r.w[0] === w[0]); if (b.length === 1) return b[0].i;
-  if (b.length > 1) { const ex = b.filter(r => r.w.join(" ") === w.join(" ")); return ex.length === 1 ? ex[0].i : -1; } // أكثر من معلم بالاسم الأول والأخير نفسه: لا يُختار إلا المطابق تماماً
-  const c = rows.filter(r => w.includes(r.w[0]) && w.includes(r.w[r.w.length - 1])); return c.length === 1 ? c[0].i : -1;
+  const w = sttWords(name); if (!w.length || !T || !T.T) return -1; const wj = w.join(" ");
+  const sc = T.T.map((n, i) => { const r = sttWords(n); if (!r.length || r[0] !== w[0]) return { i, v: 0 }; if (r.join(" ") === wj) return { i, v: 100 };
+    const rest = new Set(r.slice(1)); const sh = w.slice(1).filter(x => rest.has(x)).length; if (!sh && !(w.length === 1 || r.length === 1)) return { i, v: 0 };
+    let v = sh * 10; if (w[1] && r[1] && w[1] === r[1]) v += 5; if (w[w.length - 1] === r[r.length - 1]) v += 3; if (w[1] && r[1] && w[1] !== r[1] && r.length > 2 && w.length > 2 && !rest.has(w[1]) && !w.includes(r[1])) v -= 4; return { i, v }; }).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+  if (sc.length && (sc.length === 1 || sc[0].v > sc[1].v)) return sc[0].i;
+  if (sc.length) return -1; // تعادل بين أكثر من معلم: لا تخمين
+  const rows = T.T.map((n, i) => ({ i, w: sttWords(n) })); const c = rows.filter(r => r.w.length && w.includes(r.w[0]) && w.includes(r.w[r.w.length - 1])); return c.length === 1 ? c[0].i : -1;
 }
 const sttRes = (T, d, p) => { const day = T.D[d]; const r = T.RS && T.RS[day] ? T.RS[day][p] : (T.R && T.R[day] ? T.R[day][p] : null); const arr = Array.isArray(r) ? r : (r && typeof r === "object" ? Object.values(r) : []); return arr.filter(x => x !== null && x !== undefined && x !== "").map(Number).slice(0, 3); };
 const sttClassOf = (T, d, p, ti) => Object.keys(T.C).find(ck => T.C[ck][d] && T.C[ck][d][p] && T.C[ck][d][p][1] === ti);
