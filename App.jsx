@@ -278,6 +278,9 @@ const VoiceGuardian = React.lazy(() => import("./Voice.jsx").then(m => ({ defaul
 const TvTeacher = React.lazy(() => import("./TVoice.jsx").then(m => ({ default: m.TvTeacher })));
 const TvAdmin = React.lazy(() => import("./TVoice.jsx").then(m => ({ default: m.TvAdmin })));
 const TvBanner = React.lazy(() => import("./TVoice.jsx").then(m => ({ default: m.TvBanner })));
+const AnnAckBox = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckBox })));
+const AnnAckPick = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckPick })));
+const AnnAckGuardian = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckGuardian })));
 const VoiceAdmin = React.lazy(() => import("./Voice.jsx").then(m => ({ default: m.VoiceAdmin })));
 const DgGrowthStudent = React.lazy(() => import("./StuGrowth.jsx").then(m => ({ default: m.DgGrowthStudent })));
 const DgGrowthClass = React.lazy(() => import("./StuGrowth.jsx").then(m => ({ default: m.DgGrowthClass })));
@@ -8619,6 +8622,11 @@ function HdUpReminder({ ups, cfg, onGo }) {
 
 // شعار وزارة التعليم (مقصوص بدون الإطار الأحمر، خلفية شفافة)
 const MOE_LOGO = hfxAbs(moeLogoImg);
+// ✍️ واجهة الإقرار الإلكتروني على الإعلانات
+const annAckApi = () => ({ maGet, maPut, SigPad: HfxSigPad, print: printWindow, school: SP.name, principal: SP.principal || "", moeLogo: MOE_LOGO, className: maClassName, hijri: maHijri,
+  mgrSig: async () => { try { return (await vsLoad()).mgr.sig || ""; } catch { return ""; } },
+  roster: async () => { const R = ptObj(await maGet(MA_ROSTER)); return Object.entries(R).flatMap(([ck, r]) => maArr(ptObj(r).students).filter(x => x && x.id && x.name).map(x => ({ sid: String(x.id), name: x.name, ck }))); },
+  findNid: async nid => { const n = licNormId(nid); const h = await stuHash(n); const ros = await maGet(MA_ROSTER); for (const [ck, r] of Object.entries(ptObj(ros))) { const s = maArr(r && r.students).find(x => x && x.nh === h); if (s) return { ck, sid: s.id, name: s.name }; } const L = await ptLinkLegacy(n, ros); return L ? { ck: L.ck, sid: L.sid, name: L.name } : null; } });
 // ═══════════════════════════════════════════════════════════════
 // 📜 التعاميم — نص / صور / PDF متعدد الصفحات • إرسال للكل أو لمعلمين محددين • اطلاع وتوقيع إلكتروني • أرشفة • طباعة احترافية
 // school-circ/{id} (بيانات خفيفة) • school-circ-pg/{id} (الصفحات/الصور) • school-circ-sig/{id}/{hk} (التوقيع) • school-circ-seen/{id}/{hk}
@@ -12493,4 +12501,5 @@ export { ABSX, AG_CSS, AG_TYPES, AL_A, AL_CSS, AL_GRID, AL_INK, AL_L, ANN_AUDIEN
 // 🔗 تُستخدم في الملفات المُستخرجة (split/)
 export { ACT_LEAD, ANN_NODE, AU_NODE, ActCards, ActPlans, ActivitiesPage, CVW_CSS, CircSignBox, HealthPlan, MNAV_CSS, NB_PIN, NB_PIN0, PT_IDX, PX_FB, PlrMemSign, Px4Fields, PxForm, RMT, RMT_CSS, RmtSheet, SIGREQ, SigPadMini, Sticker, StudentAbsencePage, StudentActivity, SurveyBuilder, SurveyRespond, TeacherTtNotes, achApi, actApi, apApi, atNotify, auLabel, cdMineLoad, crMine, cvwFmt, dpApi, duDays, hpApi, navStyleOf, nbPinGet, nbPinHash, nbToEn, px4Res, rmtCkSort, rmtEff, rmtF, rmtHM, rmtNP, rmtNow, rmtPlan, rmtStu, rmtTimes, sigTk, stickerRot, svNorm };
 
+export { AnnAckBox, AnnAckPick, AnnAckGuardian, annAckApi };
 export { DP_AUTO };
