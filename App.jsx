@@ -281,6 +281,8 @@ const TvBanner = React.lazy(() => import("./TVoice.jsx").then(m => ({ default: m
 const AnnAckBox = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckBox })));
 const AnnAckPick = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckPick })));
 const AnnAckGuardian = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckGuardian })));
+const AnnAckAdmin = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckAdmin })));
+const AnnAckCount = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckCount })));
 const VoiceAdmin = React.lazy(() => import("./Voice.jsx").then(m => ({ default: m.VoiceAdmin })));
 const DgGrowthStudent = React.lazy(() => import("./StuGrowth.jsx").then(m => ({ default: m.DgGrowthStudent })));
 const DgGrowthClass = React.lazy(() => import("./StuGrowth.jsx").then(m => ({ default: m.DgGrowthClass })));
@@ -11383,6 +11385,10 @@ function SchoolWebsiteInner() {
   const [week, setWeek] = useState(DEFAULT_WEEK);
   const [attendance, setAttendance] = useState({});
   const [announcements, setAnnouncements] = useState([]);
+  // 🔄 تحديث الإعلانات تلقائياً كل ٢٠ ثانية دون إعادة تحميل الصفحة (يجلب المتغيّر فقط عبر الفهرس الخفيف)
+  useEffect(() => { let busy = false; const sig = L => (L || []).map(a => a && `${a.id}:${(a.content || "").length}:${a.title}:${a.pinned ? 1 : 0}:${a.ack ? 1 : 0}`).sort().join("|");
+    const tick = async () => { if (busy || document.hidden) return; busy = true; try { const R = await annLoadAll(); if (Array.isArray(R) && R.length) setAnnouncements(cur => { const ids = new Set(R.map(x => String(x.id))); const keep = (cur || []).filter(x => x && !ids.has(String(x.id)) && +x.id > Date.now() - 120000); const M = [...R, ...keep]; return sig(M) === sig(cur) ? cur : M; }); } catch {} busy = false; };
+    const iv = setInterval(tick, 20000); const vis = () => { if (!document.hidden) tick(); }; document.addEventListener("visibilitychange", vis); return () => { clearInterval(iv); document.removeEventListener("visibilitychange", vis); }; }, []);
   const [activities, setActivities] = useState(DEFAULT_ACTIVITIES);
   const [classList, setClassList] = useState([]);
   const [users] = useState(DEFAULT_USERS);
@@ -12501,5 +12507,5 @@ export { ABSX, AG_CSS, AG_TYPES, AL_A, AL_CSS, AL_GRID, AL_INK, AL_L, ANN_AUDIEN
 // 🔗 تُستخدم في الملفات المُستخرجة (split/)
 export { ACT_LEAD, ANN_NODE, AU_NODE, ActCards, ActPlans, ActivitiesPage, CVW_CSS, CircSignBox, HealthPlan, MNAV_CSS, NB_PIN, NB_PIN0, PT_IDX, PX_FB, PlrMemSign, Px4Fields, PxForm, RMT, RMT_CSS, RmtSheet, SIGREQ, SigPadMini, Sticker, StudentAbsencePage, StudentActivity, SurveyBuilder, SurveyRespond, TeacherTtNotes, achApi, actApi, apApi, atNotify, auLabel, cdMineLoad, crMine, cvwFmt, dpApi, duDays, hpApi, navStyleOf, nbPinGet, nbPinHash, nbToEn, px4Res, rmtCkSort, rmtEff, rmtF, rmtHM, rmtNP, rmtNow, rmtPlan, rmtStu, rmtTimes, sigTk, stickerRot, svNorm };
 
-export { AnnAckBox, AnnAckPick, AnnAckGuardian, annAckApi };
+export { AnnAckBox, AnnAckPick, AnnAckGuardian, AnnAckAdmin, AnnAckCount, annAckApi };
 export { DP_AUTO };

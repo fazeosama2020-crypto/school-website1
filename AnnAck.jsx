@@ -115,6 +115,13 @@ export function AnnAckAdmin({ api, ann, onClose }) {
   </div></div>;
 }
 
+// زر بارز على بطاقة الإعلان في صفحة الإدارة: «📋 من وقّع» مع العدد
+export function AnnAckCount({ api, ann }) {
+  const [n, setN] = useState(null); const [op, setOp] = useState(false);
+  useEffect(() => { const ld = () => api.maGet(`${ACK_NODE}/${ann.id}`).then(v => setN(Object.keys(obj(v)).length)).catch(() => setN(0)); ld(); const iv = setInterval(() => { if (!document.hidden) ld(); }, 20000); return () => clearInterval(iv); }, [ann.id]);
+  return <><button type="button" onClick={() => setOp(true)} style={{ display: "inline-flex", alignItems: "center", gap: 6, border: `2px solid ${GD}`, background: "linear-gradient(135deg,#0b2545,#1e4b8f)", color: "#fff", borderRadius: 12, padding: "7px 14px", fontFamily: "inherit", fontWeight: 900, fontSize: 13.5, cursor: "pointer", margin: "6px 0" }}>📋 إقرارات أولياء الأمور — وقّع <b style={{ color: "#fde68a", fontSize: 15 }}>{n == null ? "…" : ar(n)}</b></button>{op && <AnnAckAdmin api={api} ann={ann} onClose={() => setOp(false)} />}</>;
+}
+
 // خيار الإقرار في محرر الإعلان
 export function AnnAckPick({ api, ann, setAnn }) {
   const on = !!ann.ack; const [ls, setLs] = useState(false);
