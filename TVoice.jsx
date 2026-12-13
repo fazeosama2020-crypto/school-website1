@@ -62,7 +62,7 @@ function useTv(api) { const [L, setL] = useState(null);
   const load = () => api.maGet(NODE).then(v => setL(Object.values(obj(v)).filter(x => x && x.id).sort((a, b) => (b.at || 0) - (a.at || 0)))).catch(() => setL([]));
   useEffect(() => { load(); }, []); const upd = (v, delId) => setL(o => (o || []).map(x => x.id === (v ? v.id : delId) ? v : x).filter(Boolean)); return [L, setL, upd, load]; }
 
-export function TvTeacher({ api, me }) {
+export function TvTeacher({ api, me }) { useEffect(() => { tvMarkSeen(me && me.name); }, []);
   const [L, setL, upd] = useTv(api); const [tab, setTab] = useState("new"); const blank = { t: "", a: "", title: "", txt: "", anon: false, pub: false, pri: "n" };
   const [f, setF] = useState(blank); const [img, setImg] = useState(""); const [busy, setBusy] = useState(false); const [ok, setOk] = useState("");
   const k = hk(me.name); const mine = (L || []).filter(x => x.own === k); const wall = (L || []).filter(x => x.pub);
@@ -113,5 +113,27 @@ export function TvAdmin({ api, me }) {
       <input className="tv-in" style={{ flex: 1, minWidth: 180 }} placeholder="🔎 بحث…" value={q} onChange={e => setQ(e.target.value)} /></div></div>
     <div style={{ display: "grid", gap: 8 }}>{L == null ? <div className="tv-card" style={{ textAlign: "center", color: "#94a3b8", fontWeight: 800 }}>⏳</div> : !V.length ? <div className="tv-card" style={{ textAlign: "center", color: "#94a3b8", fontWeight: 800 }}>لا توجد عناصر</div> : V.map(x => <Post key={x.id} x={x} me={me} api={api} admin onUpd={upd} />)}</div>
   </div>;
+}
+// 📣 لافتة منبر المعلم — تظهر بوضوح في صفحة المعلم (مع ردود الإدارة الجديدة) وفي لوحة الإدارة (مع عدد الجديد)
+const lsG = k => { try { return +localStorage.getItem(k) || 0; } catch { return 0; } }; const lsS = (k, v) => { try { localStorage.setItem(k, String(v)); } catch {} };
+export const tvMarkSeen = name => lsS("tv-seen-" + hk(name), Date.now());
+export function TvBanner({ api, me, admin, onOpen }) {
+  const [L, setL] = useState(null); useEffect(() => { api.maGet(NODE).then(v => setL(Object.values(obj(v)).filter(x => x && x.id))).catch(() => setL([])); }, []);
+  const k = hk(me && me.name); const seen = lsG("tv-seen-" + k); const A = L || [];
+  const nNew = A.filter(x => (x.st || "new") === "new").length, nRev = A.filter(x => x.st === "rev").length;
+  const mine = A.filter(x => x.own === k), rep = mine.filter(x => x.rep && (x.rep.at || 0) > seen).length, wall = A.filter(x => x.pub).length;
+  const hot = admin ? nNew > 0 : rep > 0;
+  const chip = (v, l, c) => <span style={{ background: "rgba(255,255,255,.14)", border: "1px solid rgba(255,255,255,.25)", borderRadius: 999, padding: "3px 11px", fontSize: 12.5, fontWeight: 800, color: "#fff", whiteSpace: "nowrap" }}>{l} <b style={{ color: c || "#fde68a", fontSize: 14 }}>{ar(v)}</b></span>;
+  return <button onClick={onOpen} dir="rtl" style={{ all: "unset", cursor: "pointer", display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", width: "100%", boxSizing: "border-box", borderRadius: 22, padding: "14px 16px", margin: "10px 0", fontFamily: "Tajawal,inherit", color: "#fff",
+    background: "linear-gradient(120deg,#4c1d95 0%,#7c3aed 45%,#a16207 100%)", boxShadow: hot ? "0 0 0 3px #fde68a, 0 16px 34px -16px rgba(76,29,149,.9)" : "0 16px 34px -18px rgba(76,29,149,.85)", position: "relative", overflow: "hidden" }}>
+    <style>{`@keyframes tvbn{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.08)}}`}</style>
+    <span style={{ width: 58, height: 58, borderRadius: 18, background: "rgba(255,255,255,.16)", display: "grid", placeItems: "center", fontSize: 32, flex: "none", animation: hot ? "tvbn 1.4s ease-in-out infinite" : "none" }}>📣</span>
+    <div style={{ flex: 1, minWidth: 200, display: "grid", gap: 5 }}>
+      <b style={{ fontSize: 19, color: "#fff" }}>منبر المعلم {admin ? "— صوت المعلمين" : "— صوتك يصل للإدارة"}</b>
+      <span style={{ fontSize: 13, fontWeight: 700, color: "#ede9fe" }}>{admin ? "اقتراحات المعلمين وملاحظاتهم وشكرهم ومطالبهم وبلاغات الخلل — ادرسها وردّ عليها فيصل الرد للمعلم إشعاراً" : "💡 اقتراح • 🌟 شكر • 📝 ملاحظة • 🧭 نقد بنّاء • 📌 مطلب • 🛠️ بلاغ خلل — باسمك أو دون اسم"}</span>
+      {L && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{admin ? <>{chip(nNew, "🆕 جديد", nNew ? "#fecaca" : null)}{chip(nRev, "🔎 قيد الدراسة")}{chip(A.length, "📨 الإجمالي")}</> : <>{rep ? chip(rep, "💬 رد جديد من الإدارة", "#bbf7d0") : null}{chip(mine.length, "✍️ مشاركاتي")}{chip(wall, "💡 جدار الأفكار")}</>}</div>}
+    </div>
+    <span style={{ background: "linear-gradient(135deg,#fde68a,#c9a227)", color: "#1e1b4b", borderRadius: 14, padding: "10px 18px", fontWeight: 900, fontSize: 15, flex: "none" }}>{admin ? (nNew ? `افتح (${ar(nNew)} جديد) ←` : "افتح المنبر ←") : "شارك الآن ←"}</span>
+  </button>;
 }
 export async function tvNewCount(maGet) { const v = obj(await maGet(NODE)); return Object.values(v).filter(x => x && x.id && (x.st || "new") === "new").length; }
