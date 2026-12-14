@@ -281,6 +281,10 @@ const TvBanner = React.lazy(() => import("./TVoice.jsx").then(m => ({ default: m
 const AnnAckBox = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckBox })));
 const AnnAckPick = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckPick })));
 const AnnAckGuardian = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckGuardian })));
+const CxStudent = React.lazy(() => import("./CentralX.jsx").then(m => ({ default: m.CxStudent })));
+const CxStaff = React.lazy(() => import("./CentralX.jsx").then(m => ({ default: m.CxStaff })));
+const MeetPublic = React.lazy(() => import("./MeetPoll.jsx").then(m => ({ default: m.MeetPublic })));
+const MeetAdmin = React.lazy(() => import("./MeetPoll.jsx").then(m => ({ default: m.MeetAdmin })));
 const AnnAckAdmin = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckAdmin })));
 const AnnAckCount = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckCount })));
 const VoiceAdmin = React.lazy(() => import("./Voice.jsx").then(m => ({ default: m.VoiceAdmin })));
@@ -5277,6 +5281,7 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
   if (view === "voice" && isStaff) return wrap("🗣️ صوتك مسموع", <React.Suspense fallback={RD_WAIT}><VoiceAdmin api={voiceApi()} me={{ name: me.name }} /></React.Suspense>);
   if (view === "actmy") return wrap("🏅 مهامي في النشاط الطلابي", <React.Suspense fallback={RD_WAIT}><ActMy api={apApi()} me={{ name: me.name }} /></React.Suspense>);
   if (view === "strat") return wrap("🎓 مستشار استراتيجيات التدريس", <React.Suspense fallback={RD_WAIT}><StratHub api={stApi(false)} me={{ name: me.name }} /></React.Suspense>);
+  if (view === "central") return wrap("🎯 الاختبارات المركزية", <React.Suspense fallback={RD_WAIT}><CxStaff api={meetApi()} /></React.Suspense>);
   if (view === "tvoice") return wrap("📣 منبر المعلم", <React.Suspense fallback={RD_WAIT}>{isStaff && ["principal", "deputy"].includes(me.role) ? <TvAdmin api={tvApi()} me={{ name: me.name }} /> : <TvTeacher api={tvApi()} me={{ name: me.name }} />}</React.Suspense>);
   if (view === "forms") return wrap("📄 النماذج", <React.Suspense fallback={RD_WAIT}><FormsHub api={cpApi()} me={{ name: me.name, role: me.role }} /></React.Suspense>);
   if (view === "uniform") return wrap("👔 متابعة الالتزام بالزي المدرسي", <React.Suspense fallback={RD_WAIT}><UniformStaff api={ufApi()} me={{ name: me.name }} /></React.Suspense>);
@@ -5409,6 +5414,7 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
               {isStaff && ptTile("activities", "🏅", "النشاط الطلابي", "متابعة ملاحظات المشرف وتنفيذها • بطاقات تنفيذ المسابقات والبرامج • الأنشطة المدرسية", "#0b2d5c", "#c9a227", () => setView("activities"))}
               {isStaff && ptTile("moesheet", "📑", "نموذج رصد الوزارة حسب الفصول", "ارفع ملف الرصد الوارد ← حذف أعمدة الإدارة والجنس والتصنيف ← ورقة لكل فصل كما في كشوف الموقع", "#087f8c", "#0b2545", () => setView("moesheet"))}
               {isStaff && ptTile("talent", "🌟", "اكتشاف الموهوبين", "الطلاب الراغبون في مقياس موهبة • الترشيح • المتابعة حتى النتيجة • الطباعة", "#1e1b4b", "#6d28d9", () => setView("talent"))}
+              {ptTile("central", "🎯", "الاختبارات المركزية", "نماذج تفاعلية بالإجابات + نتائج الطلاب وتحليل كل سؤال", "#1d4ed8", "#c9a227", () => setView("central"))}
               {isStaff && ptTile("tvoice", "📣", "منبر المعلم", ["principal", "deputy"].includes(me.role) ? "ملاحظات المعلمين واقتراحاتهم ومطالبهم وبلاغات الخلل — الرد وتغيير الحالة" : "شاركنا اقتراحك أو ملاحظتك أو مطلبك أو أبلغ عن خلل", "#0f2847", "#c9a227", () => setView("tvoice"))}
               {isStaff && ptTile("voice", "🗣️", "صوتك مسموع", "آراء أولياء الأمور والطلاب • الشكاوى والمقترحات • تقييم جودة العمل • رابط القروبات", "#0b2545", "#c9a227", () => setView("voice"))}
               {isStaff && ptTile("madrasati", "📲", "منصة مدرستي", "رفع كشف إدارة التعليم • مطابقة الأسماء • تنبيه الطلاب غير الداخلين • متابعة التأكيد والطباعة", "#0b2545", "#0e7490", () => setView("madrasati"))}
@@ -5541,6 +5547,7 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
             {coreT && ptTile("nbooks", "📚", "مراجع نافس", "اعرض مرجع مادتك بسبورة ذكية، وسجّل «تم شرح الصفحة»، وتابع تقدّمك ودخول طلابك وحلولهم", "#5b21b6", "#7c3aed", () => setView("nbooks"))}
             {ptTile("duty", "🛡️", "الإشراف والمناوبة", "مهامك في الإشراف والمناوبة بطريقة بطاقات مع التذكير والملف الرسمي", "#0c4a6e", "#0f766e", () => setView("duty"))}
             {ptTile("lcover", "🛡️", "تأمين حصة", "اضغط الحصة التي تريد تأمينها من جدولك واختر زميلًا متاحًا ليوافق ويوقّع، واطّلع على الطلبات الواردة إليك", "#0b2545", "#1e3a8a", () => setView("lcover"))}
+            {ptTile("central", "🎯", "الاختبارات المركزية", "نماذج تفاعلية بالإجابات + نتائج طلابك وتحليل كل سؤال", "#1d4ed8", "#c9a227", () => setView("central"))}
             {ptTile("tvoice", "📣", "منبر المعلم", "شاركنا اقتراحك أو ملاحظتك أو نقدك البنّاء أو شكرك أو مطلبك، أو أبلغ عن خلل — باسمك أو دون اسم", "#0f2847", "#c9a227", () => setView("tvoice"))}
             {ptTile("actmy", "🏅", "مهامي في النشاط الطلابي", "قرار تكليفك بحصة النشاط والمناسبات، وارفع تقرير كل برنامج مع صوره ليصل لرائد النشاط", "#0b3a4a", "#c9a227", () => setView("actmy"))}
             {ptTile("strat", "🎓", "مستشار استراتيجيات التدريس", "اختر المادة والصف والموضوع فيقترح لك الاستراتيجية الأنسب ويشرح تنفيذها في درسك مع أدوات جاهزة: مؤقت، اختيار طالب، مجموعات، عجلة، أوراق للطباعة", "#0f2847", "#7c3aed", () => setView("strat"))}
@@ -8624,6 +8631,8 @@ function HdUpReminder({ ups, cfg, onGo }) {
 
 // شعار وزارة التعليم (مقصوص بدون الإطار الأحمر، خلفية شفافة)
 const MOE_LOGO = hfxAbs(moeLogoImg);
+// 🤝 مجلس أولياء الأمور (إعلان + استبيان)
+const meetApi = () => ({ ...annAckApi(), day: maDay, date: maDate, origin: (() => { try { return location.origin + location.pathname; } catch { return ""; } })() });
 // ✍️ واجهة الإقرار الإلكتروني على الإعلانات
 const annAckApi = () => ({ maGet, maPut, SigPad: HfxSigPad, print: printWindow, school: SP.name, principal: SP.principal || "", moeLogo: MOE_LOGO, className: maClassName, hijri: maHijri,
   mgrSig: async () => { try { return (await vsLoad()).mgr.sig || ""; } catch { return ""; } },
@@ -11405,6 +11414,8 @@ function SchoolWebsiteInner() {
   const [circPortal, setCircPortal] = useState(() => /^#circ=/.test(window.location.hash));
   const [plrsPortal, setPlrsPortal] = useState(() => /^#plrs\b/.test(window.location.hash));
   const [f9Portal, setF9Portal] = useState(() => /^#f9(=|$)/.test(window.location.hash));
+  const [cxPortal] = useState(() => /^#central$/.test(String(window.location.hash)));
+  const [meetPortal] = useState(() => { const m = String(window.location.hash).match(/^#meet(?:=([\w-]+))?$/); return m ? (m[1] || "") : null; });
   const [attPortal, setAttPortal] = useState(() => ["attend", "absence", "ghiab"].includes(window.location.hash.replace("#", "")));
   const [clsPortal, setClsPortal] = useState(() => window.location.hash.replace("#", "") === "classify");
   // رابط مباشر لخدمة داخل البوابة (من الإشعارات): ‎#teacher:circd‎ أو ‎#staff:mytasks‎
@@ -11738,6 +11749,8 @@ function SchoolWebsiteInner() {
   if (hfxPortal) return <HfxTeacherPortal onBack={() => { setHfxPortal(false); window.location.hash = ""; }} />;
   if (circPortal) return <CircDirect onBack={() => { setCircPortal(false); window.location.hash = ""; }} />;
   if (plrsPortal) return <PlrsDirect onBack={() => { setPlrsPortal(false); window.location.hash = ""; }} />;
+  if (cxPortal) return <React.Suspense fallback={RD_WAIT}><CxStudent api={meetApi()} /></React.Suspense>;
+  if (meetPortal !== null) return <React.Suspense fallback={RD_WAIT}><MeetPublic api={meetApi()} id={meetPortal || null} /></React.Suspense>;
   if (f9Portal) return <DuF9Portal key={window.location.hash} onBack={() => { setF9Portal(false); window.location.hash = ""; }} />;
   const hubBack = () => { setHubPortal(""); window.location.hash = ""; };
   if (hubPortal === "weekly") return <WeeklyPlanPublic onBack={hubBack} />;
@@ -11875,6 +11888,8 @@ function SchoolWebsiteInner() {
     { id: "moesheet",       label: "نموذج رصد الوزارة حسب الفصول", icon: "📑" },
     { id: "talent",         label: "اكتشاف الموهوبين (موهبة)", icon: "🌟" },
     { id: "tvoice",         label: "منبر المعلم — ملاحظات المعلمين", icon: "📣" },
+    { id: "central",        label: "الاختبارات المركزية — النماذج والنتائج", icon: "🎯" },
+    { id: "meet",           label: "مجلس أولياء الأمور — الاستبيان", icon: "🤝" },
     { id: "voice",          label: "صوتك مسموع — آراء أولياء الأمور", icon: "🗣️" },
     { id: "madrasati",      label: "منصة مدرستي — متابعة دخول الطلاب", icon: "📲" },
     { id: "tchreport",      label: "تقرير المعلم الشامل", icon: "👨‍🏫" },
@@ -11917,9 +11932,9 @@ function SchoolWebsiteInner() {
   const navGroupsAll = [
     { title:"الإشراف التربوي", icon:"🎓", color:"#c9a227", ids:["eesup"], feat:1 },
     { title:"الحضور والدوام", icon:"🗓️", color:"#0d9488", ids:["liveops","holidays","morningboard","morningattend","morninglate","asmfollow","admtasks","duty","periodfollow","periodnotes","attendance","staffdisc","student-absence","absfix","absaction","studentexcuses"] },
-    { title:"الطلاب", icon:"🎓", color:"#2563eb", ids:["forms","stunotes","uniform","remedial","command","pulse","period","quran","stusearch","notices","ualerts","readlab","gradebook","diag","dplan","studentperf","nafes","treasureadm","nafsbooks","behavior","conduct","students","formative","studentclassify","stulevels","stlogins","readweak","weeklyplan","termplan","gradeanalysis","assessment","lessonrecommend","quiz","dailyquiz","honorboard","certificates","raffle","luckywheel"] },
+    { title:"الطلاب", icon:"🎓", color:"#2563eb", ids:["central","forms","stunotes","uniform","remedial","command","pulse","period","quran","stusearch","notices","ualerts","readlab","gradebook","diag","dplan","studentperf","nafes","treasureadm","nafsbooks","behavior","conduct","students","formative","studentclassify","stulevels","stlogins","readweak","weeklyplan","termplan","gradeanalysis","assessment","lessonrecommend","quiz","dailyquiz","honorboard","certificates","raffle","luckywheel"] },
     { title:"المعلمون", icon:"👨‍🏫", color:"#7c3aed", ids:["tvoice","plcr","pgrec","classvisits","peerx","prepadm","teacherperfeval","perfresults","teachereval","poll","teacherreports","prolicense","aiteacher","lessonprep","strategies"] },
-    { title:"التواصل والإعلام", icon:"📣", color:"#db2777", ids:["parentinbox","portals","announcements","messages","sms","broadcast","suggestions"] },
+    { title:"التواصل والإعلام", icon:"📣", color:"#db2777", ids:["meet","parentinbox","portals","announcements","messages","sms","broadcast","suggestions"] },
     { title:"الأنشطة والفعاليات", icon:"🎉", color:"#d97706", ids:["initiatives","stumeet","stuvisits","activities","healthplan","gallery","meetings","committeemeeting"] },
     { title:"التقارير والأدوات العامة", icon:"📊", color:"#475569", ids:["tchreport","moesheet","talent","voice","madrasati","execweek","rmtadm","absref","monthlyreport","report","qiyas","surveys","circulars","circdaily","hfx","hdisc","exteval","opplan","ipadmin","trepadm","absxadm","timetable","smarttt","lcover","sbsign","comreg","pfadm","tint","achrec","ttnow","datahealth","trash","audit","schoolsetup","settings"] },
   ];
@@ -12267,6 +12282,8 @@ function SchoolWebsiteInner() {
                 {page === "staffdisc" && <StaffDisciplinePage teachers={teachers} attendance={attendance} week={week} weekArchive={weekArchive} />}
                 {page === "dailyquiz"      && <DailyQuizPage classList={classList} />}
                 {page === "hfx" && <HfxPage by={user?.name || "الإدارة"} />}
+                {page === "central" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><CxStaff api={meetApi()} /></React.Suspense></div>}
+                {page === "meet" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><MeetAdmin api={meetApi()} /></React.Suspense></div>}
                 {page === "tvoice" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><TvAdmin api={tvApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense></div>}{page === "hdisc" && <HdAdminPage by={user?.name || "الإدارة"} />}{page === "forms" && <React.Suspense fallback={RD_WAIT}><FormsHub api={cpApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense>}{page === "uniform" && <React.Suspense fallback={RD_WAIT}><UniformStaff api={ufApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense>}{page === "remedial" && <React.Suspense fallback={RD_WAIT}><RemTeacher api={remApi()} me={{ name: user?.name || "الإدارة" }} admin /></React.Suspense>}{page === "eesup" && <React.Suspense fallback={RD_WAIT}><EeSup api={eeApi()} go={navigate} by={user?.name || "الإدارة"} /></React.Suspense>}{page === "tchreport" && <TeacherReportPage by={user?.name || "الإدارة"} />}{page === "stunotes" && <StudentNotesPage />}{page === "moesheet" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1100, margin: "0 auto" }}><React.Suspense fallback={RD_WAIT}><MoeSheet api={moeApi()} /></React.Suspense></div>}{page === "talent" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1100, margin: "0 auto" }}><React.Suspense fallback={RD_WAIT}><TalentAdmin api={talentApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense></div>}{page === "voice" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1100, margin: "0 auto" }}><React.Suspense fallback={RD_WAIT}><VoiceAdmin api={voiceApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense></div>}{page === "madrasati" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1100, margin: "0 auto" }}><React.Suspense fallback={RD_WAIT}><MadrasatiAdmin api={mdrApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense></div>}{page === "execweek" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1200, margin: "0 auto" }}><React.Suspense fallback={RD_WAIT}><ExecWeek api={impApi()} /></React.Suspense></div>}{page === "rmtadm" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1200, margin: "0 auto" }}><RmtAdminPage by={user?.name || "الإدارة"} /></div>}
                 {page === "trepadm" && <div className="px-2 md:px-6 py-4"><TrepAdmin me={{ name: user?.name || "الإدارة", role: "principal" }} /></div>}
                 {page === "opplan" && <div className="px-2 md:px-6 py-4"><WithTasks src="opp" user={user}><React.Suspense fallback={RD_WAIT}><OpPlan me={{ name: user?.name || "الإدارة" }} api={opApi()} /></React.Suspense></WithTasks></div>}{page === "readlab" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><ReadingAdmin by={user?.name || "الإدارة"} api={rdApi()} /></React.Suspense></div>}{page === "gradebook" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><GradeBook me={{ name: user?.name || "الإدارة" }} api={rdApi()} admin /></React.Suspense></div>}
@@ -12464,6 +12481,8 @@ function SchoolWebsiteInner() {
         {page === "staffdisc" && <StaffDisciplinePage teachers={teachers} attendance={attendance} week={week} weekArchive={weekArchive} />}
         {page === "dailyquiz"      && <DailyQuizPage classList={classList} />}
                 {page === "hfx" && <HfxPage by={user?.name || "الإدارة"} />}
+                {page === "central" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><CxStaff api={meetApi()} /></React.Suspense></div>}
+                {page === "meet" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><MeetAdmin api={meetApi()} /></React.Suspense></div>}
                 {page === "tvoice" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><TvAdmin api={tvApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense></div>}{page === "hdisc" && <HdAdminPage by={user?.name || "الإدارة"} />}{page === "forms" && <React.Suspense fallback={RD_WAIT}><FormsHub api={cpApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense>}{page === "uniform" && <React.Suspense fallback={RD_WAIT}><UniformStaff api={ufApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense>}{page === "remedial" && <React.Suspense fallback={RD_WAIT}><RemTeacher api={remApi()} me={{ name: user?.name || "الإدارة" }} admin /></React.Suspense>}{page === "eesup" && <React.Suspense fallback={RD_WAIT}><EeSup api={eeApi()} go={navigate} by={user?.name || "الإدارة"} /></React.Suspense>}{page === "tchreport" && <TeacherReportPage by={user?.name || "الإدارة"} />}{page === "stunotes" && <StudentNotesPage />}{page === "moesheet" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1100, margin: "0 auto" }}><React.Suspense fallback={RD_WAIT}><MoeSheet api={moeApi()} /></React.Suspense></div>}{page === "talent" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1100, margin: "0 auto" }}><React.Suspense fallback={RD_WAIT}><TalentAdmin api={talentApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense></div>}{page === "voice" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1100, margin: "0 auto" }}><React.Suspense fallback={RD_WAIT}><VoiceAdmin api={voiceApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense></div>}{page === "madrasati" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1100, margin: "0 auto" }}><React.Suspense fallback={RD_WAIT}><MadrasatiAdmin api={mdrApi()} me={{ name: user?.name || "الإدارة" }} /></React.Suspense></div>}{page === "execweek" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1200, margin: "0 auto" }}><React.Suspense fallback={RD_WAIT}><ExecWeek api={impApi()} /></React.Suspense></div>}{page === "rmtadm" && <div className="px-2 md:px-5 py-4" style={{ maxWidth: 1200, margin: "0 auto" }}><RmtAdminPage by={user?.name || "الإدارة"} /></div>}
                 {page === "trepadm" && <div className="px-2 md:px-6 py-4"><TrepAdmin me={{ name: user?.name || "الإدارة", role: "principal" }} /></div>}
                 {page === "opplan" && <div className="px-2 md:px-6 py-4"><WithTasks src="opp" user={user}><React.Suspense fallback={RD_WAIT}><OpPlan me={{ name: user?.name || "الإدارة" }} api={opApi()} /></React.Suspense></WithTasks></div>}{page === "readlab" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><ReadingAdmin by={user?.name || "الإدارة"} api={rdApi()} /></React.Suspense></div>}{page === "gradebook" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><GradeBook me={{ name: user?.name || "الإدارة" }} api={rdApi()} admin /></React.Suspense></div>}

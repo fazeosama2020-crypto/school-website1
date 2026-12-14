@@ -1,0 +1,241 @@
+// ════════════════════════════════════════════════════════════════
+// 🎯 الاختبارات المركزية — نماذج تفاعلية خفيفة (لا ملفات PDF ولا صور: الأسئلة بيانات، والرسوم تُرسم بـ SVG)
+//   • الطالب: يدخل هويته ← يختار النموذج ← يحل (الإجابات مخفية) ← تصحيح فوري مع موضع الخطأ والحل خطوة بخطوة
+//   • خطة علاجية: كل سؤال أخطأ فيه أو تركه يظهر حله ثم سؤال مشابه بأرقام جديدة (نفس الفكرة والأسلوب)
+//   • المعلم والإدارة: النماذج مع الإجابات + نتائج الطلاب وتحليل كل سؤال
+//   النتائج: school-cx-res/{modelId}/{sid} = { n, ck, sc, of, a:{qid:0|1|-1}, at, tr:{qid:[محاولات العلاج]} }
+// ════════════════════════════════════════════════════════════════
+import React, { useEffect, useMemo, useState } from "react";
+const RES = "school-cx-res";
+const NV = "#0b2545", GD = "#c9a227";
+const AD = "٠١٢٣٤٥٦٧٨٩"; const ar = n => String(n ?? "").replace(/\d/g, d => AD[d]);
+const N = n => (n < 0 ? "−" + ar(-n) : ar(n)); // رقم بإشارة
+const obj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const nz = (a, b) => { let v = 0; while (!v) v = rnd(a, b); return v; };
+const pick = L => L[Math.floor(Math.random() * L.length)];
+const shuf = L => L.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+const toNum = s => { const t = String(s ?? "").replace(/[٠-٩]/g, d => AD.indexOf(d)).replace(/[−–]/g, "-").replace(/\s/g, ""); return t === "" || t === "-" ? NaN : +t; };
+// كثيرة حدود بالعربية: أس² + ب س + ج
+const term = (c, v, first) => { if (!c) return ""; const s = c < 0 ? (first ? "−" : " − ") : (first ? "" : " + "); const a = Math.abs(c); return s + (a === 1 && v ? "" : ar(a)) + v; };
+const poly = (a, b, c, x = "س") => { let o = term(a, x + "²", true); o += term(b, x, !o); o += term(c, "", !o); return o || "٠"; };
+const fx = (a, b, c) => `د(س) = ${poly(a, b, c)}`;
+const set = (op, k) => `{ ص | ص ${op} ${N(k)} }`;
+const pt = (x, y) => `(${N(x)} ، ${N(y)})`;
+const LETTERS = ["أ", "ب", "ج", "د"];
+
+// ── رسم القطع المكافئ (SVG خفيف) ──
+function Parab({ a, h, k, w = 230 }) {
+  const R = 6, S = w / (2 * R), X = x => (x + R) * S, Y = y => (R - y) * S; const pts = []; for (let x = -R; x <= R; x += 0.1) { const y = a * (x - h) ** 2 + k; if (y > R + 1 || y < -R - 1) continue; pts.push(`${X(x).toFixed(1)},${Y(y).toFixed(1)}`); }
+  const g = []; for (let i = -R; i <= R; i++) g.push(<line key={"v" + i} x1={X(i)} y1={0} x2={X(i)} y2={w} stroke="#e2e8f0" />, <line key={"h" + i} x1={0} y1={Y(i)} x2={w} y2={Y(i)} stroke="#e2e8f0" />);
+  return <svg viewBox={`0 0 ${w} ${w}`} width={w} height={w} style={{ background: "#fff", border: "1.5px solid #cbd5e1", borderRadius: 12, maxWidth: "100%" }}>{g}
+    <line x1={0} y1={Y(0)} x2={w} y2={Y(0)} stroke="#334155" strokeWidth="1.6" /><line x1={X(0)} y1={0} x2={X(0)} y2={w} stroke="#334155" strokeWidth="1.6" />
+    <text x={w - 12} y={Y(0) + 16} fontSize="13" textAnchor="middle" fill="#334155" fontWeight="700">س</text><text x={X(0) + 6} y={12} fontSize="12" fill="#334155" fontWeight="700">ص</text><text x={X(0) - 4} y={Y(0) + 13} fontSize="11" textAnchor="end" fill="#334155">م</text>
+    <polyline points={pts.join(" ")} fill="none" stroke="#1d4ed8" strokeWidth="2.6" strokeLinecap="round" /></svg>;
+}
+
+// ══════════ القوالب: كل قالب يبني السؤال من معاملاته، ويولّد معاملات جديدة للسؤال المشابه ══════════
+// يعيد: { q, fig?, kind:"mcq"|"tf"|"num"|"num2"|"sel", opts:[{t, ok, why}], ans, steps:[], hint }
+const mc = (right, wrongs, steps, hint) => ({ kind: "mcq", opts: shuf([{ t: right, ok: 1 }, ...wrongs.filter((w, i, L) => w.t !== right && L.findIndex(z => z.t === w.t) === i).slice(0, 3)]), steps, hint });
+const rootsOf = (a, h, k) => { const d = -k / a; if (d < 0) return null; const r = Math.sqrt(d); return [h - r, h + r]; };
+const intRootsVertex = () => { const a = pick([1, -1]); const r = rnd(1, 3); const h = rnd(-2, 2); return { a, h, k: -a * r * r }; };
+const T = {
+  g_roots: { gen: () => { if (Math.random() < .2) { const a = pick([1, -1]); return { a, h: rnd(-2, 2), k: a * rnd(1, 3) }; } return intRootsVertex(); }, mk: ({ a, h, k }) => { const R = rootsOf(a, h, k); const yi = a * h * h + k;
+    const right = !R ? "لا يوجد حل حقيقي" : R[0] === R[1] ? N(R[0]) : `${N(R[0])} ، ${N(R[1])}`;
+    return { q: "جميع الحلول الممكنة للمعادلة التربيعية للتمثيل البياني المقابل:", fig: { a, h, k }, ...mc(right, [{ t: R ? `${N(-R[0])} ، ${N(-R[1])}` : "٠", why: "عكست إشارات نقاط التقاطع" }, { t: N(yi), why: "هذا المقطع الصادي (تقاطع المنحنى مع محور الصادات) وليس الحل" }, { t: R ? N(R[1]) : N(h), why: R ? "للمعادلة حلان: تقاطع المنحنى مع محور السينات في نقطتين" : "هذا الإحداثي السيني للرأس" }, { t: `${N(h)} ، ${N(k)}`, why: "هذه إحداثيات الرأس" }],
+      [R ? `الحلول هي الإحداثيات السينية لنقاط تقاطع المنحنى مع محور السينات.` : `المنحنى لا يقطع محور السينات أبداً.`, R ? `المنحنى يقطع محور السينات عند س = ${R.map(N).join(" و س = ")}` : `لذلك لا يوجد حل حقيقي للمعادلة.`], "ابحث عن النقاط التي يقطع فيها المنحنى محور السينات") }; } },
+  g_range: { gen: () => ({ a: pick([1, -1]), h: rnd(-2, 2), k: nz(-4, 5) }), mk: ({ a, h, k }) => { const op = a > 0 ? "≥" : "≤";
+    return { q: "مدى الدالة التربيعية في التمثيل البياني المقابل:", fig: { a, h, k }, ...mc(set(op, k), [{ t: set(a > 0 ? ">" : "<", k), why: "القيمة " + N(k) + " نفسها ضمن المدى لأن الرأس نقطة على المنحنى" }, { t: set(a > 0 ? "≤" : "≥", k), why: a > 0 ? "المنحنى مفتوح لأعلى فقيمه أكبر من أو تساوي الرأس" : "المنحنى مفتوح لأسفل فقيمه أصغر من أو تساوي الرأس" }, { t: set(op, h), why: "استعملت الإحداثي السيني للرأس، والمدى يُؤخذ من الإحداثي الصادي" }],
+      [`الرأس هو ${pt(h, k)}، والمنحنى مفتوح ${a > 0 ? "لأعلى فأصغر قيمة لـ ص هي " : "لأسفل فأكبر قيمة لـ ص هي "}${N(k)}.`, `إذن المدى = ${set(op, k)}`], "المدى يتعلق بقيم ص: انظر إلى الإحداثي الصادي للرأس واتجاه الفتحة") }; } },
+  g_yint: { gen: () => { const p = intRootsVertex(); return p; }, mk: ({ a, h, k }) => { const yi = a * h * h + k; const R = rootsOf(a, h, k);
+    return { q: "المقطع الصادي للتمثيل البياني المقابل:", fig: { a, h, k }, ...mc(N(yi), [{ t: N(-yi), why: "انتبه للإشارة: المقطع فوق محور السينات أم تحته؟" }, { t: N(k), why: "هذا الإحداثي الصادي للرأس" }, { t: R ? N(R[0]) : N(h), why: "هذا مقطع سيني (تقاطع مع محور السينات)" }, { t: N(yi + 1), why: "عدّ مربعات الشبكة بدقة" }, { t: N(yi - 1), why: "عدّ مربعات الشبكة بدقة" }, { t: N(yi + 2), why: "عدّ مربعات الشبكة بدقة" }],
+      [`المقطع الصادي هو النقطة التي يقطع فيها المنحنى محور الصادات (عندما س = ٠).`, `المنحنى يقطع محور الصادات عند ص = ${N(yi)}`], "أين يقطع المنحنى محور الصادات (الخط الرأسي)؟") }; } },
+  g_vertex: { gen: () => ({ a: pick([1, -1]), h: nz(-3, 3), k: nz(-4, 5) }), mk: ({ a, h, k }) => ({ q: "إحداثيا رأس القطع للتمثيل البياني:", fig: { a, h, k }, ...mc(pt(h, k), [{ t: pt(k, h), why: "بدّلت بين س و ص: الإحداثي السيني يُكتب أولاً" }, { t: pt(-h, k), why: "انتبه لإشارة الإحداثي السيني" }, { t: pt(h, -k), why: "انتبه لإشارة الإحداثي الصادي" }],
+      [`الرأس هو ${a > 0 ? "أدنى" : "أعلى"} نقطة على المنحنى.`, `نقرأ موقعه: س = ${N(h)} ، ص = ${N(k)} ← الرأس ${pt(h, k)}`], "الرأس نقطة التحول في المنحنى؛ اقرأ س أولاً ثم ص") }) },
+  g_axis: { gen: () => ({ a: pick([1, -1]), h: nz(-3, 3), k: nz(-4, 5) }), mk: ({ a, h, k }) => ({ q: "معادلة محور التماثل للتمثيل البياني:", fig: { a, h, k }, ...mc(`س = ${N(h)}`, [{ t: `س = ${N(-h)}`, why: "انتبه للإشارة" }, { t: `س = ${N(k)}`, why: "محور التماثل يمر بالإحداثي السيني للرأس لا الصادي" }, { t: `ص = ${N(k)}`, why: "محور التماثل خط رأسي معادلته س = ..." }],
+      [`محور التماثل خط رأسي يمر برأس القطع.`, `الرأس ${pt(h, k)} ← محور التماثل: س = ${N(h)}`], "محور التماثل يقسم القطع نصفين متطابقين ويمر بالرأس") }) },
+  disc: { gen: () => ({ s: pick([0, 1, -1]) }), mk: ({ s }) => { const W = { 0: "حل حقيقي وحيد", 1: "حلان حقيقيان", "-1": "لا يوجد حل حقيقي" }; const L = { 0: "تساوي صفراً", 1: "موجبة", "-1": "سالبة" };
+    return { q: `إذا كانت قيمة المميز ${L[s]} فإن عدد الحلول الحقيقية للمعادلة التربيعية:`, ...mc(W[s], [{ t: W[s === 0 ? 1 : 0], why: "راجع قاعدة المميز" }, { t: W[s === -1 ? 1 : -1], why: "راجع قاعدة المميز" }, { t: "عدد لا نهائي", why: "المعادلة التربيعية لها حلان على الأكثر" }],
+      ["المميز = ب² − ٤ أ ج", "موجب ← حلان حقيقيان • صفر ← حل وحيد • سالب ← لا يوجد حل حقيقي", `هنا المميز ${L[s]} ← ${W[s]}`], "تذكّر: موجب ٢ • صفر ١ • سالب ٠") }; } },
+  open: { gen: () => ({ a: nz(-5, 5), b: nz(-6, 6), c: nz(-8, 8) }), mk: ({ a, b, c }) => { const R = a > 0 ? "مفتوح لأعلى وله قيمة صغرى" : "مفتوح لأسفل وله قيمة عظمى";
+    return { q: `التمثيل البياني للدالة ${fx(a, b, c)} هو:`, ...mc(R, [{ t: a > 0 ? "مفتوح لأعلى وله قيمة عظمى" : "مفتوح لأسفل وله قيمة صغرى", why: "المفتوح لأعلى له قيمة صغرى، والمفتوح لأسفل له قيمة عظمى" }, { t: a > 0 ? "مفتوح لأسفل وله قيمة عظمى" : "مفتوح لأعلى وله قيمة صغرى", why: `الاتجاه تحدده إشارة معامل س² (أ = ${N(a)}) وليس الحد الأول المكتوب` }, { t: a > 0 ? "مفتوح لأسفل وله قيمة صغرى" : "مفتوح لأعلى وله قيمة عظمى", why: "الاتجاه والقيمة غير متوافقين" }],
+      [`معامل س² هو أ = ${N(a)}`, a > 0 ? "أ موجب ← القطع مفتوح لأعلى ← له قيمة صغرى" : "أ سالب ← القطع مفتوح لأسفل ← له قيمة عظمى"], "انظر إلى إشارة معامل س² فقط") }; } },
+  rect: { gen: () => ({ m: rnd(2, 4), w: rnd(3, 9) }), mk: ({ m, w }) => { const A = m * w * w;
+    return { q: `إذا كان طول مستطيل يساوي ${["", "", "مثلي", "ثلاثة أمثال", "أربعة أمثال"][m]} عرضه ومساحته ${ar(A)} سم²، فما عرض المستطيل؟`, ...mc(`${ar(w)} سم`, [{ t: `${ar(m * w)} سم`, why: "هذا الطول وليس العرض" }, { t: `${ar(A / m)} سم`, why: "قسمت المساحة على العدد ولم تأخذ الجذر" }, { t: `${ar(w + 2)} سم`, why: "تحقق: الطول × العرض يجب أن يساوي المساحة" }],
+      [`نفرض العرض = س ← الطول = ${ar(m)}س`, `المساحة: ${ar(m)}س × س = ${ar(A)} ← ${ar(m)}س² = ${ar(A)}`, `س² = ${ar(w * w)} ← س = ${ar(w)} (نرفض السالب لأنه طول)`], "اكتب الطول بدلالة العرض ثم كوّن معادلة المساحة") }; } },
+  dval: { gen: () => { const a = nz(1, 4), b = nz(-12, 12); let c = nz(-10, 15); return { a, b, c, re: Math.random() < .3 ? 1 : 0 }; }, mk: ({ a, b, c, re }) => { const D = b * b - 4 * a * c; const eq = re ? `${poly(a, 0, c)} = ${poly(0, -b, 0)}` : `${poly(a, b, c)} = ٠`;
+    return { q: `قيمة المميز للمعادلة: ${eq}`, ...mc(N(D), [{ t: N(b * b + 4 * a * c), why: "المميز ب² − ٤أج (بالطرح لا بالجمع)" }, { t: N(-D), why: "انتبه للإشارات عند التعويض" }, { t: N(b - 4 * a * c), why: "نسيت تربيع ب" }],
+      [...(re ? [`نكتب المعادلة بالصورة القياسية أولاً: ${poly(a, b, c)} = ٠`] : []), `أ = ${N(a)} ، ب = ${N(b)} ، ج = ${N(c)}`, `المميز = ب² − ٤أج = (${N(b)})² − ٤ × ${N(a)} × ${N(c)}`, `= ${ar(b * b)} − (${N(4 * a * c)}) = ${N(D)}`], re ? "اكتب المعادلة بالصورة القياسية أ س² + ب س + ج = ٠ أولاً" : "المميز = ب² − ٤ أ ج") }; } },
+  dcount: { gen: () => ({ a: nz(1, 3), b: nz(-12, 12), c: nz(-10, 20) }), mk: ({ a, b, c }) => { const D = b * b - 4 * a * c; const W = D > 0 ? "حلان" : D === 0 ? "حل وحيد" : "لا توجد حلول";
+    return { q: `عدد الحلول الحقيقية للمعادلة: ${poly(a, b, c)} = ٠`, ...mc(W, ["حل وحيد", "حلان", "لا توجد حلول", "عدد لا نهائي"].filter(x => x !== W).map(t => ({ t, why: `احسب المميز: ${N(D)} ← ${D > 0 ? "موجب" : D === 0 ? "صفر" : "سالب"}` })),
+      [`المميز = (${N(b)})² − ٤ × ${N(a)} × ${N(c)} = ${N(D)}`, D > 0 ? "المميز موجب ← حلان حقيقيان" : D === 0 ? "المميز صفر ← حل حقيقي وحيد" : "المميز سالب ← لا توجد حلول حقيقية"], "احسب المميز ثم حدّد إشارته") }; } },
+  domain: { gen: () => ({ a: nz(-4, 4), b: nz(-6, 6), c: nz(-9, 9) }), mk: ({ a, b, c }) => ({ q: a === 1 && b === 0 && c === 0 ? "مجال الدالة التربيعية هو مجموعة الأعداد:" : `مجال الدالة ${fx(a, b, c)} هو مجموعة الأعداد:`, ...mc("الحقيقية", [{ t: "الكلية", why: "يمكن التعويض بأي عدد، لا الكليات فقط" }, { t: "الصحيحة", why: "يمكن التعويض بالكسور والجذور أيضاً" }, { t: "النسبية", why: "يمكن التعويض بالأعداد غير النسبية أيضاً" }],
+      ["المجال هو قيم س التي يمكن التعويض بها في الدالة.", "الدالة التربيعية معرّفة لأي عدد حقيقي ← المجال = الأعداد الحقيقية"], "هل يوجد عدد لا يمكن تعويضه في كثيرة الحدود؟") }) },
+  psq: { gen: () => ({ b: pick([-1, 1]) * pick([4, 6, 8, 10, 12, 14, 16, 20]) }), mk: ({ b }) => { const c = (b / 2) ** 2;
+    return { q: `قيمة ج التي تجعل ثلاثية الحدود: س² ${b < 0 ? "−" : "+"} ${ar(Math.abs(b))}س + ج مربعاً كاملاً تساوي:`, ...mc(ar(c), [{ t: ar(Math.abs(b) / 2), why: "نصف معامل س فقط — يجب تربيعه" }, { t: ar(Math.abs(b)), why: "ج = (ب ÷ ٢)² وليس ب" }, { t: ar(b * b), why: "ربّعت ب دون قسمته على ٢" }],
+      [`ج = (ب ÷ ٢)²`, `= (${N(b)} ÷ ٢)² = (${N(b / 2)})² = ${ar(c)}`], "خذ نصف معامل س ثم ربّعه"), num: c }; } },
+  axisf: { gen: () => { const a = nz(-5, 5), h = nz(-3, 3); return { a, b: -2 * a * h, c: nz(-9, 9) }; }, mk: ({ a, b, c }) => { const h = -b / (2 * a);
+    return { q: `إذا كانت ${fx(a, b, c)} فإن معادلة محور التماثل هي:`, ...mc(`س = ${N(h)}`, [{ t: `س = ${N(-h)}`, why: "محور التماثل س = −ب ÷ ٢أ (لا تنس السالب)" }, { t: `س = ${N(b / a)}`, why: "نسيت القسمة على ٢" }, { t: `س = ${N(-b)}`, why: "القانون س = −ب ÷ ٢أ" }],
+      [`محور التماثل: س = −ب ÷ ٢أ`, `= −(${N(b)}) ÷ (٢ × ${N(a)}) = ${N(-b)} ÷ ${N(2 * a)} = ${N(h)}`], "استعمل القانون س = −ب ÷ ٢أ"), num: h }; } },
+  consec: { gen: () => ({ n: pick([6, 8, 10, 12, 14, 16, 18]) }), mk: ({ n }) => { const P = n * (n + 2);
+    return { q: `إذا كان حاصل ضرب عددين صحيحين موجبين زوجيين متتاليين ${ar(P)}، فإن حاصل جمعهما يساوي:`, ...mc(ar(2 * n + 2), [{ t: ar(2 * n), why: "العددان الزوجيان المتتاليان بينهما ٢" }, { t: ar(2 * n + 4), why: "تحقق بضرب العددين" }, { t: ar(n + 2), why: "هذا العدد الأكبر فقط وليس المجموع" }],
+      [`نفرض العددين: س ، س + ٢`, `س(س + ٢) = ${ar(P)} ← س² + ٢س − ${ar(P)} = ٠`, `(س − ${ar(n)})(س + ${ar(n + 2)}) = ٠ ← س = ${ar(n)} (الموجب)`, `العددان ${ar(n)} و ${ar(n + 2)} ← المجموع ${ar(2 * n + 2)}`], "الزوجيان المتتاليان: س و س + ٢") }; } },
+  // ── صواب وخطأ ──
+  tf_open: { gen: () => ({ a: nz(-5, 5), b: nz(-6, 6), c: nz(-6, 6), up: pick([0, 1]) }), mk: ({ a, b, c, up }) => { const ok = (a > 0) === !!up; return { kind: "tf", q: `التمثيل البياني للدالة ${fx(a, b, c)} يكون مفتوحاً إلى ${up ? "أعلى" : "أسفل"}.`, ans: ok, steps: [`معامل س² = ${N(a)} ${a > 0 ? "موجب ← مفتوح لأعلى" : "سالب ← مفتوح لأسفل"}`, `العبارة ${ok ? "صحيحة" : "خاطئة"}`], hint: "إشارة معامل س²" }; } },
+  tf_max: { gen: () => ({ a: nz(-4, 4), b: nz(-6, 6), c: nz(-8, 8), mx: pick([0, 1]) }), mk: ({ a, b, c, mx }) => { const ok = (a < 0) === !!mx; return { kind: "tf", q: `للدالة ص = ${poly(a, b, c)} قيمة ${mx ? "عظمى" : "صغرى"}.`, ans: ok, steps: [`معامل س² = ${N(a)} ← ${a > 0 ? "مفتوح لأعلى ← قيمة صغرى" : "مفتوح لأسفل ← قيمة عظمى"}`, `العبارة ${ok ? "صحيحة" : "خاطئة"}`], hint: "المفتوح لأعلى له صغرى، والمفتوح لأسفل له عظمى" }; } },
+  tf_dval: { gen: () => { const r1 = nz(-6, 6), r2 = nz(-6, 6); const b = -(r1 + r2), c = r1 * r2; const D = b * b - 4 * c; return { b, c, v: pick([D, D, D + pick([-2, 1, 2])]) }; }, mk: ({ b, c, v }) => { const D = b * b - 4 * c; const ok = D === v; return { kind: "tf", q: `قيمة المميز للمعادلة ${poly(1, b, c)} = ٠ تساوي ${N(v)}.`, ans: ok, steps: [`المميز = (${N(b)})² − ٤ × ١ × ${N(c)} = ${N(D)}`, `العبارة ${ok ? "صحيحة" : "خاطئة"}`], hint: "احسب ب² − ٤أج" }; } },
+  tf_fact: { gen: () => ({ i: rnd(0, 5) }), mk: ({ i }) => { const F = [["الدوال التربيعية هي دوال خطية.", 0, "الدالة التربيعية أكبر أس فيها ٢ وتمثيلها قطع مكافئ، فليست خطية."], ["المجال في الدالة التربيعية هو جميع الأعداد الحقيقية.", 1, "يمكن التعويض بأي عدد حقيقي في الدالة التربيعية."], ["إذا كان القطع المكافئ مفتوحاً إلى الأعلى فإن للدالة قيمة صغرى.", 1, "أدنى نقطة (الرأس) تمثل القيمة الصغرى."], ["إذا كان القطع المكافئ مفتوحاً إلى الأسفل فإن للدالة قيمة صغرى.", 0, "المفتوح لأسفل له قيمة عظمى."], ["محور التماثل خط أفقي يمر برأس القطع.", 0, "محور التماثل خط رأسي معادلته س = ثابت."], ["إذا كان المميز سالباً فلا توجد حلول حقيقية للمعادلة التربيعية.", 1, "المميز السالب ← المنحنى لا يقطع محور السينات."]][i];
+    return { kind: "tf", q: F[0], ans: !!F[1], steps: [F[2], `العبارة ${F[1] ? "صحيحة" : "خاطئة"}`], hint: "راجع تعريفات الدالة التربيعية" }; } },
+  // ── أكمل (إجابة رقمية) ──
+  n_psq: { gen: () => T.psq.gen(), mk: p => { const m = T.psq.mk(p); return { kind: "num", q: m.q.replace("تساوي:", "هي: ج ="), ans: (p.b / 2) ** 2, steps: m.steps, hint: m.hint }; } },
+  n_yint: { gen: () => ({ a: nz(-5, 5), b: nz(-8, 8), c: nz(-12, 12) }), mk: ({ a, b, c }) => ({ kind: "num", q: `المقطع الصادي للدالة ${fx(a, b, c)} هو:`, ans: c, steps: [`المقطع الصادي = قيمة الدالة عندما س = ٠`, `د(٠) = ${N(c)} (الحد الثابت ج)`], hint: "عوّض س = ٠" }) },
+  n_min: { gen: () => { const a = nz(1, 3) * pick([1, -1]), h = nz(-3, 3), k = nz(-9, 9); return { a, b: -2 * a * h, c: a * h * h + k }; }, mk: ({ a, b, c }) => { const h = -b / (2 * a), k = a * h * h + b * h + c; return { kind: "num", q: `القيمة ${a > 0 ? "الصغرى" : "العظمى"} للدالة ${fx(a, b, c)} تساوي:`, ans: k, steps: [`الإحداثي السيني للرأس: س = −ب ÷ ٢أ = ${N(-b)} ÷ ${N(2 * a)} = ${N(h)}`, `نعوّض: د(${N(h)}) = ${N(a)}(${N(h)})² ${b < 0 ? "−" : "+"} ${ar(Math.abs(b))}(${N(h)}) ${c < 0 ? "−" : "+"} ${ar(Math.abs(c))} = ${N(k)}`, `القيمة ${a > 0 ? "الصغرى" : "العظمى"} = ${N(k)}`], hint: "أوجد الرأس ثم عوّض" }; } },
+  n_rng: { gen: () => ({ k: nz(-9, 9), up: pick([0, 1]) }), mk: ({ k, up }) => ({ kind: "num", q: `إذا كان المدى = ${set(up ? "≥" : "≤", k)} فإن القيمة ${up ? "الصغرى" : "العظمى"} =`, ans: k, steps: [`المدى ${set(up ? "≥" : "≤", k)} يعني أن ${up ? "أصغر" : "أكبر"} قيمة لـ ص هي ${N(k)}`], hint: "الحد في المدى هو الإحداثي الصادي للرأس" }) },
+  n_axis: { gen: () => T.axisf.gen(), mk: p => { const m = T.axisf.mk(p); return { kind: "num", q: `معادلة محور التماثل للدالة ${fx(p.a, p.b, p.c)} : س =`, ans: -p.b / (2 * p.a), steps: m.steps, hint: m.hint }; } },
+  // ── أسئلة مقالية بإجابتين ──
+  w_cs: { gen: () => { const r1 = nz(-6, 9), r2 = nz(-6, 9); const b = -(r1 + r2); if (b % 2) return T.w_cs.gen(); return { b, c: r1 * r2 }; }, mk: ({ b, c }) => { const h = -b / 2, rr = h * h - c, r = Math.sqrt(rr); return { kind: "num2", q: `بطريقة إكمال المربع حل المعادلة: ${poly(1, b, 0)} = ${N(-c)}`, ans: [h - r, h + r], steps: [`نضيف (ب ÷ ٢)² = (${N(b / 2)})² = ${ar(h * h)} للطرفين`, `${poly(1, b, h * h)} = ${N(-c)} + ${ar(h * h)} = ${N(rr)}`, `(س ${h > 0 ? "−" : "+"} ${ar(Math.abs(h))})² = ${ar(rr)}`, `س ${h > 0 ? "−" : "+"} ${ar(Math.abs(h))} = ± ${ar(r)}`, `س = ${N(h + r)} أو س = ${N(h - r)}`], hint: "أضف مربع نصف معامل س للطرفين" }; } },
+  w_sq: { gen: () => ({ h: nz(-5, 5), r: rnd(2, 9) }), mk: ({ h, r }) => ({ kind: "num2", q: `حل المعادلة: (س ${h > 0 ? "−" : "+"} ${ar(Math.abs(h))})² = ${ar(r * r)}`, ans: [h - r, h + r], steps: [`نأخذ الجذر التربيعي للطرفين: س ${h > 0 ? "−" : "+"} ${ar(Math.abs(h))} = ± ${ar(r)}`, `س = ${N(h)} + ${ar(r)} = ${N(h + r)}`, `أو س = ${N(h)} − ${ar(r)} = ${N(h - r)}`], hint: "خذ الجذر التربيعي للطرفين ولا تنس ±" }) },
+  w_qf: { gen: () => { const r1 = nz(-7, 7), r2 = nz(-7, 7); return { b: -(r1 + r2), c: r1 * r2 }; }, mk: ({ b, c }) => { const D = b * b - 4 * c, r = Math.sqrt(D); return { kind: "num2", q: `باستخدام القانون العام حل المعادلة: ${poly(1, b, c)} = ٠`, ans: [(-b - r) / 2, (-b + r) / 2], steps: [`أ = ١ ، ب = ${N(b)} ، ج = ${N(c)}`, `المميز = (${N(b)})² − ٤(١)(${N(c)}) = ${N(D)} ← √${ar(D)} = ${ar(r)}`, `س = (−ب ± √المميز) ÷ ٢أ = (${N(-b)} ± ${ar(r)}) ÷ ٢`, `س = ${N((-b + r) / 2)} أو س = ${N((-b - r) / 2)}`], hint: "س = (−ب ± √(ب² − ٤أج)) ÷ ٢أ" }; } },
+  // ── مزاوجة (اختيار من العمود الثاني) ──
+  s_min: { gen: () => ({ k: nz(2, 9) }), mk: ({ k }) => ({ kind: "num", q: `إذا كان المدى = ${set("≥", k)} فإن القيمة الصغرى =`, ans: k, steps: [`أصغر قيمة لـ ص في المدى هي ${N(k)}`], hint: "اقرأ الحد في المدى" }) },
+};
+export const CX_T = T;
+
+// ══════════ النماذج (نموذج جدة ١ — الدوال التربيعية) ══════════
+const Q = (id, t, p, sec) => ({ id, t, p, sec });
+export const CX_MODELS = [
+  { id: "m3-ch8-j1", subj: "الرياضيات", grade: "الثالث المتوسط", unit: "الفصل الثامن: الدوال التربيعية", t: "النموذج الأول — محافظة جدة", src: "تجميعات الاختبارات المركزية", color: "#1d4ed8",
+    secs: { 1: "السؤال الأول: اختر الإجابة الصحيحة", 2: "السؤال الثاني: المزاوجة", 3: "السؤال الثالث: صواب أو خطأ", 4: "السؤال الرابع: أكمل الفراغ", 5: "السؤال الخامس: حل المعادلات" },
+    qs: [Q(1, "g_roots", { a: 1, h: 2, k: -1 }, 1), Q(2, "g_range", { a: 1, h: 2, k: -1 }, 1), Q(3, "g_yint", { a: 1, h: 2, k: -1 }, 1), Q(4, "g_vertex", { a: -1, h: -1, k: 5 }, 1), Q(5, "g_axis", { a: -1, h: -1, k: 5 }, 1), Q(6, "g_range", { a: -1, h: -1, k: 5 }, 1),
+      Q(7, "disc", { s: 0 }, 1), Q(8, "open", { a: 2, b: -3, c: 1 }, 1), Q(9, "rect", { m: 3, w: 5 }, 1), Q(10, "dval", { a: 2, b: 11, c: 15 }, 1), Q(11, "dcount", { a: 1, b: 11, c: 18 }, 1), Q(12, "domain", { a: 1, b: 0, c: 0 }, 1),
+      Q(13, "g_roots", { a: 1, h: 0, k: 2 }, 1), Q(14, "g_vertex", { a: -1, h: 1, k: 4 }, 1), Q(15, "disc", { s: 1 }, 1), Q(16, "psq", { b: 10 }, 1), Q(17, "open", { a: 3, b: 5, c: 7 }, 1), Q(18, "axisf", { a: -5, b: 10, c: -6 }, 1),
+      Q(19, "g_vertex", { a: 1, h: 2, k: -1 }, 1), Q(20, "g_axis", { a: 1, h: 2, k: -1 }, 1), Q(21, "g_yint", { a: 1, h: 2, k: -1 }, 1), Q(22, "psq", { b: 8 }, 1), Q(23, "consec", { n: 14 }, 1), Q(24, "dval", { a: 2, b: -11, c: 15, re: 1 }, 1),
+      Q(25, "s_min", { k: 9 }, 2), Q(26, "s_min", { k: 6 }, 2), Q(27, "n_yint", { a: 1, b: 6, c: 5 }, 2), Q(28, "n_axis", { a: 1, b: 4, c: 3 }, 2),
+      Q(29, "tf_open", { a: -2, b: 4, c: -1, up: 0 }, 3), Q(30, "tf_max", { a: 1, b: -4, c: 6, mx: 1 }, 3), Q(31, "tf_dval", { b: 5, c: 6, v: 1 }, 3), Q(32, "tf_fact", { i: 0 }, 3), Q(33, "tf_fact", { i: 1 }, 3), Q(34, "tf_fact", { i: 2 }, 3), Q(35, "tf_open", { a: 2, b: 4, c: -1, up: 0 }, 3),
+      Q(36, "n_psq", { b: -6 }, 4), Q(37, "n_yint", { a: 1, b: 7, c: 10 }, 4), Q(38, "n_yint", { a: 4, b: 5, c: -3 }, 4), Q(39, "n_psq", { b: -8 }, 4), Q(40, "n_min", { a: 2, b: -4, c: -1 }, 4), Q(41, "n_rng", { k: 9, up: 0 }, 4),
+      Q(42, "w_cs", { b: -8, c: -9 }, 5), Q(43, "w_sq", { h: 1, r: 7 }, 5), Q(44, "w_qf", { b: 5, c: 6 }, 5)] },
+];
+const build = (q, p) => { const m = T[q.t].mk(p || q.p); return { ...m, kind: m.kind || "mcq" }; };
+// التحقق من الإجابة: 1 صحيح • 0 خطأ • -1 لم يُجب
+const check = (B, v) => { if (v == null || v === "" || (Array.isArray(v) && v.every(x => x === "" || x == null))) return -1;
+  if (B.kind === "mcq") return B.opts[v] && B.opts[v].ok ? 1 : 0; if (B.kind === "tf") return (v === 1) === B.ans ? 1 : 0;
+  if (B.kind === "num") return Math.abs(toNum(v) - B.ans) < 1e-6 ? 1 : 0;
+  if (B.kind === "num2") { const a = (v || []).map(toNum).sort((x, y) => x - y), b = [...B.ans].sort((x, y) => x - y); return a.length === 2 && a.every((x, i) => Math.abs(x - b[i]) < 1e-6) ? 1 : 0; } return 0; };
+const ansText = B => B.kind === "mcq" ? B.opts.find(o => o.ok).t : B.kind === "tf" ? (B.ans ? "✔ صواب" : "✘ خطأ") : B.kind === "num" ? N(B.ans) : B.ans.map(N).join(" ، ");
+
+const CSS = `.cx{direction:rtl;font-family:Tajawal,Cairo,system-ui,sans-serif;color:#0f172a}.cx *{box-sizing:border-box}
+.cx-pg{min-height:100vh;background:linear-gradient(175deg,#0b2545 0,#13315c 260px,#eef2f7 260.5px);padding:14px 10px 60px}.cx-w{max-width:860px;margin:0 auto;display:grid;gap:14px}
+.cx-hero{color:#fff;border-radius:24px;padding:16px 18px;background:linear-gradient(150deg,rgba(255,255,255,.1),rgba(255,255,255,.02));border:1.5px solid rgba(201,162,39,.55)}
+.cx-hero h1{font-size:28px;margin:6px 0;color:#fff}.cx-hero h1 em{font-style:normal;color:#f5d77a}
+.cx-card{background:#fff;border-radius:20px;padding:14px;border:1px solid #e2e8f0;box-shadow:0 12px 28px -22px rgba(11,37,69,.7)}
+.cx-btn{border:none;border-radius:13px;padding:10px 16px;font-family:inherit;font-weight:900;font-size:15px;cursor:pointer;background:linear-gradient(135deg,#fde68a,${GD});color:${NV}}.cx-btn.sec{background:#fff;border:1.5px solid #cbd5e1}.cx-btn.nv{background:${NV};color:#fff}.cx-btn:disabled{opacity:.5}
+.cx-in{border:2px solid #cbd5e1;border-radius:12px;padding:10px 12px;font-family:inherit;font-size:17px;font-weight:900;outline:none;color:#0f172a;background:#fff;width:100%}.cx-in:focus{border-color:${GD}}
+.cx-q{border-radius:18px;border:1.5px solid #e2e8f0;padding:12px;background:#fff;display:grid;gap:10px;scroll-margin-top:70px}
+.cx-q.ok{border-color:#22c55e;background:#f0fdf4}.cx-q.no{border-color:#ef4444;background:#fff7f7}.cx-q.sk{border-color:#f59e0b;background:#fffbeb}
+.cx-qn{width:32px;height:32px;border-radius:10px;background:${NV};color:#f5d77a;display:grid;place-items:center;font-weight:900;flex:none}
+.cx-qt{font-weight:900;font-size:16px;line-height:1.9;color:#0f172a;unicode-bidi:plaintext}
+.cx-op{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cx-op button{display:flex;gap:8px;align-items:center;text-align:right;border:2px solid #e2e8f0;border-radius:13px;padding:9px 10px;background:#fff;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer;color:#1e293b;unicode-bidi:plaintext}
+.cx-op button i{font-style:normal;width:26px;height:26px;border-radius:8px;background:#eef2f7;display:grid;place-items:center;font-weight:900;flex:none}
+.cx-op button.sel{border-color:#1d4ed8;background:#eff6ff}.cx-op button.sel i{background:#1d4ed8;color:#fff}
+.cx-op button.right{border-color:#16a34a;background:#dcfce7}.cx-op button.right i{background:#16a34a;color:#fff}.cx-op button.wrong{border-color:#dc2626;background:#fee2e2}.cx-op button.wrong i{background:#dc2626;color:#fff}
+.cx-ex{border-radius:14px;padding:10px 12px;background:#f8fafc;border:1px dashed #94a3b8;display:grid;gap:4px;font-weight:800;font-size:14.5px;line-height:1.9}
+.cx-ex .why{color:#b91c1c}.cx-ex ol{margin:0;padding-right:20px}
+.cx-sec{font-weight:900;color:#fff;background:linear-gradient(135deg,${NV},#1e4b8f);border-radius:14px;padding:9px 14px;font-size:16px}
+.cx-bar{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-radius:16px;padding:8px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 20px -14px rgba(0,0,0,.4)}
+.cx-prog{flex:1;height:9px;border-radius:9px;background:#e2e8f0;overflow:hidden}.cx-prog i{display:block;height:100%;background:linear-gradient(90deg,${GD},#16a34a)}
+.cx-ring{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),#e2e8f0 0)}.cx-ring div{width:96px;height:96px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:900;font-size:26px;color:var(--c)}
+.cx-var{border:2px solid #7c3aed;border-radius:16px;padding:10px;background:#faf5ff;display:grid;gap:8px}
+@keyframes cxIn{from{opacity:0;transform:translateY(8px)}}.cx-q,.cx-card{animation:cxIn .3s both}`;
+
+// ── بطاقة سؤال واحدة ──
+function QCard({ n, B, v, setV, show, mode, onVar }) {
+  const st = show ? check(B, v) : null; const cls = st === 1 ? "ok" : st === 0 ? "no" : st === -1 ? "sk" : "";
+  const sel = B.kind === "mcq" ? v : null; const wrongWhy = show && B.kind === "mcq" && v != null && !B.opts[v]?.ok ? B.opts[v].why : null;
+  return <div className={`cx-q ${cls}`} id={"cxq-" + n}>
+    <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><span className="cx-qn">{ar(n)}</span><div className="cx-qt" style={{ flex: 1 }}>{B.q}</div>{show && <b style={{ fontSize: 22 }}>{st === 1 ? "✅" : st === 0 ? "❌" : "⚠️"}</b>}</div>
+    {B.fig && <div style={{ display: "flex", justifyContent: "center" }}><Parab {...B.fig} /></div>}
+    {B.kind === "mcq" && <div className="cx-op">{B.opts.map((o, i) => { const c = show ? (o.ok ? "right" : i === sel ? "wrong" : "") : (i === sel ? "sel" : ""); return <button key={i} className={c} disabled={show} onClick={() => setV(i)}><i>{LETTERS[i]}</i><span>{o.t}</span></button>; })}</div>}
+    {B.kind === "tf" && <div className="cx-op" style={{ gridTemplateColumns: "1fr 1fr" }}>{[[1, "✔ صواب"], [0, "✘ خطأ"]].map(([x, l]) => { const ok = (x === 1) === B.ans; const c = show ? (ok ? "right" : v === x ? "wrong" : "") : (v === x ? "sel" : ""); return <button key={x} className={c} disabled={show} onClick={() => setV(x)}><span style={{ flex: 1, textAlign: "center" }}>{l}</span></button>; })}</div>}
+    {B.kind === "num" && <input className="cx-in" style={{ maxWidth: 220 }} inputMode="decimal" disabled={show} value={v ?? ""} placeholder="اكتب الإجابة" onChange={e => setV(e.target.value)} />}
+    {B.kind === "num2" && <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><b>س =</b><input className="cx-in" style={{ width: 110 }} inputMode="decimal" disabled={show} value={(v || [])[0] ?? ""} onChange={e => setV([e.target.value, (v || [])[1] ?? ""])} /><b>أو س =</b><input className="cx-in" style={{ width: 110 }} inputMode="decimal" disabled={show} value={(v || [])[1] ?? ""} onChange={e => setV([(v || [])[0] ?? "", e.target.value])} /></div>}
+    {!show && mode !== "staff" && B.hint && v == null && <details><summary style={{ cursor: "pointer", fontWeight: 800, color: "#7c3aed", fontSize: 13.5 }}>💡 تلميح</summary><div style={{ fontWeight: 800, color: "#6d28d9", fontSize: 14, marginTop: 4 }}>{B.hint}</div></details>}
+    {show && <div className="cx-ex">
+      {st !== 1 && <div>{st === -1 ? "⚠️ لم تُجب عن هذا السؤال." : "❌ إجابتك غير صحيحة."} الإجابة الصحيحة: <b style={{ color: "#15803d" }}>{ansText(B)}</b></div>}
+      {wrongWhy && <div className="why">📍 موضع الخطأ: {wrongWhy}</div>}
+      {st === 0 && B.kind !== "mcq" && <div className="why">📍 إجابتك: {Array.isArray(v) ? v.join(" ، ") : B.kind === "tf" ? (v === 1 ? "صواب" : "خطأ") : v} — راجع الخطوات</div>}
+      <div style={{ color: "#0b2545" }}>🧮 الحل خطوة بخطوة:</div><ol>{B.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+      {onVar && <button className="cx-btn" style={{ justifySelf: "start", background: "linear-gradient(135deg,#c4b5fd,#7c3aed)", color: "#fff", fontSize: 14 }} onClick={onVar}>🔁 جرّب سؤالاً مشابهاً بأرقام جديدة</button>}
+    </div>}
+  </div>;
+}
+
+// ── سؤال مشابه (علاج) ──
+function VarQ({ q, onDone }) {
+  const [p, setP] = useState(() => T[q.t].gen()); const B = useMemo(() => build(q, p), [p]); const [v, setV] = useState(null); const [sh, setSh] = useState(false); const [tries, setTries] = useState(0);
+  const st = sh ? check(B, v) : null;
+  return <div className="cx-var"><b style={{ color: "#6d28d9" }}>🔁 سؤال مشابه — نفس الفكرة بأرقام جديدة {tries ? `(المحاولة ${ar(tries + 1)})` : ""}</b>
+    <QCard n={"↻"} B={B} v={v} setV={setV} show={sh} mode="stu" />
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{!sh ? <button className="cx-btn nv" disabled={v == null} onClick={() => { setSh(true); onDone && onDone(check(B, v)); }}>تحقّق</button>
+      : st === 1 ? <b style={{ color: "#15803d", fontSize: 16, alignSelf: "center" }}>🌟 ممتاز! أتقنت هذه المهارة</b> : null}
+      {sh && <button className="cx-btn sec" onClick={() => { setP(T[q.t].gen()); setV(null); setSh(false); setTries(t => t + 1); }}>{st === 1 ? "سؤال آخر للتثبيت" : "سؤال مشابه آخر"}</button>}</div></div>;
+}
+
+// ══════════ صفحة الطالب ══════════
+export function CxStudent({ api, me: me0 }) {
+  const [me, setMe] = useState(me0 || null); const [nid, setNid] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const [M, setM] = useState(null); const [A, setA] = useState({}); const [done, setDone] = useState(null); const [prev, setPrev] = useState({}); const [vars, setVars] = useState({}); const [onlyWrong, setOnlyWrong] = useState(false);
+  useEffect(() => { if (!me) return; Promise.all(CX_MODELS.map(m => api.maGet(`${RES}/${m.id}/${me.sid}`).catch(() => null))).then(R => setPrev(Object.fromEntries(CX_MODELS.map((m, i) => [m.id, R[i]])))); }, [me && me.sid]);
+  const Bs = useMemo(() => M ? M.qs.map(q => build(q)) : [], [M]);
+  const find = async () => { setErr(""); const n = String(nid).replace(/[٠-٩]/g, d => AD.indexOf(d)).replace(/\D/g, ""); if (n.length !== 10) { setErr("أدخل رقم هويتك كاملاً (١٠ أرقام)"); return; } setBusy(true); const x = await api.findNid(n).catch(() => null); setBusy(false); if (!x) { setErr("لم يُعثر عليك — تأكد من رقم الهوية"); return; } setMe({ sid: String(x.sid), name: x.name, ck: x.ck }); };
+  const submit = async () => { const a = {}; M.qs.forEach((q, i) => { a[q.id] = check(Bs[i], A[q.id]); }); const sc = Object.values(a).filter(x => x === 1).length; const r = { n: me.name, ck: me.ck, sc, of: M.qs.length, a, at: Date.now() }; setDone(r); setOnlyWrong(false); window.scrollTo({ top: 0, behavior: "smooth" }); await api.maPut(`${RES}/${M.id}/${me.sid}`, r).catch(() => {}); setPrev(p => ({ ...p, [M.id]: r })); };
+  const answered = M ? M.qs.filter(q => A[q.id] != null && A[q.id] !== "").length : 0;
+  return <div className="cx cx-pg"><style>{CSS}</style><div className="cx-w">
+    <div className="cx-hero"><div style={{ fontWeight: 800, color: "#cbd5e1", fontSize: 13 }}>{api.school}</div><h1>🎯 <em>الاختبارات المركزية</em></h1><div style={{ fontWeight: 700, color: "#dbe4f3" }}>تدرّب على نماذج الاختبارات المركزية: حل ← تصحيح فوري ← افهم خطأك ← تدرّب على مثله بأرقام جديدة</div></div>
+    {!me && <div className="cx-card" style={{ display: "grid", gap: 10 }}><b style={{ fontSize: 17, color: NV }}>🪪 أدخل رقم هويتك</b><div style={{ display: "flex", gap: 8 }}><input className="cx-in" inputMode="numeric" maxLength={10} value={nid} onChange={e => setNid(e.target.value)} onKeyDown={e => e.key === "Enter" && find()} placeholder="١٠ أرقام" /><button className="cx-btn" disabled={busy} onClick={find}>{busy ? "⏳" : "دخول"}</button></div>{err && <b style={{ color: "#b91c1c" }}>⚠️ {err}</b>}</div>}
+    {me && !M && <>
+      <div className="cx-card" style={{ display: "flex", gap: 10, alignItems: "center" }}><span className="cx-qn" style={{ width: 44, height: 44, fontSize: 19, background: "#15803d", color: "#fff" }}>{String(me.name).trim()[0]}</span><div style={{ flex: 1 }}><b style={{ color: NV, fontSize: 16 }}>{me.name}</b><div style={{ fontWeight: 700, color: "#64748b", fontSize: 13 }}>{api.className(me.ck)}</div></div>{!me0 && <button className="cx-btn sec" onClick={() => setMe(null)}>خروج</button>}</div>
+      {CX_MODELS.map(m => { const p = prev[m.id]; return <div key={m.id} className="cx-card" style={{ borderRight: `6px solid ${m.color}`, display: "grid", gap: 8 }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><span style={{ background: "#eff6ff", color: m.color, borderRadius: 99, padding: "2px 10px", fontWeight: 900, fontSize: 12.5 }}>📐 {m.subj}</span><span style={{ background: "#f1f5f9", borderRadius: 99, padding: "2px 10px", fontWeight: 800, fontSize: 12.5 }}>{m.unit}</span></div>
+        <b style={{ fontSize: 18, color: NV }}>{m.t}</b><div style={{ fontWeight: 700, color: "#64748b", fontSize: 13.5 }}>{ar(m.qs.length)} سؤالاً • اختيار من متعدد ومزاوجة وصواب وخطأ وأكمل ومقالي</div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><button className="cx-btn nv" onClick={() => { setM(m); setA({}); setDone(null); setVars({}); }}>{p ? "🔁 إعادة الحل" : "▶️ ابدأ الحل"}</button>{p && <b style={{ color: p.sc / p.of >= .8 ? "#15803d" : p.sc / p.of >= .5 ? "#a16207" : "#b91c1c" }}>آخر نتيجة: {ar(p.sc)} / {ar(p.of)}</b>}</div></div>; })}
+    </>}
+    {me && M && <>
+      <div className="cx-bar"><button className="cx-btn sec" style={{ padding: "6px 10px", fontSize: 13 }} onClick={() => { if (done || !answered || window.confirm("الخروج دون تسليم؟")) setM(null); }}>→ النماذج</button><b style={{ color: NV, fontSize: 14 }}>{M.t}</b><div className="cx-prog"><i style={{ width: `${answered / M.qs.length * 100}%` }} /></div><b style={{ fontSize: 13 }}>{ar(answered)}/{ar(M.qs.length)}</b></div>
+      {done && <div className="cx-card" style={{ display: "grid", gap: 12, justifyItems: "center", textAlign: "center" }}>{(() => { const p = Math.round(done.sc / done.of * 100); const c = p >= 80 ? "#15803d" : p >= 50 ? "#d97706" : "#dc2626"; return <><div className="cx-ring" style={{ "--p": p, "--c": c }}><div>{ar(p)}٪</div></div><b style={{ fontSize: 20, color: NV }}>{p >= 90 ? "🌟 أداء متميز!" : p >= 70 ? "👏 أحسنت — قريب من الإتقان" : p >= 50 ? "💪 بداية جيدة — راجع أخطاءك" : "📚 تحتاج إلى تدريب أكثر — لا تستسلم"}</b>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>{[["✅ صحيح", done.sc, "#15803d"], ["❌ خطأ", Object.values(done.a).filter(x => x === 0).length, "#dc2626"], ["⚠️ لم يُجب", Object.values(done.a).filter(x => x === -1).length, "#d97706"]].map(([l, n, c]) => <span key={l} style={{ background: "#f8fafc", border: `2px solid ${c}`, color: c, borderRadius: 14, padding: "6px 14px", fontWeight: 900 }}>{l}: {ar(n)}</span>)}</div>
+        {done.sc < done.of && <div style={{ background: "#faf5ff", border: "2px solid #c4b5fd", borderRadius: 16, padding: 12, fontWeight: 800, color: "#5b21b6", lineHeight: 1.9 }}>🎯 <b>خطتك العلاجية:</b> لكل سؤال أخطأت فيه أو تركته ستجد حله خطوة بخطوة وموضع الخطأ، ثم سؤالاً مشابهاً بأرقام جديدة لتتأكد من إتقانك.<div style={{ marginTop: 8 }}><button className="cx-btn" style={{ background: "#7c3aed", color: "#fff" }} onClick={() => setOnlyWrong(!onlyWrong)}>{onlyWrong ? "عرض كل الأسئلة" : "🎯 اعرض أخطائي فقط"}</button></div></div>}</>; })()}</div>}
+      {M.qs.map((q, i) => { const st = done ? done.a[q.id] : null; if (onlyWrong && st === 1) return null; const head = (i === 0 || M.qs[i - 1].sec !== q.sec) ? <div className="cx-sec">{M.secs[q.sec]}</div> : null;
+        return <React.Fragment key={q.id}>{head}<QCard n={i + 1} B={Bs[i]} v={A[q.id]} setV={x => setA(o => ({ ...o, [q.id]: x }))} show={!!done} mode="stu" onVar={done && st !== 1 && !vars[q.id] ? () => setVars(o => ({ ...o, [q.id]: 1 })) : null} />{vars[q.id] && <VarQ q={q} />}</React.Fragment>; })}
+      {!done && <div className="cx-card" style={{ textAlign: "center", display: "grid", gap: 8 }}>{answered < M.qs.length && <b style={{ color: "#b45309" }}>⚠️ بقي {ar(M.qs.length - answered)} سؤالاً دون إجابة</b>}<button className="cx-btn" style={{ fontSize: 18, padding: 14 }} onClick={() => { if (answered < M.qs.length && !window.confirm("هناك أسئلة لم تُجب عنها — التسليم الآن؟")) return; submit(); }}>📨 تسليم وتصحيح</button></div>}
+    </>}
+  </div></div>;
+}
+
+// ══════════ صفحة المعلم والإدارة ══════════
+export function CxStaff({ api }) {
+  const [mid, setMid] = useState(CX_MODELS[0].id); const [tab, setTab] = useState("res"); const [R, setR] = useState(null); const [ck, setCk] = useState(""); const [open, setOpen] = useState(null); const [vq, setVq] = useState({});
+  const M = CX_MODELS.find(m => m.id === mid); const Bs = useMemo(() => M.qs.map(q => build(q)), [mid]);
+  useEffect(() => { setR(null); const ld = () => api.maGet(`${RES}/${mid}`).then(v => setR(obj(v))).catch(() => setR({})); ld(); const iv = setInterval(() => { if (!document.hidden) ld(); }, 20000); return () => clearInterval(iv); }, [mid]);
+  const L = Object.entries(R || {}).map(([sid, x]) => ({ sid, ...x })).filter(x => x && x.at && (!ck || x.ck === ck)); const cks = [...new Set(Object.values(R || {}).map(x => x && x.ck).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), "en", { numeric: true }));
+  const avg = L.length ? Math.round(L.reduce((s, x) => s + x.sc / x.of, 0) / L.length * 100) : 0;
+  const qa = M.qs.map(q => { const n = L.filter(x => x.a && x.a[q.id] != null).length, ok = L.filter(x => x.a && x.a[q.id] === 1).length; return n ? Math.round(ok / n * 100) : null; });
+  return <div className="cx" style={{ display: "grid", gap: 12, maxWidth: 1000, margin: "0 auto" }}><style>{CSS}</style>
+    <div className="cx-hero" style={{ background: `linear-gradient(135deg,${NV},#1e4b8f)` }}><h1>🎯 <em>الاختبارات المركزية</em> — المعلمون والإدارة</h1><div style={{ fontWeight: 700, color: "#dbe4f3" }}>نماذج تفاعلية بإجاباتها، ونتائج الطلاب وتحليل كل سؤال. رابط الطلاب: <b style={{ color: "#fde68a", direction: "ltr", unicodeBidi: "embed" }}>{api.origin}#central</b></div></div>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><select className="cx-in" style={{ width: "auto", fontSize: 14 }} value={mid} onChange={e => setMid(e.target.value)}>{CX_MODELS.map(m => <option key={m.id} value={m.id}>{m.subj} — {m.t}</option>)}</select>
+      <button className={`cx-btn ${tab === "res" ? "nv" : "sec"}`} onClick={() => setTab("res")}>📊 النتائج والتحليل</button><button className={`cx-btn ${tab === "key" ? "nv" : "sec"}`} onClick={() => setTab("key")}>🔑 النموذج بالإجابات</button>
+      <button className="cx-btn sec" onClick={() => { try { navigator.clipboard.writeText(api.origin + "#central"); } catch {} }}>📋 نسخ رابط الطلاب</button></div>
+    {tab === "key" && <>{M.qs.map((q, i) => <React.Fragment key={q.id}>{(i === 0 || M.qs[i - 1].sec !== q.sec) && <div className="cx-sec">{M.secs[q.sec]}</div>}<QCard n={i + 1} B={Bs[i]} v={Bs[i].kind === "mcq" ? Bs[i].opts.findIndex(o => o.ok) : Bs[i].kind === "tf" ? (Bs[i].ans ? 1 : 0) : Bs[i].kind === "num" ? String(Bs[i].ans) : Bs[i].ans.map(String)} setV={() => {}} show mode="staff" onVar={!vq[q.id] ? () => setVq(o => ({ ...o, [q.id]: 1 })) : null} />{vq[q.id] && <VarQ q={q} />}</React.Fragment>)}</>}
+    {tab === "res" && (R === null ? <div className="cx-card" style={{ textAlign: "center" }}>⏳</div> : <>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10 }}>{[["👥 حلّوا النموذج", ar(L.length), NV], ["📈 متوسط الدرجة", ar(avg) + "٪", avg >= 70 ? "#15803d" : avg >= 50 ? "#d97706" : "#dc2626"], ["🌟 ٨٠٪ فأكثر", ar(L.filter(x => x.sc / x.of >= .8).length), "#15803d"], ["⚠️ أقل من ٥٠٪", ar(L.filter(x => x.sc / x.of < .5).length), "#dc2626"]].map(([l, v, c]) => <div key={l} className="cx-card" style={{ textAlign: "center", borderTop: `5px solid ${c}` }}><div style={{ fontWeight: 800, color: "#475569", fontSize: 13 }}>{l}</div><b style={{ fontSize: 28, color: c }}>{v}</b></div>)}</div>
+      {cks.length > 0 && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><button className={`cx-btn ${!ck ? "nv" : "sec"}`} style={{ padding: "6px 12px", fontSize: 13 }} onClick={() => setCk("")}>كل الفصول</button>{cks.map(c => <button key={c} className={`cx-btn ${ck === c ? "nv" : "sec"}`} style={{ padding: "6px 12px", fontSize: 13 }} onClick={() => setCk(c)}>{api.className(c)}</button>)}</div>}
+      <div className="cx-card"><b style={{ color: NV, fontSize: 16 }}>🧭 تحليل الأسئلة — نسبة الإجابة الصحيحة (الأحمر يحتاج إعادة شرح)</b>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(64px,1fr))", gap: 6, marginTop: 10 }}>{qa.map((p, i) => <button key={i} onClick={() => setOpen(open === i ? null : i)} style={{ border: open === i ? `2px solid ${NV}` : "1px solid #e2e8f0", borderRadius: 12, padding: "6px 2px", fontFamily: "inherit", cursor: "pointer", background: p == null ? "#f8fafc" : p >= 75 ? "#dcfce7" : p >= 50 ? "#fef3c7" : "#fee2e2" }}><div style={{ fontSize: 11.5, fontWeight: 800, color: "#475569" }}>س{ar(i + 1)}</div><b style={{ color: p == null ? "#94a3b8" : p >= 75 ? "#15803d" : p >= 50 ? "#a16207" : "#b91c1c" }}>{p == null ? "—" : ar(p) + "٪"}</b></button>)}</div>
+        {open != null && <div style={{ marginTop: 10 }}><QCard n={open + 1} B={Bs[open]} v={null} setV={() => {}} show mode="staff" /></div>}</div>
+      <div className="cx-card" style={{ overflowX: "auto" }}><b style={{ color: NV, fontSize: 16 }}>👥 نتائج الطلاب</b><table style={{ width: "100%", borderCollapse: "collapse", marginTop: 8, fontSize: 13.5 }}><thead><tr>{["الطالب", "الفصل", "الدرجة", "النسبة", "أضعف المهارات", "الوقت"].map(h => <th key={h} style={{ background: NV, color: "#fff", padding: 8 }}>{h}</th>)}</tr></thead>
+        <tbody>{L.sort((a, b) => b.sc / b.of - a.sc / a.of).map((x, i) => { const p = Math.round(x.sc / x.of * 100); const wk = [...new Set(M.qs.filter(q => x.a && x.a[q.id] !== 1).map(q => ({ g_roots: "الحلول من التمثيل", g_range: "المدى", g_yint: "المقطع الصادي", g_vertex: "الرأس", g_axis: "محور التماثل", disc: "المميز", dval: "المميز", dcount: "عدد الحلول", open: "اتجاه الفتحة", psq: "المربع الكامل", n_psq: "المربع الكامل", axisf: "محور التماثل", w_cs: "إكمال المربع", w_qf: "القانون العام", n_min: "القيمة الصغرى/العظمى" })[q.t]).filter(Boolean))].slice(0, 3).join("، ");
+          return <tr key={x.sid} style={{ background: i % 2 ? "#f8fafc" : "#fff" }}><td style={{ padding: 7, fontWeight: 800 }}>{x.n}</td><td style={{ textAlign: "center" }}>{api.className(x.ck)}</td><td style={{ textAlign: "center", fontWeight: 900 }}>{ar(x.sc)} / {ar(x.of)}</td><td style={{ textAlign: "center", fontWeight: 900, color: p >= 80 ? "#15803d" : p >= 50 ? "#a16207" : "#b91c1c" }}>{ar(p)}٪</td><td style={{ fontSize: 12.5, color: "#475569" }}>{wk || "—"}</td><td style={{ fontSize: 12, textAlign: "center", color: "#64748b" }}>{api.hijri(new Date(x.at))}</td></tr>; })}</tbody></table>
+        {!L.length && <div style={{ textAlign: "center", padding: 14, color: "#94a3b8", fontWeight: 800 }}>لم يحل أحد هذا النموذج بعد — أرسل رابط الطلاب</div>}</div>
+    </>)}
+  </div>;
+}
