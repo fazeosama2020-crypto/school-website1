@@ -3540,7 +3540,9 @@ function pnxCompute(D) {
   const acked = (ti, r) => { const a = D.ackKey ? D.ack : ptObj(D.ack[ttTKey(T, +ti)]); return !!a[ttRk(r)]; };
   const feed = [];
   D.rows.forEach(r => {
-    if (r.ti == null || r.ti === "") return; const t0 = tc(r.ti); const base = { dk: r.dk, p: r.p, ck: r.ck, subj: subOf(r), at: r.at || 0, by: r.by || "", r };
+    // السجلات القديمة لا تحمل رقم المعلم (ti): نستنتجه من خلية الجدول (الفصل/اليوم/الحصة)
+    if (r.ti == null || r.ti === "") { const c = T.C && T.C[r.ck] && T.C[r.ck][r.d] && T.C[r.ck][r.d][r.p]; if (c && c[1] != null && c[1] >= 0) r = { ...r, ti: c[1] }; else return; }
+    const t0 = tc(r.ti); const base = { dk: r.dk, p: r.p, ck: r.ck, subj: subOf(r), at: r.at || 0, by: r.by || "", r };
     const push = (o, ti) => { if (r.rt && o.txt && +ti === +r.ti) o = { ...o, txt: o.txt + ` • 🕒 ${ttStampTxt(r)}` }; const e = { ...base, ...o, ti: +ti, ack: acked(ti, r) }; tc(ti).ev.push(e); feed.push({ kind: "t", ...e, who: tc(ti).name }); };
     if (r.st === "ok") t0.ok++;
     if (r.st === "late") { const m = +r.mins || 0; t0.lateMin += m; if (r.rsn) t0.rsn[r.rsn] = (t0.rsn[r.rsn] || 0) + 1; push({ k: "late", m, txt: `تأخر ${m} د${r.tm ? ` — دخل ${r.tm}` : ""}${r.rsn ? ` • ${r.rsn}` : ""}` }, r.ti); }
