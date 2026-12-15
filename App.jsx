@@ -281,6 +281,7 @@ const TvBanner = React.lazy(() => import("./TVoice.jsx").then(m => ({ default: m
 const AnnAckBox = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckBox })));
 const AnnAckPick = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckPick })));
 const AnnAckGuardian = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckGuardian })));
+const ActDocs = React.lazy(() => import("./ActDocs.jsx").then(m => ({ default: m.ActDocs })));
 const TchNotesPage = React.lazy(() => import("./TchNotes.jsx").then(m => ({ default: m.TchNotesPage })));
 const CxStudent = React.lazy(() => import("./CentralX.jsx").then(m => ({ default: m.CxStudent })));
 const CxStaff = React.lazy(() => import("./CentralX.jsx").then(m => ({ default: m.CxStaff })));
@@ -8636,6 +8637,10 @@ function HdUpReminder({ ups, cfg, onGo }) {
 
 // شعار وزارة التعليم (مقصوص بدون الإطار الأحمر، خلفية شفافة)
 const MOE_LOGO = hfxAbs(moeLogoImg);
+// 🗂️ ملفات النشاط الطلابي الإبداعية
+const adApi = () => ({ maGet, maPut, print: printWindow, moeLogo: MOE_LOGO, hijri: maHijri, sigReqSend: (n, r) => sigReqSend(n, r), loadStaff: async () => { const [a, l] = await Promise.all([dpApi().loadStaff(), maGet(LIC_NODE)]); return [...new Set([...a, ...Object.values(ptObj(l)).map(x => x && x.name).filter(Boolean)])]; },
+  shallow: async p => { try { const r = await fetch(`${FIREBASE_URL}/school/${p}.json?shallow=true`); return await r.json(); } catch { return null; } },
+  mgrSig: async () => { try { return (await vsLoad()).mgr.sig || ""; } catch { return ""; } } });
 // 🗂️ سجل ملاحظات المعلمين
 const tnApi = by => ({ pnxLoad, pnxCompute, usePnxLive, PNX_EV, TT_LOG, maPut, maGet, by, key: maKey, date: maDate, day: maDay, hijri: maHijri, className: c => { try { return maClassName(c); } catch { return c; } }, print: printWindow, moeLogo: MOE_LOGO, school: SP.name, principal: SP.principal || "" });
 // 🤝 مجلس أولياء الأمور (إعلان + استبيان)
@@ -12536,5 +12541,5 @@ export { ABSX, AG_CSS, AG_TYPES, AL_A, AL_CSS, AL_GRID, AL_INK, AL_L, ANN_AUDIEN
 // 🔗 تُستخدم في الملفات المُستخرجة (split/)
 export { ACT_LEAD, ANN_NODE, AU_NODE, ActCards, ActPlans, ActivitiesPage, CVW_CSS, CircSignBox, HealthPlan, MNAV_CSS, NB_PIN, NB_PIN0, PT_IDX, PX_FB, PlrMemSign, Px4Fields, PxForm, RMT, RMT_CSS, RmtSheet, SIGREQ, SigPadMini, Sticker, StudentAbsencePage, StudentActivity, SurveyBuilder, SurveyRespond, TeacherTtNotes, achApi, actApi, apApi, atNotify, auLabel, cdMineLoad, crMine, cvwFmt, dpApi, duDays, hpApi, navStyleOf, nbPinGet, nbPinHash, nbToEn, px4Res, rmtCkSort, rmtEff, rmtF, rmtHM, rmtNP, rmtNow, rmtPlan, rmtStu, rmtTimes, sigTk, stickerRot, svNorm };
 
-export { AnnAckBox, AnnAckPick, AnnAckGuardian, AnnAckAdmin, AnnAckCount, annAckApi };
+export { ActDocs, adApi, AnnAckBox, AnnAckPick, AnnAckGuardian, AnnAckAdmin, AnnAckCount, annAckApi };
 export { DP_AUTO };
