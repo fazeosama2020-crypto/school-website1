@@ -283,6 +283,9 @@ h3{font-size:13px;margin:10px 0 6px;color:#9a3412}
   const rRename = async (st) => { const v = window.prompt("تعديل اسم الطالب:", st.name); if (!v || !v.trim() || v.trim() === st.name) return; if (await saveRoster(rEd, studentsOf(rEd).map(x => x.id === st.id ? { ...x, name: v.trim(), on: [...maArr(x.on), x.name] } : x))) toast("✅ تم تعديل الاسم"); };
   const rSetId = async (st) => { const v = window.prompt(`رقم السجل المدني للطالب «${st.name}» (١٠ أرقام):`, ""); if (v == null) return; const n = licNormId(v); if (n.length !== 10) { alert("الرقم يجب أن يكون ١٠ أرقام"); return; } const h = await stuHash(n); if (await saveRoster(rEd, studentsOf(rEd).map(x => x.id === st.id ? { ...x, nh: h, n4: n.slice(-4) } : x))) toast("🪪 تم ربط الهوية"); };
   const rDel = async (st) => { if (!window.confirm(`إخراج «${st.name}» من ${maClassName(rEd)}؟\nيبقى غيابه وتأخره محفوظاً، ويُستعاد سجله إن عاد.`)) return; await maPut(`${ROS_LEFT}/${st.id}`, { ...st, ck: rEd, left: maKey(new Date()), by, why: "إخراج يدوي" }); if (await saveRoster(rEd, studentsOf(rEd).filter(x => x.id !== st.id))) { rosLog(by, `إخراج ${st.name} من ${maClassName(rEd)}`, "out"); toast("📤 أُخرج الطالب — سجله محفوظ"); } };
+  const [rMv, setRMv] = useState(null);
+  const rMove = async (st, to) => { if (!to || to === rEd) return; const fr = rEd; const dst = studentsOf(to); if (dst.some(x => x.id === st.id || (st.nh && x.nh === st.nh))) { alert("الطالب موجود في الفصل المختار مسبقاً"); return; } if (!window.confirm(`نقل «${st.name}» من ${maClassName(fr)} إلى ${maClassName(to)}؟\nيبقى غيابه وتأخره السابق محفوظاً.`)) return;
+    if (!(await saveRoster(to, [...dst, { ...st, from: fr, mv: maKey(new Date()) }]))) return; if (await saveRoster(fr, studentsOf(fr).filter(x => x.id !== st.id))) { rosLog(by, `نقل ${st.name} من ${maClassName(fr)} إلى ${maClassName(to)}`, "move"); setRMv(null); toast(`🔀 نُقل الطالب إلى ${maClassName(to)}`); } };
   const rDelAll = async () => { if (!window.confirm(`حذف جميع طلاب ${maClassName(rEd)} (${maAr(studentsOf(rEd).length)} طالب)؟\nلن يُحذف التأخر أو الغياب المسجّل سابقاً.`)) return; if (await saveRoster(rEd, [])) toast("🗑 تم إفراغ الفصل"); };
   const rAddOne = async () => { const nm = rAdd.name.trim(); if (!nm) return; const n = licNormId(rAdd.nid); const st = { id: maId(), name: nm, add: maKey(new Date()) }; if (n.length === 10) { st.nh = await stuHash(n); st.n4 = n.slice(-4); } if (await saveRoster(rEd, [...studentsOf(rEd), st])) { setRAdd({ name: "", nid: "" }); toast("✅ تمت إضافة الطالب"); } };
   const onImpFiles = async (e) => {
@@ -450,12 +453,16 @@ h3{font-size:13px;margin:10px 0 6px;color:#9a3412}
                 <button className="ma-btn pri" disabled={busy || !rAdd.name.trim()} onClick={rAddOne}>＋ إضافة</button>
               </div>
               <div style={{ maxHeight: 420, overflowY: "auto" }}>{L2.map((x, i) => (
-                <div key={x.id} className="flex items-center gap-2" style={{ padding: "8px 14px", borderTop: "1px solid #f1f5f9", background: i % 2 ? "#fff" : "#fcfcfd" }}>
+                <div key={x.id} className="flex items-center gap-2 flex-wrap" style={{ padding: "8px 14px", borderTop: "1px solid #f1f5f9", background: i % 2 ? "#fff" : "#fcfcfd" }}>
                   <span style={{ width: 28, color: "#94a3b8", fontWeight: 800, fontSize: 12 }}>{maAr(i + 1)}</span>
                   <b style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{x.name}</b>
                   {x.nh ? <span className="pt-st" style={{ background: "#dcfce7", color: "#15803d" }}>🪪 ***{x.n4}</span> : <button className="ma-btn" style={{ padding: "3px 9px", fontSize: 11.5, color: "#b45309" }} onClick={() => rSetId(x)}>🪪 ربط الهوية</button>}
                   <button className="ma-btn" style={{ padding: "3px 9px" }} title="تعديل الاسم" onClick={() => rRename(x)}>✏️</button>
+                  <button className="ma-btn" style={{ padding: "3px 9px", color: "#1d4ed8", fontWeight: 800 }} title="نقل إلى فصل آخر" onClick={() => setRMv(rMv === x.id ? null : x.id)}>🔀 نقل</button>
                   <button className="ma-btn" style={{ padding: "3px 9px", color: "#b91c1c" }} title="حذف" onClick={() => rDel(x)}>🗑</button>
+                  {rMv === x.id && <div className="flex items-center gap-2 flex-wrap" style={{ flexBasis: "100%", background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 12, padding: "8px 10px", marginTop: 4 }}><b style={{ fontSize: 13, color: "#1d4ed8" }}>🔀 نقل إلى فصل:</b>
+                    <select className="ma-inp" style={{ width: "auto", minWidth: 180 }} defaultValue="" disabled={busy} onChange={e => rMove(x, e.target.value)}><option value="" disabled>اختر الفصل…</option>{classes.filter(c => c.ck !== rEd).map(c => <option key={c.ck} value={c.ck}>{maClassName(c.ck)}</option>)}</select>
+                    <button className="ma-btn" onClick={() => setRMv(null)}>إلغاء</button></div>}
                 </div>))}
                 {!st.length && <div style={{ padding: 24, textAlign: "center", color: "#94a3b8", fontWeight: 800 }}>الفصل فارغ — ارفع كشفه أو أضف الطلاب يدوياً</div>}
               </div>
