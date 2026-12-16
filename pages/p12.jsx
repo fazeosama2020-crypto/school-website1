@@ -307,12 +307,60 @@ async function swLoadGood(rng) {
   return out;
 }
 
+// ═══ 💎 الطلاب المميزون في الانضباط — بلا غياب ولا تأخر (تحديث تلقائي) ═══
+const PF_CSS = `.pf{font-family:'Cairo','Tajawal',sans-serif;color:#0f172a}.pf-hero{border-radius:24px;padding:20px 22px;color:#fff;background:radial-gradient(circle at 15% 20%,rgba(230,198,90,.35),transparent 45%),linear-gradient(135deg,#0b2545,#13315c 55%,#1d4e89);box-shadow:0 22px 40px -26px #0b2545;position:relative;overflow:hidden}
+.pf-hero h2{margin:0;font-size:22px;font-weight:900}.pf-hero p{margin:4px 0 0;opacity:.85;font-weight:700;font-size:13px}.pf-live{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;margin-top:10px}.pf-live i{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 0 #4ade80;animation:pfp 1.6s infinite}@keyframes pfp{70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+.pf-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.pf-k div{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:12px 14px;box-shadow:0 10px 24px -22px #0b2545}.pf-k b{display:block;font-size:26px;font-weight:900;color:#0b2545}.pf-k small{font-weight:800;color:#64748b;font-size:12px}.pf-k .g b{color:#b08d1a}
+.pf-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:10px 12px;margin-bottom:12px}.pf-c{font-family:inherit;font-weight:800;font-size:13px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:999px;padding:6px 14px;cursor:pointer}.pf-c.on{background:#0b2545;border-color:#0b2545;color:#fde68a}.pf-in{font-family:inherit;font-weight:700;border:1.5px solid #cbd5e1;border-radius:12px;padding:7px 12px;min-width:180px}.pf-sep{width:1px;height:24px;background:#e2e8f0}
+.pf-cls{background:#fff;border:1px solid #e2e8f0;border-radius:20px;margin-bottom:12px;overflow:hidden;box-shadow:0 14px 30px -28px #0b2545}.pf-ch{display:flex;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(90deg,#f8fafc,#fff);border-bottom:1px solid #eef2f7}.pf-ch b{font-size:15px;font-weight:900;color:#0b2545}.pf-ch .pc{margin-inline-start:auto;font-weight:900;font-size:12.5px;color:#0b2545;background:#fef3c7;border-radius:999px;padding:3px 12px}.pf-pr{height:6px;background:#f1f5f9}.pf-pr i{display:block;height:100%;background:linear-gradient(90deg,#c9a227,#e6c65a)}
+.pf-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;padding:12px}.pf-s{display:flex;align-items:center;gap:9px;border:1px solid #f1e6c0;background:linear-gradient(135deg,#fffdf5,#fff);border-radius:14px;padding:8px 10px}.pf-s span.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#c9a227,#e6c65a);color:#0b2545;font-weight:900;font-size:14px;flex-shrink:0}.pf-s b{font-size:13.5px;font-weight:800;line-height:1.5}
+.pf-btn{font-family:inherit;font-weight:900;font-size:13px;border:0;border-radius:12px;padding:8px 14px;cursor:pointer;background:linear-gradient(135deg,#c9a227,#e6c65a);color:#0b2545}.pf-btn.sec{background:#fff;border:1.5px solid #cbd5e1;color:#0b2545}.pf-empty{background:#fff;border:2px dashed #e2e8f0;border-radius:20px;padding:30px;text-align:center;font-weight:800;color:#64748b}`;
+function PerfectStu() {
+  const [rng, setRng] = useState(() => { try { return localStorage.getItem("pf_rng") || "term"; } catch { return "term"; } });
+  const [D, setD] = useState(null); const [lv, setLv] = useState(-1); const [q, setQ] = useState(""); const [at, setAt] = useState(0); const [near, setNear] = useState(false);
+  useEffect(() => { let alive = true; setD(null); const go = () => swLoadGood(rng).then(r => { if (alive) { setD(r); setAt(Date.now()); } }).catch(() => alive && setD(d => d || [])); go(); const t = setInterval(() => { if (!document.hidden) go(); }, 60000); return () => { alive = false; clearInterval(t); }; }, [rng]);
+  const goR = r => { setRng(r); try { localStorage.setItem("pf_rng", r); } catch {} };
+  const lbl = { week: "هذا الأسبوع", month: "آخر ٣٠ يوماً", term: "منذ بداية العام الدراسي" }[rng];
+  const A = (D || []).filter(x => lv < 0 || swLv(x) === lv);
+  const isP = x => !x.a && !x.l, isN = x => x.a + x.l === 1;
+  const P = A.filter(near ? isN : isP).filter(x => !q.trim() || x.name.includes(q.trim())).sort((a, b) => a.name.localeCompare(b.name, "ar"));
+  const byC = {}; A.forEach(x => { const c = byC[x.ck] || (byC[x.ck] = { n: 0, p: 0 }); c.n++; if (isP(x)) c.p++; });
+  const G = {}; P.forEach(x => (G[x.ck] = G[x.ck] || []).push(x)); const cks = Object.keys(G).sort();
+  const totP = A.filter(isP).length, pct = A.length ? Math.round(totP * 100 / A.length) : 0;
+  const best = Object.entries(byC).filter(([, c]) => c.n).sort((a, b) => b[1].p / b[1].n - a[1].p / a[1].n)[0];
+  const ini = n => String(n || "").trim().charAt(0);
+  const print = () => { const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const body = cks.map(ck => `<div class="c"><div class="h"><b>${esc(maClassName(ck))}</b><span>${G[ck].length} طالب${byC[ck] ? ` من ${byC[ck].n}` : ""}</span></div><div class="l">${G[ck].map((x, i) => `<div><i>${i + 1}</i>${esc(x.name)}</div>`).join("")}</div></div>`).join("");
+    printWindow(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${near ? "الطلاب القريبون من التميز" : "الطلاب المميزون في الانضباط"} — ${lbl}</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&display=swap" rel="stylesheet"><style>@page{size:A4;margin:10mm}*{box-sizing:border-box}body{font-family:Cairo,sans-serif;margin:0;color:#0f172a;-webkit-print-color-adjust:exact;print-color-adjust:exact}.top{display:flex;align-items:center;gap:14px;border-bottom:3px solid #c9a227;padding-bottom:8px;margin-bottom:10px}.top img{height:58px}.top h1{margin:0;font-size:20px;color:#0b2545}.top p{margin:2px 0 0;font-weight:700;color:#475569;font-size:12px}.k{display:flex;gap:8px;margin:8px 0 12px}.k div{flex:1;border:1px solid #e2e8f0;border-radius:10px;padding:6px 10px;font-weight:800;font-size:12px;color:#475569}.k b{display:block;font-size:18px;color:#0b2545}.c{border:1px solid #e2e8f0;border-radius:10px;margin-bottom:8px;break-inside:avoid}.h{display:flex;justify-content:space-between;background:#0b2545;color:#fde68a;padding:5px 10px;border-radius:10px 10px 0 0;font-size:13px;font-weight:800}.l{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 10px;padding:6px 10px;font-size:12px;font-weight:700}.l i{display:inline-block;min-width:18px;color:#b08d1a;font-style:normal;font-weight:900}.f{margin-top:18px;display:flex;justify-content:space-between;font-weight:800;font-size:13px}</style></head><body>
+<div class="top"><img src="${MOE_LOGO}" onerror="this.style.display='none'"><div><h1>💎 ${near ? "الطلاب القريبون من التميز (غياب أو تأخر واحد)" : "الطلاب المميزون — بلا غياب ولا تأخر"}</h1><p>الفترة: ${lbl} • ${lv < 0 ? "كل الصفوف" : MA_LV[lv].n} • ${maHijri ? maHijri(maWorkDay()) : ""}</p></div></div>
+<div class="k"><div><b>${P.length}</b>طالباً</div><div><b>${pct}%</b>نسبة المميزين من الطلاب</div><div><b>${cks.length}</b>فصلاً</div></div>${body || "<p>لا يوجد طلاب</p>"}
+<div class="f"><span>وكيل شؤون الطلاب: ....................</span><span>مدير المدرسة: ....................</span></div></body></html>`); };
+  return <div className="pf" dir="rtl"><style>{PF_CSS}</style>
+    <div className="pf-hero"><h2>💎 الطلاب المميزون في الانضباط</h2><p>الطلاب الذين لم يُسجَّل لهم أي غياب ولا تأخر صباحي في برنامج الانضباط — {lbl}</p>
+      <span className="pf-live"><i />يتحدث تلقائياً كل دقيقة{at ? ` • آخر تحديث ${new Date(at).toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" })}` : ""}</span></div>
+    <div className="pf-k"><div className="g"><b>{D ? maAr(totP) : "…"}</b><small>طالب مميز بلا غياب ولا تأخر</small></div><div><b>{D ? `${maAr(pct)}٪` : "…"}</b><small>من إجمالي {D ? maAr(A.length) : "…"} طالب</small></div><div><b>{D ? maAr(A.filter(isN).length) : "…"}</b><small>قريبون من التميز (مخالفة واحدة)</small></div><div><b style={{ fontSize: 17 }}>{best ? maClassName(best[0]) : "—"}</b><small>الفصل الأعلى نسبة {best ? `(${maAr(Math.round(best[1].p * 100 / best[1].n))}٪)` : ""}</small></div></div>
+    <div className="pf-bar">
+      {[["week", "هذا الأسبوع"], ["month", "آخر ٣٠ يوماً"], ["term", "منذ بداية العام"]].map(([k, l]) => <button key={k} className={`pf-c ${rng === k ? "on" : ""}`} onClick={() => goR(k)}>{l}</button>)}
+      <span className="pf-sep" />
+      <button className={`pf-c ${lv < 0 ? "on" : ""}`} onClick={() => setLv(-1)}>كل الصفوف</button>{MA_LV.map((L, k) => <button key={k} className={`pf-c ${lv === k ? "on" : ""}`} onClick={() => setLv(k)}>{L.s} متوسط</button>)}
+      <span className="pf-sep" />
+      <button className={`pf-c ${!near ? "on" : ""}`} onClick={() => setNear(false)}>💎 المميزون</button><button className={`pf-c ${near ? "on" : ""}`} onClick={() => setNear(true)}>⭐ القريبون من التميز</button>
+      <input className="pf-in" placeholder="🔍 ابحث باسم الطالب" value={q} onChange={e => setQ(e.target.value)} />
+      <button className="pf-btn" style={{ marginInlineStart: "auto" }} onClick={print} disabled={!D}>🖨️ طباعة القائمة</button></div>
+    {!D ? <div className="pf-empty">⏳ جارٍ قراءة سجلات الغياب والتأخر…</div> : !cks.length ? <div className="pf-empty">لا يوجد طلاب مطابقون في هذه الفترة</div> :
+      cks.map(ck => { const c = byC[ck] || { n: 0, p: 0 }, cp = c.n ? Math.round(c.p * 100 / c.n) : 0; return <div key={ck} className="pf-cls">
+        <div className="pf-ch"><b>🏫 {maClassName(ck)}</b><small style={{ fontWeight: 800, color: "#64748b" }}>{maAr(G[ck].length)} طالب</small><span className="pc">{maAr(c.p)} / {maAr(c.n)} • {maAr(cp)}٪ مميزون</span></div>
+        <div className="pf-pr"><i style={{ width: cp + "%" }} /></div>
+        <div className="pf-g">{G[ck].map(x => <div key={x.id} className="pf-s"><span className="av">{ini(x.name)}</span><div><b>{x.name}</b>{near && <div style={{ fontSize: 11.5, fontWeight: 800, color: "#b45309" }}>{x.a ? "غياب يوم واحد" : "تأخر مرة واحدة"}</div>}</div></div>)}</div></div>; })}
+  </div>;
+}
+
 function StudentDrawWheel() {
   const today = maKey(new Date());
   const [dk, setDk] = useState(today);
   const [week, setWeek] = useState(false);
   const [src, setSrc] = useState("good");
-  const [gRng, setGRng] = useState("month"); const [gAbs, setGAbs] = useState(1); const [gLate, setGLate] = useState(1); const [good, setGood] = useState(null);
+  const [gRng, setGRng] = useState("month"); const [gAbs, setGAbs] = useState(0); const [gLate, setGLate] = useState(0); const [good, setGood] = useState(null);
   const [lv, setLv] = useState(-1);
   const [all, setAll] = useState(null);
   const [noRep, setNoRep] = useState(true);
@@ -387,6 +435,7 @@ function StudentDrawWheel() {
   return <div className="sw" dir="rtl" ref={boxRef}><style>{SW_CSS}</style>
     <div className="sw-bar">
       <div className="sw-grp"><span>الأسماء من</span>
+        <button className={`sw-chip ${src === "good" && !gAbs && !gLate ? "on" : ""}`} onClick={() => { setSrc("good"); setGAbs(0); setGLate(0); }} title="الطلاب الذين لم يُسجَّل لهم غياب ولا تأخر في برنامج الانضباط">💎 بلا غياب ولا تأخر<i>{good ? maAr(good.filter(x => !x.a && !x.l && (lv < 0 || swLv(x) === lv)).length) : "…"}</i></button>
         {[["good", "🌟 المنضبطون"], ["late", "🌅 المتأخرون صباحاً"], ["abs", "🚫 الغائبون"], ["all", "الاثنان معاً"]].map(([k, l]) => <button key={k} className={`sw-chip ${src === k ? "on" : ""}`} onClick={() => setSrc(k)} aria-pressed={src === k}>{l}<i>{(k === "good" ? good : all) ? maAr(cnt(k)) : "…"}</i></button>)}
       </div>
       <div className="sw-sep" />
@@ -4673,4 +4722,4 @@ function SurveyRespond({ survey, onClose }) {
 }
 
 
-export { StudentDailyPage, StudentDrawWheel, StudentEvalCard, StudentExcusePortal, StudentLevelsPage, StudentLoginsPage, StudentNotesPage, StudentPerformancePage, StudentRafflePortal, StudentsPage, SuggestionsAdminPage, SuggestionsPortal, SurveyBuilder, SurveyRespond };
+export { PerfectStu, StudentDailyPage, StudentDrawWheel, StudentEvalCard, StudentExcusePortal, StudentLevelsPage, StudentLoginsPage, StudentNotesPage, StudentPerformancePage, StudentRafflePortal, StudentsPage, SuggestionsAdminPage, SuggestionsPortal, SurveyBuilder, SurveyRespond };
