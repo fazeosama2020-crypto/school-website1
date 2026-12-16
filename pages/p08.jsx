@@ -157,7 +157,7 @@ function MorningLatePage({ by = "الإدارة", canConfig = true, admin = fals
   const cancelEdit = () => { if (dirty && !window.confirm("إلغاء التعديلات والرجوع للسجل المعتمد؟")) return; try { localStorage.removeItem(dKey(dateK)); } catch {} setDw(fromLate(dayLate)); setDirty(false); setEditing(!dayAp); };
   const saveStu = async () => {
     const nm = stuEd.name.trim(); if (!nm) return;
-    const list = studentsOf(ck); const nextL = stuEd.id ? list.map(x => x.id === stuEd.id ? { ...x, name: nm } : x) : [...list, { id: maId(), name: nm }];
+    const list = studentsOf(ck); const nextL = stuEd.id ? list.map(x => x.id === stuEd.id ? { ...x, name: nm } : x) : [...list, { id: maId(), name: nm, add: maKey(new Date()) }];
     const r = { ...(rosters[ck] || {}), ck, students: nextL, updated: Date.now() };
     setBusy(true); const ok = await maPut(`${MA_ROSTER}/${ck}`, r); setBusy(false);
     if (!ok) { alert("⚠️ تعذّر الحفظ"); return; }
@@ -455,7 +455,7 @@ h3{font-size:13px;margin:10px 0 6px;color:#9a3412}
               <div style={{ maxHeight: 420, overflowY: "auto" }}>{L2.map((x, i) => (
                 <div key={x.id} className="flex items-center gap-2 flex-wrap" style={{ padding: "8px 14px", borderTop: "1px solid #f1f5f9", background: i % 2 ? "#fff" : "#fcfcfd" }}>
                   <span style={{ width: 28, color: "#94a3b8", fontWeight: 800, fontSize: 12 }}>{maAr(i + 1)}</span>
-                  <b style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{x.name}</b>
+                  <b style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{x.name}{x.add && Date.now() - maDate(x.add) < 60 * 864e5 && <span title="طالب جديد — لا يُحتسب في قوائم التميز عمّا قبل التحاقه" style={{ marginRight: 6, background: "#dbeafe", color: "#1d4ed8", borderRadius: 99, padding: "1px 8px", fontSize: 11, fontWeight: 900 }}>🆕 جديد {maHijri(maDate(x.add))}</span>}</b>
                   {x.nh ? <span className="pt-st" style={{ background: "#dcfce7", color: "#15803d" }}>🪪 ***{x.n4}</span> : <button className="ma-btn" style={{ padding: "3px 9px", fontSize: 11.5, color: "#b45309" }} onClick={() => rSetId(x)}>🪪 ربط الهوية</button>}
                   <button className="ma-btn" style={{ padding: "3px 9px" }} title="تعديل الاسم" onClick={() => rRename(x)}>✏️</button>
                   <button className="ma-btn" style={{ padding: "3px 9px", color: "#1d4ed8", fontWeight: 800 }} title="نقل إلى فصل آخر" onClick={() => setRMv(rMv === x.id ? null : x.id)}>🔀 نقل</button>
