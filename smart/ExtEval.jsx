@@ -8,7 +8,7 @@
 //   school-ext/fd/{fid}       = محتوى الملف (يُحمَّل عند العرض أو الطباعة فقط)
 // ═══════════════════════════════════════════════════════════════════════
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { EvPanel, evForInd, evMatch, evOpen, evPage, evRunSave, EG_CSS, EV_NODE } from "../EvSite.jsx";
+import { EvPanel, evForInd, evMatch, evOpen, evPage, evRunSave, EG_CSS, EV_NODE, evShot, EG_SHOT_CSS, EV_TOOL } from "../EvSite.jsx";
 const esOf = f => Object.values((f && f.es) || {});
 // 📋 أداة التحقق من شواهد مؤشرات التقويم المدرسي — مستخرجة من ملف الإدارة العامة للتعليم (١٤٤٨هـ)
 // d: المجال • s: المعيار • i: المؤشر • e: دلالات التحقق • sg: شواهد مقترحة • w: أقسام الموقع الداعمة • na: لا ينطبق افتراضياً
@@ -313,9 +313,11 @@ async function indReport({ api, cfg, list, S, files, toast }) {
   const logo = cfg.logo || api.logo || ""; const moe = api.moeLogo || "";
   const now = (() => { try { return new Date().toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }); } catch { return ""; } })();
   toast && toast("⏳ تجهيز تقرير المؤشر والصور…"); let h = "";
+  const sign = api.evSign ? await api.evSign().catch(() => ({})) : {}; const sctx = { school: cfg.school, edu: cfg.edu, year: cfg.year, principal: cfg.principal, logo, moe };
   for (const I of list) { const d = domOf(I.d); const s = S[I.id] || {}; const F = files(I.id); const r = score(I, s); const lv = lvl(r.pct);
     const pics = []; for (const f of F.filter(f => f.k === "img" || f.k === "pdf")) { const x = obj(await api.maGet(`${NODE}/fd/${f.fid}`)); if (!x.d) continue;
       if (f.k === "img") pics.push({ src: x.d, f }); else if (api.pdfImgs) { try { const im = await api.pdfImgs(await (await fetch(x.d)).blob(), { max: 1, w: 900, q: .75 }); if (im[0]) pics.push({ src: im[0], f, pdf: 1 }); } catch {} } }
+    const shots = []; for (const f of F.filter(f => f.k === "gen" && f.gk)) { try { const g = await api.maGet(`${EV_NODE}/${f.gk}`); if (g && g.body) shots.push(evShot(g, sctx, sign)); } catch {} }
     const evName = f => `${(KIND[f.k] || ["📎"])[0]} ${esc(f.n)}`;
     h += `<section class="rp"><div class="rt">${moe ? `<img src="${moe}">` : "<span></span>"}<div class="m">المملكة العربية السعودية • وزارة التعليم<br>${esc(cfg.edu)}<br><b>${esc(cfg.school)}</b></div>${logo ? `<img src="${logo}">` : "<span></span>"}</div>
     <div class="kh"><div style="flex:1"><span class="k">تقرير شواهد مؤشر • التقويم المدرسي ${esc(cfg.year)}</span><h1>${esc(I.i)}</h1></div>
@@ -327,10 +329,11 @@ async function indReport({ api, cfg, list, S, files, toast }) {
     ${F.length ? `<div class="h">الشواهد المرفقة وشرحها (${ar(F.length)})</div><div class="ev">${F.map(f => `<div><small>${(KIND[f.k] || ["", "شاهد"])[1]}${f.e >= 0 ? ` • يدعم الدلالة ${ar(f.e + 1)}` : " • شاهد عام للمؤشر"}</small><b>${evName(f)}${f.cnt ? ` (${ar(f.cnt)})` : ""}</b><p>${esc(f.x || (f.e >= 0 ? `يثبت: ${I.e[f.e]}` : "شاهد داعم لتحقق المؤشر"))}</p>${f.k === "link" && f.u ? `<p dir="ltr" style="font-size:7.5pt;color:#1d4ed8;word-break:break-all">${esc(f.u)}</p>` : ""}</div>`).join("")}</div>` : ""}
     <div class="h">الشواهد الممكنة لهذا المؤشر</div><ul class="sg">${sgMap(I).map(({ t, hits }) => `<li><b>📌 ${esc(t)}</b>${hits.length ? ` — يثبت الدلالة ${hits.map(x => ar(x + 1)).join("، ")}` : " — داعم للمؤشر"}</li>`).join("")}</ul>
     ${s.note ? `<div class="h">ملاحظة على المؤشر</div><div class="nt">${esc(s.note)}</div>` : ""}
+    ${shots.length ? `<div class="h">📸 لقطات من أقسام الموقع تثبت التنفيذ (${ar(shots.length)})</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:4mm">${shots.join("")}</div>` : ""}
     ${pics.length ? `<div class="h">الصور الداعمة للمؤشر (${ar(pics.length)})</div><div class="ph">${pics.map(({ src, f, pdf }) => `<figure><div class="im"><img src="${src}"></div><figcaption>${esc(f.n)}${pdf ? " (الصفحة الأولى)" : ""}${f.x ? `<small>${esc(f.x)}</small>` : f.e >= 0 ? `<small>${esc(I.e[f.e])}</small>` : ""}</figcaption></figure>`).join("")}</div>` : ""}
     <div class="sig"><div><i></i>رئيس فريق التميز</div><div><i></i>وكيل المدرسة</div><div><i></i>مدير المدرسة<br><b>أ. ${esc(cfg.principal)}</b></div></div>
     <div class="ft"><span>${esc(cfg.school)}</span><span>المؤشر ${codeOf(I)}</span><span>${esc(now)}</span></div></section>`; }
-  api.print(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير شواهد المؤشرات — ${esc(cfg.school)}</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet"><style>${R_CSS}</style></head><body>${h}<script>(async()=>{try{await document.fonts.ready}catch(e){}await Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r})));setTimeout(()=>print(),400);})();</script></body></html>`);
+  api.print(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير شواهد المؤشرات — ${esc(cfg.school)}</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet"><style>${EG_CSS}${R_CSS}${EG_SHOT_CSS}</style></head><body>${EV_TOOL(".rp")}${h}<script>(async()=>{try{await document.fonts.ready}catch(e){}await Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r})));setTimeout(()=>print(),400);})();</script></body></html>`);
 }
 // ══════════ الطباعة ══════════
 const P_CSS = `@page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
