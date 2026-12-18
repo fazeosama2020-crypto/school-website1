@@ -188,10 +188,63 @@ function InTools() {
 }
 
 
+// ═══ 🚨 الإنذار المبكر — لوحة تحليلية: مؤشرات عامة + محركات الخطر + الفصول + الأيام + بطاقة تحليلية لكل طالب + جدول ═══
+const EW_CSS = `.ew{display:grid;gap:14px;font-family:inherit}.ew *{box-sizing:border-box}
+.ew-hero{position:relative;overflow:hidden;border-radius:26px;padding:18px;background:linear-gradient(135deg,#0b2545 0%,#13406b 60%,#155e75 100%);color:#fff;box-shadow:0 18px 40px -20px rgba(11,37,69,.7)}
+.ew-hero:after{content:"";position:absolute;inset:auto -60px -90px auto;width:280px;height:280px;border-radius:50%;border:34px solid rgba(245,215,122,.12)}
+.ew-hg{position:relative;z-index:1;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.ew-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.ew-kp{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 12px;cursor:pointer;text-align:right;color:#fff;transition:.15s}
+.ew-kp:hover{background:rgba(255,255,255,.15)}.ew-kp.on{background:#fff;color:#0b2545}.ew-kp b{display:block;font-size:26px;font-weight:900;line-height:1.1}.ew-kp small{font-size:12px;font-weight:800;opacity:.85}
+.ew-kp i{display:block;height:5px;border-radius:9px;background:rgba(255,255,255,.15);margin-top:7px;overflow:hidden}.ew-kp i span{display:block;height:100%;border-radius:9px}
+.ew-sub{font-size:12.5px;font-weight:700;color:#bfdbfe;margin-top:8px}
+.ew-g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.ew-c{background:#fff;border-radius:22px;padding:14px 16px;box-shadow:0 1px 0 #e5e7eb,0 10px 28px -20px rgba(11,37,69,.45);border:1px solid #eef2f7}
+.ew-h{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15.5px;color:#0b2545;margin-bottom:10px}.ew-h small{margin-inline-start:auto;font-size:11.5px;color:#64748b;font-weight:800}
+.ew-br{display:grid;grid-template-columns:132px 1fr 64px;gap:8px;align-items:center;font-size:12.5px;font-weight:800;margin:6px 0;color:#334155}
+.ew-bt{height:14px;border-radius:9px;background:#f1f5f9;overflow:hidden;display:flex}.ew-bt span{height:100%}
+.ew-cl{display:grid;grid-template-columns:86px 1fr 92px;gap:8px;align-items:center;font-size:12.5px;font-weight:800;margin:5px 0;cursor:pointer;border-radius:10px;padding:2px 4px}.ew-cl:hover,.ew-cl.on{background:#f1f5f9}
+.ew-tool{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;border-radius:18px;padding:10px 12px;border:1px solid #eef2f7}
+.ew-chip{border:1.5px solid #e2e8f0;background:#f8fafc;border-radius:999px;padding:7px 13px;font-weight:900;font-size:13px;cursor:pointer;color:#334155}.ew-chip.on{background:#0b2545;border-color:#0b2545;color:#f5d77a}
+.ew-seg{display:inline-flex;background:#f1f5f9;border-radius:12px;padding:3px}.ew-seg button{border:0;background:transparent;border-radius:9px;padding:6px 12px;font-weight:900;font-size:12.5px;cursor:pointer;color:#475569}.ew-seg button.on{background:#fff;color:#0b2545;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.ew-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+.ew-s{background:#fff;border-radius:20px;overflow:hidden;border:1px solid #eef2f7;box-shadow:0 10px 26px -22px rgba(11,37,69,.6);display:flex;flex-direction:column}
+.ew-sh{display:flex;gap:10px;align-items:center;padding:12px 14px;background:linear-gradient(90deg,var(--bg),#fff)}
+.ew-av{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-weight:900;font-size:20px;color:#fff;background:var(--c);flex:none;position:relative}
+.ew-av em{position:absolute;bottom:-6px;left:-6px;font-style:normal;font-size:10.5px;background:#0b2545;color:#f5d77a;border-radius:8px;padding:1px 5px;font-weight:900}
+.ew-nm{font-weight:900;font-size:15px;color:#0f172a;line-height:1.3}.ew-cs{font-size:12px;font-weight:800;color:#64748b}
+.ew-rk{margin-inline-start:auto;text-align:center;flex:none}.ew-rk svg{display:block}.ew-rk small{display:block;font-size:10px;font-weight:900;color:var(--c)}
+.ew-m{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:10px 12px 4px}
+.ew-mt{background:#f8fafc;border-radius:12px;padding:6px 4px;text-align:center;border:1px solid #f1f5f9}.ew-mt b{display:block;font-size:18px;font-weight:900;line-height:1.1}.ew-mt small{font-size:10.5px;font-weight:800;color:#64748b}
+.ew-mt.r{background:#fef2f2;border-color:#fecaca}.ew-mt.r b{color:#b91c1c}.ew-mt.y{background:#fffbeb;border-color:#fde68a}.ew-mt.y b{color:#b45309}
+.ew-days{padding:6px 12px 2px}.ew-days div{display:flex;gap:2px;flex-wrap:wrap;direction:rtl}.ew-days i{width:9px;height:14px;border-radius:3px;background:#d1fae5}.ew-days i.a{background:#ef4444}.ew-days i.e{background:#93c5fd}.ew-days i.l{background:#f59e0b}.ew-days i.t{outline:2px solid #0b2545;outline-offset:1px}
+.ew-days small{display:block;font-size:10.5px;font-weight:800;color:#94a3b8;margin-bottom:3px}
+.ew-fl{display:flex;gap:5px;flex-wrap:wrap;padding:6px 12px}.ew-fl span{font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 9px}
+.ew-act{display:flex;gap:6px;padding:10px 12px;border-top:1px solid #f1f5f9;margin-top:auto;background:#fcfdfe}.ew-act>*{flex:1;justify-content:center;text-align:center;font-size:12.5px!important;padding:7px 6px!important}
+.ew-tb{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}.ew-tb th{position:sticky;top:0;background:#0b2545;color:#fff;font-weight:900;padding:9px 8px;cursor:pointer;white-space:nowrap}.ew-tb th:first-child{border-radius:0 12px 0 0}.ew-tb th:last-child{border-radius:12px 0 0 0}
+.ew-tb td{padding:8px;border-bottom:1px solid #f1f5f9;text-align:center;font-weight:700}.ew-tb tr:hover td{background:#f8fafc}.ew-tb td.nm{text-align:right;font-weight:900;cursor:pointer;color:#0b2545}
+.ew-pill{display:inline-block;min-width:34px;border-radius:9px;padding:2px 7px;font-weight:900}
+.ew-today{display:flex;gap:8px;flex-wrap:wrap}.ew-today span{background:#fef2f2;color:#991b1b;border-radius:12px;padding:5px 10px;font-weight:800;font-size:12.5px;cursor:pointer}.ew-today span.l{background:#fffbeb;color:#92400e}
+@media(max-width:640px){.ew-hg{grid-template-columns:1fr}.ew-list{grid-template-columns:1fr}.ew-br{grid-template-columns:100px 1fr 56px}}`;
+
+const EW_MAX = 12; // أعلى نقاط خطر ممكنة
+function EwRing({ v, max, c, size = 54, w = 7, label }) { const r = (size - w) / 2, C = 2 * Math.PI * r, p = Math.max(0, Math.min(1, v / max));
+  return <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}><circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#eef2f7" strokeWidth={w} /><circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={c} strokeWidth={w} strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - p)} transform={`rotate(-90 ${size / 2} ${size / 2})`} /><text x="50%" y="54%" textAnchor="middle" dominantBaseline="middle" fontSize={size * .3} fontWeight="900" fill={c}>{label}</text></svg>; }
+function EwDonut({ parts, size = 150 }) { const tot = parts.reduce((s, p) => s + p[1], 0) || 1; let a = -Math.PI / 2; const R = size / 2 - 6, r = R - 22;
+  const arc = (a0, a1) => { const L = a1 - a0 > Math.PI ? 1 : 0; const P = (rr, aa) => [size / 2 + rr * Math.cos(aa), size / 2 + rr * Math.sin(aa)]; const [x0, y0] = P(R, a0), [x1, y1] = P(R, a1), [x2, y2] = P(r, a1), [x3, y3] = P(r, a0); return `M${x0} ${y0}A${R} ${R} 0 ${L} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${L} 0 ${x3} ${y3}Z`; };
+  return <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>{parts.map(([l, v, c], i) => { if (!v) return null; const a0 = a, a1 = a + (v / tot) * Math.PI * 2 - (v === tot ? 0.0001 : 0); a = a1; return <path key={i} d={arc(a0, a1)} fill={c} />; })}<text x="50%" y="46%" textAnchor="middle" fontSize="30" fontWeight="900" fill="#fff">{maAr(Math.round(((parts[0][1] + parts[1][1]) / tot) * 100))}٪</text><text x="50%" y="62%" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#bfdbfe">يحتاجون متابعة</text></svg>; }
+
 function InWarn({ D, by, openStu }) {
-  const { S } = D.R; const [lv, setLv] = useState("ry"); const [ck, setCk] = useState(""); const [q, setQ] = useState(""); const [msg, setMsg] = useState(""); const [sent, setSent] = useState({});
-  const L = Object.values(S).filter(s => (lv === "all" ? true : lv.includes(s.lvl)) && (!ck || s.ck === ck) && (!q || s.name.includes(q))).sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name, "ar"));
-  const nR = Object.values(S).filter(s => s.lvl === "r").length, nY = Object.values(S).filter(s => s.lvl === "y").length;
+  const { S } = D.R; const days = D.R.days || [];
+  const [lv, setLv] = useState("ry"); const [ck, setCk] = useState(""); const [q, setQ] = useState(""); const [msg, setMsg] = useState(""); const [sent, setSent] = useState({});
+  const [view, setView] = useState("cards"); const [drv, setDrv] = useState(""); const [srt, setSrt] = useState(["pts", -1]);
+  const all = Object.values(S); const N = all.length || 1;
+  const na = s => s.abs.length - maArr(s.absE).length;
+  const DRV = [["abs", "🚫", "الغياب بدون عذر", s => s.flags.find(f => f[0] === "🚫")], ["late", "⏰", "التأخر الصباحي", s => s.flags.find(f => f[0] === "⏰")], ["sd", "📒", "ملاحظات المتابعة اليومية", s => s.flags.find(f => f[0] === "📒")], ["bn", "📝", "الملاحظات السلوكية", s => s.flags.find(f => f[0] === "📝")], ["sc", "🏷️", "تصنيف المعلمين", s => s.flags.find(f => f[0] === "🏷️")]];
+  const L = all.filter(s => (lv === "all" ? true : lv.includes(s.lvl)) && (!ck || s.ck === ck) && (!q || s.name.includes(q)) && (!drv || DRV.find(d => d[0] === drv)[3](s)))
+    .sort((a, b) => { const [k, d] = srt; const v = s => k === "name" ? s.name : k === "abs" ? na(s) : k === "late" ? s.late.length : k === "sd" ? s.sd.neg : k === "bn" ? s.bnNeg : k === "ck" ? s.ck : s.pts; const x = v(a), y = v(b); return (typeof x === "string" ? x.localeCompare(y, "ar") : x - y) * d || b.pts - a.pts || a.name.localeCompare(b.name, "ar"); });
+  const nR = all.filter(s => s.lvl === "r").length, nY = all.filter(s => s.lvl === "y").length, nG = all.length - nR - nY;
+  const totAbs = all.reduce((t, s) => t + na(s), 0), totLate = all.reduce((t, s) => t + s.late.length, 0), totNeg = all.reduce((t, s) => t + s.sd.neg + s.bnNeg, 0);
   const toast = t => { setMsg(t); setTimeout(() => setMsg(""), 3000); };
   const alertText = s => [`السلام عليكم ورحمة الله — ولي أمر الطالب ${s.name} (${maClassName(s.ck)})`, `نود إحاطتكم بالمؤشرات التالية خلال الفترة من ${maHijri(maDate(D.f))} إلى ${maHijri(maDate(D.t))}:`, ...s.flags.map(x => `${x[0]} ${x[1]}`), `نأمل التواصل مع الموجه الطلابي لمتابعة الطالب ودعمه، شاكرين تعاونكم.`, `إدارة ${SP.name}`].join("\n");
   const send = async (s) => {
@@ -200,45 +253,102 @@ function InWarn({ D, by, openStu }) {
     const ok = await maPut(`${PT_PREP}/${id}`, { id, nh: s.nh, sname: s.name, ck: s.ck, type: "warn", title: "🔔 تنبيه من المدرسة — متابعة الطالب", text: alertText(s), at: Date.now(), by });
     if (ok) setSent(p => ({ ...p, [s.sid]: 1 })); toast(ok ? "📤 وصل التنبيه إلى بوابة ولي الأمر" : "⚠️ تعذّر الإرسال");
   };
+  // محركات الخطر
+  const drivers = DRV.map(([k, ic, t, fn]) => { const r = all.filter(s => { const f = fn(s); return f && f[2] === "r"; }).length, y = all.filter(s => { const f = fn(s); return f && f[2] === "y"; }).length; return { k, ic, t, r, y }; });
+  const dMax = Math.max(1, ...drivers.map(d => d.r + d.y));
+  // الفصول
+  const cls = D.classes.map(c => { const X = all.filter(s => s.ck === c.ck); const r = X.filter(s => s.lvl === "r").length, y = X.filter(s => s.lvl === "y").length; return { ck: c.ck, n: X.length, r, y, g: X.length - r - y, p: X.length ? (r + y) / X.length : 0 }; }).filter(c => c.n).sort((a, b) => b.p - a.p);
+  // الأيام: غياب وتأخر المحتاجين يومياً
+  const flagged = all.filter(s => s.lvl !== "g"); const dayStat = days.slice(-30).map(dk => ({ dk, a: flagged.filter(s => s.abs.includes(dk)).length, l: flagged.filter(s => s.late.some(x => x.dk === dk)).length }));
+  const dsMax = Math.max(1, ...dayStat.map(d => d.a + d.l)); const lastDay = days[days.length - 1];
+  const todayA = lastDay ? flagged.filter(s => s.abs.includes(lastDay)) : [], todayL = lastDay ? flagged.filter(s => s.late.some(x => x.dk === lastDay)) : [];
+  const sortBy = k => setSrt(([k0, d]) => [k, k0 === k ? -d : (k === "name" || k === "ck" ? 1 : -1)]);
+  const lvC = l => IN_LV[l][2];
   const print = () => {
-    const rows = L.map((s, i) => `<tr><td>${maAr(i + 1)}</td><td class="r"><b>${ptEsc(s.name)}</b></td><td>${maClassName(s.ck)}</td><td><span class="lv" style="background:${IN_LV[s.lvl][3]};color:${IN_LV[s.lvl][2]}">${IN_LV[s.lvl][0]} ${IN_LV[s.lvl][1]}</span></td><td>${maAr(s.abs.length)}</td><td>${maAr(s.late.length)}</td><td>${maAr(s.sd.neg)}</td><td class="r" style="font-size:9.5px">${s.flags.map(x => x[0] + " " + ptEsc(x[1])).join("<br>")}</td><td style="width:90px"></td></tr>`).join("");
-    inOpen(`<section class="pg">${inHdr("قائمة الإنذار المبكر — الطلاب المحتاجون للمتابعة", `من ${maHijri(maDate(D.f))}<br>إلى ${maHijri(maDate(D.t))}`)}<div class="kp"><div><b>${maAr(nR)}</b>🔴 خطر</div><div><b>${maAr(nY)}</b>🟡 متابعة</div><div><b>${maAr(Object.keys(S).length)}</b>إجمالي الطلاب</div><div><b>${maAr(L.length)}</b>في القائمة</div></div><table><thead><tr><th>م</th><th>الطالب</th><th>الفصل</th><th>الحالة</th><th>غياب</th><th>تأخر</th><th>ملاحظات</th><th>المؤشرات</th><th>الإجراء المتخذ</th></tr></thead><tbody>${rows || `<tr><td colspan="9">لا يوجد طلاب في القائمة 🌟</td></tr>`}</tbody></table>${inSig(by)}</section>`, "الإنذار المبكر");
+    const bar = (v, m, c) => `<div style="height:9px;background:#f1f5f9;border-radius:6px;overflow:hidden"><div style="width:${Math.round(v / Math.max(1, m) * 100)}%;height:100%;background:${c}"></div></div>`;
+    const drvH = drivers.map(d => `<tr><td class="r">${d.ic} ${d.t}</td><td>${maAr(d.r)}</td><td>${maAr(d.y)}</td><td style="width:45%">${bar(d.r + d.y, dMax, "#b91c1c")}</td></tr>`).join("");
+    const clsH = cls.map(c => `<tr><td><b>${maClassName(c.ck)}</b></td><td>${maAr(c.n)}</td><td style="color:#b91c1c">${maAr(c.r)}</td><td style="color:#b45309">${maAr(c.y)}</td><td>${maAr(Math.round(c.p * 100))}٪</td><td style="width:35%">${bar(c.r + c.y, c.n, "#b45309")}</td></tr>`).join("");
+    const rows = L.map((s, i) => `<tr><td>${maAr(i + 1)}</td><td class="r"><b>${ptEsc(s.name)}</b></td><td>${maClassName(s.ck)}</td><td><span class="lv" style="background:${IN_LV[s.lvl][3]};color:${IN_LV[s.lvl][2]}">${IN_LV[s.lvl][0]} ${IN_LV[s.lvl][1]}</span></td><td>${maAr(na(s))}</td><td>${maAr(s.late.length)}</td><td>${maAr(s.sd.neg)}</td><td>${maAr(s.bnNeg)}</td><td><b>${maAr(s.pts)}</b>/${maAr(EW_MAX)}</td><td class="r" style="font-size:9.5px">${s.flags.map(x => x[0] + " " + ptEsc(x[1])).join("<br>")}</td><td style="width:80px"></td></tr>`).join("");
+    inOpen(`<section class="pg">${inHdr("تقرير الإنذار المبكر — تحليل الطلاب المحتاجين للمتابعة", `من ${maHijri(maDate(D.f))}<br>إلى ${maHijri(maDate(D.t))}`)}<div class="kp"><div><b>${maAr(nR)}</b>🔴 خطر</div><div><b>${maAr(nY)}</b>🟡 متابعة</div><div><b>${maAr(nG)}</b>🟢 مستقر</div><div><b>${maAr(Math.round((nR + nY) / N * 100))}٪</b>نسبة المحتاجين</div><div><b>${maAr(totAbs)}</b>يوم غياب</div><div><b>${maAr(totLate)}</b>حالة تأخر</div></div>
+      <h3 style="margin:8px 0 4px;font-size:13px">محركات الخطر (عدد الطلاب حسب المؤشر)</h3><table><thead><tr><th>المؤشر</th><th>خطر</th><th>متابعة</th><th>النسبة</th></tr></thead><tbody>${drvH}</tbody></table>
+      <h3 style="margin:8px 0 4px;font-size:13px">الفصول مرتبة حسب نسبة المحتاجين</h3><table><thead><tr><th>الفصل</th><th>الطلاب</th><th>خطر</th><th>متابعة</th><th>النسبة</th><th></th></tr></thead><tbody>${clsH}</tbody></table></section>
+      <section class="pg">${inHdr("قائمة الطلاب المحتاجين للمتابعة والإجراءات", `من ${maHijri(maDate(D.f))}<br>إلى ${maHijri(maDate(D.t))}`)}<table><thead><tr><th>م</th><th>الطالب</th><th>الفصل</th><th>الحالة</th><th>غياب</th><th>تأخر</th><th>ملاحظات</th><th>سلوك</th><th>نقاط الخطر</th><th>المؤشرات</th><th>الإجراء المتخذ</th></tr></thead><tbody>${rows || `<tr><td colspan="11">لا يوجد طلاب في القائمة 🌟</td></tr>`}</tbody></table>${inSig(by)}</section>`, "الإنذار المبكر");
   };
+  const KP = [["ry", nR + nY, "يحتاجون متابعة", "#f5d77a"], ["r", nR, "🔴 خطر — تدخل عاجل", "#f87171"], ["y", nY, "🟡 متابعة", "#fbbf24"], ["g", nG, "🟢 مستقر", "#34d399"], ["all", all.length, "كل الطلاب", "#93c5fd"]];
   return (
-    <div className="grid gap-3">
-      <div className="pt-kpis">
-        <button className="pt-kpi" style={{ "--c": "#b91c1c" }} onClick={() => setLv("r")}><b>{maAr(nR)}</b><small>🔴 خطر — يحتاج تدخلاً</small></button>
-        <button className="pt-kpi" style={{ "--c": "#b45309" }} onClick={() => setLv("y")}><b>{maAr(nY)}</b><small>🟡 يحتاج متابعة</small></button>
-        <button className="pt-kpi" style={{ "--c": "#15803d" }} onClick={() => setLv("g")}><b>{maAr(Object.keys(S).length - nR - nY)}</b><small>🟢 مستقر</small></button>
+    <div className="ew"><style>{EW_CSS}</style>
+      <div className="ew-hero"><div className="ew-hg">
+        <EwDonut parts={[["خطر", nR, "#ef4444"], ["متابعة", nY, "#f59e0b"], ["مستقر", nG, "#10b981"]]} />
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 800, color: "#f5d77a" }}>🚨 الإنذار المبكر • من {maHijri(maDate(D.f))} إلى {maHijri(maDate(D.t))} • {maAr(days.length)} يوماً دراسياً</div>
+          <div style={{ fontSize: 22, fontWeight: 900, margin: "2px 0 10px" }}>{nR ? `${maAr(nR)} طالباً يحتاجون تدخلاً عاجلاً` : "لا يوجد طلاب في مستوى الخطر 🌟"}</div>
+          <div className="ew-k">{KP.map(([k, v, t, c]) => <button key={k} className={"ew-kp" + (lv === k ? " on" : "")} onClick={() => { setLv(k); setDrv(""); }}><b style={lv === k ? null : { color: c }}>{maAr(v)}</b><small>{t}</small><i><span style={{ width: `${Math.round(v / N * 100)}%`, background: c }} /></i></button>)}</div>
+          <div className="ew-sub">إجمالي الفترة: {maAr(totAbs)} يوم غياب بدون عذر • {maAr(totLate)} حالة تأخر • {maAr(totNeg)} ملاحظة سلبية ‏— متوسط نقاط الخطر للمحتاجين {maAr(flagged.length ? (flagged.reduce((t, s) => t + s.pts, 0) / flagged.length).toFixed(1) : 0)} من {maAr(EW_MAX)}</div>
+        </div></div></div>
+
+      <div className="ew-g2">
+        <div className="ew-c"><div className="ew-h">🎯 محركات الخطر<small>اضغط مؤشراً لتصفية الطلاب</small></div>
+          {drivers.map(d => <div key={d.k} className="ew-br" style={{ cursor: "pointer", background: drv === d.k ? "#f1f5f9" : "", borderRadius: 10, padding: "2px 4px" }} onClick={() => { setDrv(drv === d.k ? "" : d.k); setLv("all"); }}>
+            <span>{d.ic} {d.t}</span><div className="ew-bt"><span style={{ width: `${d.r / dMax * 100}%`, background: "#ef4444" }} /><span style={{ width: `${d.y / dMax * 100}%`, background: "#f59e0b" }} /></div>
+            <span style={{ textAlign: "left" }}><b style={{ color: "#b91c1c" }}>{maAr(d.r)}</b> + <b style={{ color: "#b45309" }}>{maAr(d.y)}</b></span></div>)}
+          <div style={{ display: "flex", gap: 12, fontSize: 11.5, fontWeight: 800, color: "#64748b", marginTop: 6 }}><span>🟥 مستوى خطر</span><span>🟧 مستوى متابعة</span></div>
+        </div>
+        <div className="ew-c"><div className="ew-h">🏫 الفصول حسب نسبة المحتاجين<small>اضغط فصلاً للتصفية</small></div>
+          <div style={{ maxHeight: 236, overflow: "auto" }}>{cls.map(c => <div key={c.ck} className={"ew-cl" + (ck === c.ck ? " on" : "")} onClick={() => setCk(ck === c.ck ? "" : c.ck)}>
+            <span>{maClassName(c.ck)}</span><div className="ew-bt"><span style={{ width: `${c.r / c.n * 100}%`, background: "#ef4444" }} /><span style={{ width: `${c.y / c.n * 100}%`, background: "#f59e0b" }} /><span style={{ width: `${c.g / c.n * 100}%`, background: "#a7f3d0" }} /></div>
+            <span style={{ textAlign: "left" }}>{maAr(Math.round(c.p * 100))}٪ <small style={{ color: "#94a3b8" }}>({maAr(c.r + c.y)}/{maAr(c.n)})</small></span></div>)}</div>
+        </div>
       </div>
-      <div className="ma-card p-3 flex gap-2 items-center flex-wrap">
-        {[["ry", "🔴🟡 المحتاجون"], ["r", "🔴 خطر"], ["y", "🟡 متابعة"], ["all", "الكل"]].map(([k, l]) => <button key={k} className={`in-chip ${lv === k ? "on" : ""}`} onClick={() => setLv(k)}>{l}</button>)}
-        <select className="ma-inp" style={{ width: 150, height: 36 }} value={ck} onChange={e => setCk(e.target.value)}><option value="">كل الفصول</option>{D.classes.map(c => <option key={c.ck} value={c.ck}>{maClassName(c.ck)}</option>)}</select>
-        <input className="ma-inp" style={{ width: 170, height: 36 }} placeholder="🔍 اسم الطالب" value={q} onChange={e => setQ(e.target.value)} />
-        <button className="ma-btn" style={{ marginRight: "auto" }} onClick={print}>🖨️ طباعة القائمة</button>
+
+      <div className="ew-c"><div className="ew-h">📅 غياب وتأخر الطلاب المحتاجين يوماً بيوم<small>آخر {maAr(dayStat.length)} يوماً دراسياً</small></div>
+        <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 120, direction: "rtl", padding: "0 2px" }}>{dayStat.map(d => <div key={d.dk} title={`${maHijri(maDate(d.dk))}: غياب ${d.a} • تأخر ${d.l}`} style={{ flex: 1, display: "flex", flexDirection: "column-reverse", height: "100%", gap: 1 }}>
+          <div style={{ height: `${d.a / dsMax * 100}%`, background: "linear-gradient(#f87171,#dc2626)", borderRadius: "4px 4px 0 0", minHeight: d.a ? 3 : 0 }} /><div style={{ height: `${d.l / dsMax * 100}%`, background: "#fbbf24", borderRadius: 4, minHeight: d.l ? 3 : 0 }} /></div>)}</div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 800, color: "#94a3b8", marginTop: 4 }}><span>{dayStat[0] ? maHijri(maDate(dayStat[0].dk)) : ""}</span><span>🟥 غياب • 🟨 تأخر</span><span>{lastDay ? maHijri(maDate(lastDay)) : ""}</span></div>
+        {lastDay && <div style={{ marginTop: 10 }}><div style={{ fontWeight: 900, fontSize: 13.5, color: "#0b2545", marginBottom: 6 }}>📍 آخر يوم مرصود ({maHijri(maDate(lastDay))}): {maAr(todayA.length)} غائب و{maAr(todayL.length)} متأخر من المحتاجين</div>
+          <div className="ew-today">{todayA.map(s => <span key={"a" + s.sid} onClick={() => openStu(s.sid)}>🚫 {s.name.split(" ").slice(0, 2).join(" ")} • {maClassName(s.ck)}</span>)}{todayL.map(s => <span key={"l" + s.sid} className="l" onClick={() => openStu(s.sid)}>⏰ {s.name.split(" ").slice(0, 2).join(" ")} • {maClassName(s.ck)}</span>)}{!todayA.length && !todayL.length && <span style={{ background: "#dcfce7", color: "#15803d" }}>✓ حضر جميع المحتاجين في الموعد</span>}</div></div>}
       </div>
-      <div style={{ fontSize: 12, fontWeight: 800, color: "#64748b" }}>ℹ️ المعايير: غياب {maAr(D.cfg.abs)} أيام فأكثر • تأخر {maAr(D.cfg.late)} مرات فأكثر • {maAr(D.cfg.neg)} ملاحظات سلبية فأكثر • {maAr(D.cfg.beh || 3)} ملاحظات سلوكية فأكثر • تصنيف المعلمين (يُعدَّل من «الأدوات»)</div>
-      <div className="grid gap-2">
-        {L.map(s => (
-          <div key={s.sid} className="in-row" style={{ borderRight: `5px solid ${IN_LV[s.lvl][2]}` }}>
-            <div className="in-av" style={{ background: IN_LV[s.lvl][2] }}>{(s.name || "؟")[0]}</div>
-            <div style={{ flex: "1 1 220px", minWidth: 0 }}>
-              <div className="flex items-center gap-2 flex-wrap"><b style={{ fontSize: 14.5 }}>{s.name}</b><span style={{ fontSize: 12, fontWeight: 800, color: "#64748b" }}>{maClassName(s.ck)}</span>{inLvChip(s.lvl)}</div>
-              <div className="flex gap-1 flex-wrap mt-1">{s.flags.map((x, i) => <span key={i} className="in-fl" style={{ background: x[2] === "r" ? "#fee2e2" : "#fef3c7", color: x[2] === "r" ? "#b91c1c" : "#92400e" }}>{x[0]} {x[1]}</span>)}{!s.flags.length && <span className="in-fl" style={{ background: "#dcfce7", color: "#15803d" }}>لا مؤشرات سلبية</span>}</div>
-            </div>
-            <div className="flex gap-1 flex-wrap">
+
+      <div className="ew-tool">
+        {[["ry", "🔴🟡 المحتاجون"], ["r", "🔴 خطر"], ["y", "🟡 متابعة"], ["all", "الكل"]].map(([k, l]) => <button key={k} className={`ew-chip ${lv === k ? "on" : ""}`} onClick={() => setLv(k)}>{l}</button>)}
+        {drv && <button className="ew-chip on" onClick={() => setDrv("")}>✕ {DRV.find(d => d[0] === drv)[2]}</button>}
+        <select className="ma-inp" style={{ width: 140, height: 36 }} value={ck} onChange={e => setCk(e.target.value)}><option value="">كل الفصول</option>{D.classes.map(c => <option key={c.ck} value={c.ck}>{maClassName(c.ck)}</option>)}</select>
+        <input className="ma-inp" style={{ width: 160, height: 36 }} placeholder="🔍 اسم الطالب" value={q} onChange={e => setQ(e.target.value)} />
+        <div className="ew-seg"><button className={view === "cards" ? "on" : ""} onClick={() => setView("cards")}>🗂️ بطاقات</button><button className={view === "table" ? "on" : ""} onClick={() => setView("table")}>📋 جدول</button></div>
+        <span style={{ fontWeight: 900, color: "#0b2545", fontSize: 13 }}>{maAr(L.length)} طالباً</span>
+        <button className="ma-btn" style={{ marginRight: "auto" }} onClick={print}>🖨️ تقرير الطباعة</button>
+      </div>
+      <div style={{ fontSize: 12, fontWeight: 800, color: "#64748b" }}>ℹ️ المعايير: غياب {maAr(D.cfg.abs)} أيام فأكثر • تأخر {maAr(D.cfg.late)} مرات فأكثر • {maAr(D.cfg.neg)} ملاحظات سلبية فأكثر • {maAr(D.cfg.beh || 3)} ملاحظات سلوكية فأكثر • تصنيف المعلمين — نقاط الخطر من {maAr(EW_MAX)}: ٤ فأكثر خطر، ٢–٣ متابعة</div>
+
+      {view === "cards" ? <div className="ew-list">
+        {L.slice(0, 120).map(s => { const c = lvC(s.lvl), bg = IN_LV[s.lvl][3]; const aSet = new Set(s.abs), eSet = new Set(maArr(s.absE)), lSet = new Set(s.late.map(x => x.dk)); const dd = days.slice(-40);
+          const M = [["غياب", na(s), D.cfg.abs], ["تأخر", s.late.length, D.cfg.late], ["متابعة", s.sd.neg, D.cfg.neg], ["سلوك", s.bnNeg, D.cfg.beh || 3], ["بعذر", maArr(s.absE).length, 0]];
+          return <div key={s.sid} className="ew-s" style={{ "--c": c, "--bg": bg }}>
+            <div className="ew-sh"><div className="ew-av">{(s.name || "؟")[0]}<em>{IN_LV[s.lvl][0]}</em></div>
+              <div style={{ minWidth: 0 }}><div className="ew-nm">{s.name}</div><div className="ew-cs">{maClassName(s.ck)} • {IN_LV[s.lvl][1]}</div></div>
+              <div className="ew-rk"><EwRing v={s.pts} max={EW_MAX} c={c} label={maAr(s.pts)} /><small>نقاط الخطر</small></div></div>
+            <div className="ew-m">{M.map(([t, v, th], i) => <div key={i} className={"ew-mt" + (th && v >= th * 2 ? " r" : th && v >= th ? " y" : "")}><b>{maAr(v)}</b><small>{t}</small></div>)}</div>
+            {dd.length > 0 && <div className="ew-days"><small>سجل آخر {maAr(dd.length)} يوماً (الأحدث يساراً): 🟥 غياب • 🟦 بعذر • 🟧 تأخر</small><div>{dd.map(k => <i key={k} title={maHijri(maDate(k))} className={(eSet.has(k) ? "e" : aSet.has(k) ? "a" : lSet.has(k) ? "l" : "") + (k === lastDay ? " t" : "")} />)}</div></div>}
+            <div className="ew-fl">{s.flags.map((x, i) => <span key={i} style={{ background: x[2] === "r" ? "#fee2e2" : "#fef3c7", color: x[2] === "r" ? "#b91c1c" : "#92400e" }}>{x[0]} {x[1]}</span>)}{!s.flags.length && <span style={{ background: "#dcfce7", color: "#15803d" }}>✓ لا مؤشرات سلبية</span>}</div>
+            <div className="ew-act">
               <button className="ma-btn" onClick={() => openStu(s.sid)}>👤 الملف</button>
-              {s.flags.length > 0 && <button className="ma-btn" disabled={!!sent[s.sid]} onClick={() => send(s)}>{sent[s.sid] ? "✓ أُرسل" : "📤 تنبيه ولي الأمر"}</button>}
+              {s.flags.length > 0 && <button className="ma-btn" disabled={!!sent[s.sid]} onClick={() => send(s)}>{sent[s.sid] ? "✓ أُرسل" : "📤 ولي الأمر"}</button>}
               {s.flags.length > 0 && <a className="ma-btn" style={{ textDecoration: "none" }} target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(alertText(s) + "\n" + inPortal())}`}>💬 واتساب</a>}
-            </div>
-          </div>))}
-        {!L.length && <div className="ma-card p-8 text-center" style={{ color: "#15803d", fontWeight: 900 }}>🌟 لا يوجد طلاب في هذه القائمة خلال الفترة</div>}
-      </div>
+            </div></div>; })}
+        {L.length > 120 && <div className="ew-c" style={{ textAlign: "center", fontWeight: 900 }}>يُعرض أول ١٢٠ طالباً — استخدم التصفية أو عرض الجدول</div>}
+      </div> : <div className="ew-c" style={{ padding: 0, overflow: "auto", maxHeight: 640 }}>
+        <table className="ew-tb"><thead><tr>{[["#", ""], ["الطالب", "name"], ["الفصل", "ck"], ["الحالة", "pts"], ["غياب", "abs"], ["تأخر", "late"], ["متابعة", "sd"], ["سلوك", "bn"], ["نقاط الخطر", "pts"], ["إجراء", ""]].map(([t, k], i) => <th key={i} onClick={() => k && sortBy(k)}>{t}{srt[0] === k && k ? (srt[1] > 0 ? " ▲" : " ▼") : ""}</th>)}</tr></thead>
+          <tbody>{L.map((s, i) => { const c = lvC(s.lvl); const cell = (v, th) => <span className="ew-pill" style={th && v >= th * 2 ? { background: "#fee2e2", color: "#b91c1c" } : th && v >= th ? { background: "#fef3c7", color: "#92400e" } : { color: "#475569" }}>{maAr(v)}</span>;
+            return <tr key={s.sid}><td>{maAr(i + 1)}</td><td className="nm" onClick={() => openStu(s.sid)}>{s.name}</td><td>{maClassName(s.ck)}</td><td><span className="ew-pill" style={{ background: IN_LV[s.lvl][3], color: c }}>{IN_LV[s.lvl][0]} {s.lvl === "r" ? "خطر" : s.lvl === "y" ? "متابعة" : "مستقر"}</span></td>
+              <td>{cell(na(s), D.cfg.abs)}</td><td>{cell(s.late.length, D.cfg.late)}</td><td>{cell(s.sd.neg, D.cfg.neg)}</td><td>{cell(s.bnNeg, D.cfg.beh || 3)}</td>
+              <td><div style={{ display: "flex", alignItems: "center", gap: 6, justifyContent: "center" }}><div style={{ width: 70, height: 8, background: "#f1f5f9", borderRadius: 9, overflow: "hidden" }}><div style={{ width: `${s.pts / EW_MAX * 100}%`, height: "100%", background: c }} /></div><b style={{ color: c }}>{maAr(s.pts)}</b></div></td>
+              <td>{s.flags.length > 0 && <button className="ma-btn" style={{ padding: "4px 8px", fontSize: 12 }} disabled={!!sent[s.sid]} onClick={() => send(s)}>{sent[s.sid] ? "✓" : "📤"}</button>}</td></tr>; })}</tbody></table>
+        {!L.length && <div className="p-8 text-center" style={{ color: "#15803d", fontWeight: 900 }}>🌟 لا يوجد طلاب في هذه القائمة</div>}
+      </div>}
+      {view === "cards" && !L.length && <div className="ew-c" style={{ textAlign: "center", color: "#15803d", fontWeight: 900, padding: 30 }}>🌟 لا يوجد طلاب في هذه القائمة خلال الفترة</div>}
       {msg && <div style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", zIndex: 800, background: "#0f172a", color: "#fff", padding: "12px 20px", borderRadius: 14, fontWeight: 800 }}>{msg}</div>}
     </div>
   );
 }
-
 
 function inWeekText(s, f, t, B) {
   const na = s.abs.length, nl = s.late.length;
