@@ -5,6 +5,7 @@
 // قاعدة البيانات: school-opp/{id} • school-opp-img/{id}/{imgId} • school-opp-cfg
 // ══════════════════════════════════════════════════════════════════
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { EvPanel, evForProg, evOpen, evPage, evRunSave, EG_CSS, EV_NODE } from "./EvSite.jsx";
 
 const N = { P: "school-opp", IMG: "school-opp-img", CFG: "school-opp-cfg" };
 const NAVY = "#0b2545", GOLD = "#c9a227", GOLD2 = "#a16207";
@@ -41,6 +42,15 @@ export function opCalc(p) {
   if (p.st === "hold") st = "hold"; else if (prog >= 100) st = "done"; else if (p.to && p.to < t) st = "late"; else if (prog > 0 || (p.from && p.from <= t)) st = "run"; else st = "wait";
   return { prog, ach: ach == null ? null : Math.round(ach), procP: procP == null ? null : Math.round(procP), dn, pn: pr.length, st, nImg: Object.keys(obj(p.imgs)).length };
 }
+
+// 🚦 اكتمال شواهد البرنامج وتحققه — لا يُحكم على برنامج لم يحن موعده، ولا يُعدّ «لم يتحقق» إلا بعد انتهاء فترته
+export const OP_GAP = { no: { t: "لم يتحقق", ic: "❌", c: "#b91c1c", bg: "#fee2e2" }, miss: { t: "ناقص الشواهد", ic: "🟠", c: "#c2410c", bg: "#ffedd5" }, ok: { t: "مكتمل الشواهد", ic: "✅", c: "#15803d", bg: "#dcfce7" }, soon: { t: "لم يحن موعده", ic: "⏸", c: "#64748b", bg: "#f1f5f9" } };
+export function opGap(p, C) { const t = today(); if (p.from && p.from > t) return { k: "soon", L: [] };
+  const L = []; if (String(p.tg || "").trim() && !String(p.act || "").trim()) L.push("قيمة المتحقق غير مسجلة"); if (!C.nImg) L.push("بلا صور");
+  if (!arr(p.ev).length && !Object.keys(obj(p.evg)).length) L.push("بلا شواهد موثقة"); if (C.pn && !C.dn) L.push("لم يُنفّذ أي إجراء");
+  const ended = !!(p.to && p.to < t); const no = ended && (C.prog < 100 || (C.ach != null && C.ach < 100));
+  return { k: no ? "no" : L.length ? "miss" : "ok", L, ended }; }
+const GapB = ({ p, C }) => { const g = opGap(p, C); const G = OP_GAP[g.k]; return <span className="op-lv" title={g.L.join(" • ")} style={{ background: G.bg, color: G.c, border: `1.5px solid ${G.c}33`, whiteSpace: "normal", lineHeight: 1.7, borderRadius: 12, display: "inline-block", textAlign: "right" }}>{G.ic} {G.t}{g.k !== "ok" && g.k !== "soon" && g.L.length ? `: ${g.L.join("، ")}` : ""}</span>; };
 
 // ضغط الصورة قبل الحفظ
 function compress(file, max = 1400, q = 0.72) {
@@ -85,7 +95,8 @@ function Editor({ api, init, people, doms, by, onClose, onSaved, onDel, onPrint,
   const [srcs, setSrcs] = useState({}); const [busy, setBusy] = useState(""); const [nproc, setNproc] = useState(""); const [nev, setNev] = useState({ t: "", u: "" }); const fileR = useRef();
   const isNew = !init.id; const id = useRef(init.id || uid("p")).current;
   useEffect(() => { if (!isNew && Object.keys(obj(init.imgs)).length) api.maGet(`${N.IMG}/${id}`).then(v => setSrcs(obj(v))); }, []);
-  const set = (k, v) => setP(x => ({ ...x, [k]: v })); const C = opCalc(p);
+  const set = (k, v) => setP(x => ({ ...x, [k]: v })); const C = opCalc(p); const [evp, setEvp] = useState(false);
+  const evCtx = { school: api.school, principal: api.mgr, logo: api.logo, moe: api.moe, inds: [`برنامج الخطة التشغيلية: ${p.t}`] };
   const addImgs = async files => { setBusy("img"); const add = {}; const meta = {};
     for (const f of [...files].slice(0, 12)) { if (!/^image\//.test(f.type)) continue; try { const r = await compress(f); const iid = uid("i"); add[iid] = r.src; meta[iid] = { cap: "", at: Date.now(), w: r.w, h: r.h, ord: Date.now() }; } catch {} }
     for (const [iid, src] of Object.entries(add)) await api.maPut(`${N.IMG}/${id}/${iid}`, src);
@@ -97,7 +108,7 @@ function Editor({ api, init, people, doms, by, onClose, onSaved, onDel, onPrint,
   const imgs = Object.entries(obj(p.imgs)).sort((a, b) => (a[1].ord || 0) - (b[1].ord || 0));
   return <div className="op-modal" onClick={e => e.target === e.currentTarget && onClose()}><div className="op">
     <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}><Ring v={C.prog} size={58} c={OP_ST[C.st].c} /><div style={{ flex: 1, minWidth: 200 }}><b style={{ fontSize: 18, color: NAVY }}>{isNew ? "➕ برنامج جديد" : p.t || "برنامج"}</b><div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><StB k={C.st} />{C.pn > 0 && <span className="op-note">الإجراءات {ar(C.dn)}/{ar(C.pn)}</span>}{C.ach != null && <span className="op-note">• تحقق المؤشر {ar(C.ach)}٪</span>}</div></div>
-      {!isNew && <button className="op-btn sm p" onClick={() => onPro({ ...p, id })}>📘 تقرير البرنامج الاحترافي</button>}{!isNew && <button className="op-btn sm g" onClick={() => onPrint({ ...p, id })}>🖨️ ورقة صفحة واحدة</button>}<button className="op-btn sm" onClick={onClose}>✕</button></div>
+      {!isNew && <button className="op-btn sm" style={{ background: NAVY, color: "#f3d77a", borderColor: NAVY }} onClick={() => setEvp(true)}>📑 شواهد الموقع ({ar(evForProg({ ...p, id }).length)})</button>}{!isNew && <button className="op-btn sm p" onClick={() => onPro({ ...p, id })}>📘 تقرير البرنامج الاحترافي</button>}{!isNew && <button className="op-btn sm g" onClick={() => onPrint({ ...p, id })}>🖨️ ورقة صفحة واحدة</button>}<button className="op-btn sm" onClick={onClose}>✕</button></div>
 
     <div className="op-sec"><b>📋 بيانات البرنامج</b>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 10 }}>
@@ -125,7 +136,7 @@ function Editor({ api, init, people, doms, by, onClose, onSaved, onDel, onPrint,
     <details className="op-sec" open><summary style={{ cursor: "pointer", fontWeight: 900, color: NAVY, fontSize: 15 }}>📑 ارتباط البرنامج بالخطة (الهدف العام والتفصيلي والمتابعة)</summary>
       <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
         <label className="op-lbl">الهدف الاستراتيجي<input className="op-inp" value={p.strat || ""} onChange={e => set("strat", e.target.value)} /></label>
-        <label className="op-lbl">الهدف العام {p.gn ? `(${p.gn})` : ""}<textarea className="op-inp" rows={2} value={p.gen || ""} onChange={e => set("gen", e.target.value)} /></label>
+        <label className="op-lbl">الهدف العام {p.gn ? `(${p.gn})` : ""}<textarea className="op-inp" rows={2} value={p.gen || ""} onChange={e => set("evg", e.target.value)} /></label>
         <label className="op-lbl">مؤشر قياس أداء الهدف العام<textarea className="op-inp" rows={2} value={p.gind || ""} onChange={e => set("gind", e.target.value)} /></label>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10 }}>
           <label className="op-lbl">خط الأساس للهدف العام<input className="op-inp" value={p.gbase || ""} onChange={e => set("gbase", e.target.value)} /></label>
@@ -156,7 +167,11 @@ function Editor({ api, init, people, doms, by, onClose, onSaved, onDel, onPrint,
       <div style={{ display: "flex", gap: 6 }}><input className="op-inp" value={nproc} onChange={e => setNproc(e.target.value)} placeholder="إجراء جديد… ثم Enter" onKeyDown={e => { if (e.key === "Enter" && nproc.trim()) { set("proc", [...arr(p.proc), { t: nproc.trim(), done: 0 }]); setNproc(""); } }} /><button className="op-btn sm p" onClick={() => { if (nproc.trim()) { set("proc", [...arr(p.proc), { t: nproc.trim(), done: 0 }]); setNproc(""); } }}>إضافة</button></div>
     </div>
 
+    {!isNew && <div className="op-sec" style={{ borderColor: (OP_GAP[opGap(p, C).k] || {}).c + "55" }}><b>🚦 اكتمال الشواهد والتحقق</b><div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}><GapB p={p} C={C} /></div>
+      <div className="op-note">{opGap(p, C).k === "soon" ? "لم يحن موعد البرنامج بعد؛ لا تُرفق له شواهد ولا يُحكم عليه." : "يُعدّ البرنامج «لم يتحقق» إذا انتهت فترته دون إنجاز كامل أو دون بلوغ المستهدف، و«ناقص الشواهد» إذا نقصته الصور أو الشواهد أو قيمة المتحقق."}</div></div>}
+    {evp && <EvPanel api={api} keys={evForProg({ ...p, id })} title={`البرنامج: ${p.t}`} sub={p.ind ? `📏 ${p.ind}` : ""} ctx={evCtx} by={by} onClose={() => setEvp(false)} onSaved={gs => { const g = { ...obj(p.evg) }; gs.forEach(x => { g[x.key] = { t: x.t, sum: x.sum, at: x.at }; }); set("evg", g); api.maPut(`${N.P}/${id}/evg`, g); const at = gs.find(x => x.key === "att" && x.val != null); if (at && !String(p.act || "").trim() && /حضور|غياب|انضباط/.test(String(p.ind || "") + String(p.gind || "") + String(p.t || ""))) { set("act", ar(String(at.val).replace(".", "٫"))); alert(`سُجّلت نسبة الحضور الفعلية من الموقع (${ar(String(at.val).replace(".", "٫"))}٪) في «المتحقق فعلياً» — راجعها ثم اضغط حفظ.`); } }} />}
     <div className="op-sec"><b>📎 الشواهد</b>
+      {Object.keys(obj(p.evg)).length > 0 && <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}><b style={{ fontSize: 13, color: "#3730a3" }}>📑 شواهد الموقع المعتمدة:</b>{Object.entries(obj(p.evg)).map(([k, g]) => <span key={k} className="op-lv" style={{ background: "#e0e7ff", color: "#3730a3", cursor: "pointer" }} onClick={() => evOpen(api, [k], evCtx, obj(g).t)}>👁 {obj(g).t || k}{obj(g).sum ? ` — ${obj(g).sum}` : ""}<b style={{ color: "#b91c1c", marginInlineStart: 4 }} onClick={e => { e.stopPropagation(); if (!confirm("إزالة هذا الشاهد من البرنامج؟")) return; const n = { ...obj(p.evg) }; delete n[k]; set("evg", n); api.maPut(`${N.P}/${id}/evg`, Object.keys(n).length ? n : null); }}>×</b></span>)}</div>}
       {arr(p.ev).map((x, i) => <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 34px", gap: 8 }}><input className="op-inp" value={x.t} onChange={e => set("ev", p.ev.map((y, k) => k === i ? { ...y, t: e.target.value } : y))} placeholder="وصف الشاهد" /><input className="op-inp" dir="ltr" value={x.u || ""} onChange={e => set("ev", p.ev.map((y, k) => k === i ? { ...y, u: e.target.value } : y))} placeholder="رابط (اختياري)" /><button className="op-btn sm red" onClick={() => set("ev", p.ev.filter((_, k) => k !== i))}>✕</button></div>)}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 8 }}><input className="op-inp" value={nev.t} onChange={e => setNev({ ...nev, t: e.target.value })} placeholder="مثال: كشف حضور الطلاب، محضر اجتماع" /><input className="op-inp" dir="ltr" value={nev.u} onChange={e => setNev({ ...nev, u: e.target.value })} placeholder="https:// (اختياري)" /><button className="op-btn sm p" onClick={() => { if (nev.t.trim()) { set("ev", [...arr(p.ev), { t: nev.t.trim(), u: nev.u.trim() }]); setNev({ t: "", u: "" }); } }}>إضافة</button></div>
     </div>
@@ -406,15 +421,17 @@ function proHtml(api, p, cfg, src) {
   </section>`;
 }
 async function printPro(api, list, cfg) {
-  const out = []; for (const p of list) { const src = Object.keys(obj(p.imgs)).length ? obj(await api.maGet(`${N.IMG}/${p.id}`)) : {}; out.push(proHtml(api, p, cfg, src)); }
-  api.print(out.join(""), list.length === 1 ? `تقرير برنامج — ${list[0].t}` : "تقارير البرامج", PCSS2);
+  const out = []; const sign = api.evSign ? await api.evSign().catch(() => ({})) : {};
+  for (const p of list) { const src = Object.keys(obj(p.imgs)).length ? obj(await api.maGet(`${N.IMG}/${p.id}`)) : {}; out.push(proHtml(api, p, cfg, src));
+    for (const k of Object.keys(obj(p.evg))) { const g = await api.maGet(`${EV_NODE}/${k}`).catch(() => null); if (g && g.body) out.push(evPage(g, { school: api.school, principal: api.mgr, logo: api.logo, moe: api.moe, inds: [`برنامج الخطة التشغيلية: ${p.t}`] }, sign)); } }
+  api.print(out.join(""), list.length === 1 ? `تقرير برنامج — ${list[0].t}` : "تقارير البرامج", PCSS2 + EG_CSS);
 }
 
 // ══════════ الصفحة الرئيسية ══════════
 export function OpPlan({ api, me }) {
   const by = (me && me.name) || "الإدارة"; const [toast, say] = useToast();
   const [tab, setTab] = useState("dash"); const [L, setL] = useState(null); const [cfg, setCfg] = useState({}); const [ed, setEd] = useState(null); const [imp, setImp] = useState(false);
-  const [people, setPeople] = useState([]); const [mgr, setMgr] = useState(""); const [f, setF] = useState({ dom: "", st: "", ex: "", q: "" }); const [circs, setCircs] = useState(null); const [busy, setBusy] = useState(""); const [ro, setRo] = useState({ imgs: true, cover: true });
+  const [people, setPeople] = useState([]); const [mgr, setMgr] = useState(""); const [f, setF] = useState({ dom: "", st: "", ex: "", q: "", gap: "" }); const [circs, setCircs] = useState(null); const [busy, setBusy] = useState(""); const [ro, setRo] = useState({ imgs: true, cover: true });
   const load = async () => { const [p, c] = await Promise.all([api.maGet(N.P), api.maGet(N.CFG)]); setL(arr(p).sort((a, b) => (a.ord || 0) - (b.ord || 0))); setCfg({ year: "١٤٤٨هـ", title: "تقرير متابعة تنفيذ الخطة التشغيلية", ...obj(c) }); };
   useEffect(() => { load(); (async () => { try { const [T, s] = await Promise.all([api.TT().catch(() => null), api.staff().catch(() => [])]); const pr = arr(s).find(x => x.role === "principal"); if (pr) setMgr(pr.name); setPeople([...new Set([...(T && T.T ? T.T.map(n => String(n || "").replace(/\s*\(.*?\)\s*/g, "").trim()) : []), ...arr(s).map(x => x.name)])].filter(Boolean).sort((a, b) => a.localeCompare(b, "ar"))); } catch {} })(); }, []);
   useEffect(() => { if (tab === "doc" && !circs) api.circs().then(c => setCircs(c.sort((a, b) => (b.keep ? 1 : 0) - (a.keep ? 1 : 0) || (b.at || 0) - (a.at || 0)))).catch(() => setCircs([])); }, [tab]);
@@ -423,7 +440,7 @@ export function OpPlan({ api, me }) {
   useEffect(() => { import("./planSeed.js").then(m => setSeedN(m.PLAN_SEED.filter(x => !L || !L.some(p => p.id === x.sid || p.t === x.t)).length)).catch(() => {}); }, [L && L.length]);
   if (!L) return <div className="op"><style>{CSS}</style><div className="op-card" style={{ textAlign: "center", color: "#94a3b8", fontWeight: 800 }}>⏳ جارٍ التحميل…</div></div>;
   const CL = L.map(p => ({ p, C: opCalc(p) })); const doms = [...new Set(L.map(p => p.dom).filter(Boolean))]; const exs = [...new Set(L.map(p => p.ex).filter(Boolean))];
-  const FL = CL.filter(x => (!f.dom || x.p.dom === f.dom) && (!f.st || x.C.st === f.st) && (!f.ex || x.p.ex === f.ex) && (!f.q || (x.p.t + x.p.goal + x.p.ind + (x.p.gen || "") + (x.p.obj || "")).includes(f.q)));
+  const FL = CL.filter(x => (!f.dom || x.p.dom === f.dom) && (!f.st || x.C.st === f.st) && (!f.gap || opGap(x.p, x.C).k === f.gap) && (!f.ex || x.p.ex === f.ex) && (!f.q || (x.p.t + x.p.goal + x.p.ind + (x.p.gen || "") + (x.p.obj || "")).includes(f.q)));
   const avg = CL.length ? Math.round(CL.reduce((a, x) => a + x.C.prog, 0) / CL.length) : 0; const cnt = k => CL.filter(x => x.C.st === k).length;
   const loadSeed = async () => { setBusy("seed"); try { const m = await import("./planSeed.js"); const P = {}; const t0 = Date.now(); let n = 0;
     m.PLAN_SEED.forEach((x, i) => { if (L.some(p => p.id === x.sid || p.t === x.t)) return; n++; const { sid, ...r } = x; P[`${N.P}/${sid}`] = { ...r, id: sid, base: "", tg: "", act: "", unit: "%", ev: [], note: "", st: "", imgs: {}, by, at: t0, up: t0, ord: i + 1 }; });
@@ -431,19 +448,32 @@ export function OpPlan({ api, me }) {
   const del = async p => { if (!confirm(`حذف البرنامج «${p.t}» وصوره؟`)) return; await api.maPut(`${N.P}/${p.id}`, null); await api.maPut(`${N.IMG}/${p.id}`, null); setEd(null); say("🗑️ تم الحذف"); load(); };
   const print = async (list, scope) => { setBusy("print"); try { await printReport({ ...api, mgr: api.mgr || mgr }, list, cfg, by, { ...ro, scope }); } catch (e) { alert("تعذّر إعداد التقرير: " + (e.message || e)); } setBusy(""); };
   const pros = async list => { setBusy("pro"); try { await printPro({ ...api, mgr: api.mgr || mgr }, list, cfg); } catch (e) { alert("تعذّر إعداد التقرير: " + (e.message || e)); } setBusy(""); };
+  // 📑 توليد شواهد الموقع لكل البرامج دفعة واحدة (يتجاوز ما لم يحن موعده)
+  const genAll = async () => { if (!confirm("سيُولَّد من بيانات الموقع الفعلية شاهد احترافي لكل برنامج له بيانات في الموقع (منذ بداية العام حتى اليوم) ويُعتمد ضمن شواهده، مع تجاوز البرامج التي لم يحن موعدها. متابعة؟")) return;
+    setBusy("gen"); const d = new Date(); const f = `${d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1}-08-01`; const t = today();
+    const todo = CL.filter(x => opGap(x.p, x.C).k !== "soon").map(x => ({ p: x.p, ks: evForProg(x.p) })).filter(x => x.ks.length); const ks = [...new Set(todo.flatMap(x => x.ks))]; const G = {};
+    for (let i = 0; i < ks.length; i++) { say(`⏳ توليد الشواهد ${ar(i + 1)} من ${ar(ks.length)}…`); try { const g = await evRunSave(api, ks[i], f, t, by); if (g && !g.empty) G[g.key] = g; } catch {} }
+    let n = 0; const acts = []; for (const x of todo) { const gs = x.ks.map(k => G[k]).filter(Boolean); if (!gs.length) continue; const ev = { ...obj(x.p.evg) }; gs.forEach(g => { ev[g.key] = { t: g.t, sum: g.sum, at: g.at }; }); await api.maPut(`${N.P}/${x.p.id}/evg`, ev); n++;
+      const at = G.att; if (at && at.val != null && x.ks.includes("att") && !String(x.p.act || "").trim() && /حضور|غياب|انضباط/.test(String(x.p.ind || "") + String(x.p.gind || "") + String(x.p.t || ""))) { const v = ar(String(at.val).replace(".", "٫")); await api.maPut(`${N.P}/${x.p.id}/act`, v); acts.push(`«${x.p.t}»: ${v}٪`); } }
+    setBusy(""); await load(); const skip = CL.filter(x => opGap(x.p, x.C).k === "soon").length;
+    alert(`📑 وُلّد ${ar(Object.keys(G).length)} شاهداً احترافياً واعتُمد لـ ${ar(n)} برنامجاً.${skip ? `\n⏸ تُجووز ${ar(skip)} برنامجاً لم يحن موعده.` : ""}${CL.length - n - skip > 0 ? `\n🟠 ${ar(CL.length - n - skip)} برنامجاً لا توجد له بيانات في الموقع — ارفع صوره وشواهده يدوياً.` : ""}${acts.length ? `\n✍️ سُجّلت نسبة الحضور الفعلية في «المتحقق فعلياً»: ${acts.join("، ")} — راجعها.` : ""}`); };
   const sheets = async list => { setBusy("sheet"); try { await printSheets({ ...api, mgr: api.mgr || mgr }, list, cfg); } catch (e) { alert("تعذّر إعداد التقرير: " + (e.message || e)); } setBusy(""); };
   const Card = ({ x }) => { const S = OP_ST[x.C.st]; return <button className="op-prog" style={{ borderTop: `5px solid ${S.c}` }} onClick={() => setEd(x.p)}>
     <div style={{ display: "flex", gap: 10, alignItems: "center" }}><Ring v={x.C.prog} c={S.c} size={56} /><div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 11.5, fontWeight: 800, color: GOLD2 }}>{x.p.gn ? `الهدف ${x.p.gn}-${x.p.on} • ` : ""}{x.p.dom || "—"}</div><b style={{ fontSize: 15, color: NAVY, display: "block", lineHeight: 1.5 }}>{x.p.t}</b></div></div>
     {x.p.ind && <div style={{ fontSize: 12.5, fontWeight: 700, color: "#475569", lineHeight: 1.7 }}>📏 {x.p.ind}</div>}
-    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}><StB k={x.C.st} />{x.p.tg && <span className="op-lv" style={{ background: "#fef3c7", color: "#92400e" }}>🎯 {x.p.tg}{x.p.act ? ` ← ${x.p.act}` : ""}</span>}{x.C.pn > 0 && <span className="op-lv" style={{ background: "#eef2ff", color: "#3730a3" }}>🛠️ {ar(x.C.dn)}/{ar(x.C.pn)}</span>}{x.C.nImg > 0 && <span className="op-lv" style={{ background: "#ecfeff", color: "#0e7490" }}>📸 {ar(x.C.nImg)}</span>}</div>
+    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}><StB k={x.C.st} />{x.p.tg && <span className="op-lv" style={{ background: "#fef3c7", color: "#92400e" }}>🎯 {x.p.tg}{x.p.act ? ` ← ${x.p.act}` : ""}</span>}{x.C.pn > 0 && <span className="op-lv" style={{ background: "#eef2ff", color: "#3730a3" }}>🛠️ {ar(x.C.dn)}/{ar(x.C.pn)}</span>}{x.C.nImg > 0 && <span className="op-lv" style={{ background: "#ecfeff", color: "#0e7490" }}>📸 {ar(x.C.nImg)}</span>}{Object.keys(obj(x.p.evg)).length > 0 && <span className="op-lv" style={{ background: "#e0e7ff", color: "#3730a3" }}>📑 {ar(Object.keys(obj(x.p.evg)).length)}</span>}</div>
+    <div><GapB p={x.p} C={x.C} /></div>
     <div style={{ fontSize: 12, fontWeight: 800, color: "#64748b" }}>👤 {x.p.ex || "لم يُحدد المنفذ"}{x.p.to ? ` • ينتهي ${hijS(x.p.to)}` : ""}</div></button>; };
 
   const dash = () => <div style={{ display: "grid", gap: 12 }}>
     <div className="op-hero"><div style={{ position: "relative", zIndex: 1, display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
       <Ring v={avg} size={96} c={GOLD} /><div style={{ flex: "1 1 240px" }}><div style={{ fontSize: 12.5, opacity: .85, fontWeight: 800 }}>🎯 الخطة التشغيلية — {cfg.year}</div><b style={{ fontSize: 24 }}>نسبة الإنجاز العامة {ar(avg)}٪</b><div style={{ fontSize: 13, fontWeight: 700, opacity: .9 }}>{ar(L.length)} برنامجاً في {ar(doms.length)} مجالات</div></div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button className="op-btn g" disabled={!L.length || busy === "print"} onClick={() => print(CL.map(x => x.p), "جميع البرامج")}>{busy === "print" ? "⏳ جارٍ التجهيز…" : "🖨️ التقرير الفاخر"}</button><button className="op-btn" onClick={() => setEd({})}>➕ برنامج</button></div></div></div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button className="op-btn g" disabled={!L.length || busy === "print"} onClick={() => print(CL.map(x => x.p), "جميع البرامج")}>{busy === "print" ? "⏳ جارٍ التجهيز…" : "🖨️ التقرير الفاخر"}</button><button className="op-btn" style={{ background: "#fff", color: NAVY }} disabled={!L.length || busy === "gen"} onClick={genAll}>{busy === "gen" ? "⏳ جارٍ توليد الشواهد…" : "📑 توليد شواهد الموقع لكل البرامج"}</button><button className="op-btn" onClick={() => setEd({})}>➕ برنامج</button></div></div></div>
     {!L.length ? <div className="op-card" style={{ textAlign: "center", display: "grid", gap: 10, justifyItems: "center" }}><div style={{ fontSize: 44 }}>🗂️</div><b style={{ fontSize: 16 }}>لم تُضف برامج الخطة بعد</b><div className="op-note">برامج خطة المدرسة المعتمدة جاهزة: ٢٦ برنامجاً بأهدافها ومؤشراتها ومسؤوليها وإجراءاتها وتواريخها.</div><div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>{seedN > 0 && <button className="op-btn g" disabled={busy === "seed"} onClick={loadSeed}>{busy === "seed" ? "⏳" : `⭐ تحميل برامج الخطة التشغيلية ١٤٤٨هـ (${ar(seedN)})`}</button>}<button className="op-btn p" onClick={() => setImp(true)}>📥 استيراد من جدول الخطة</button><button className="op-btn" onClick={() => setEd({})}>➕ إضافة يدوية</button></div></div> : <>
       <div className="op-kpis">{Object.entries(OP_ST).map(([k, S]) => <div key={k} className="op-kpi" style={{ background: S.bg, borderColor: S.bg, cursor: "pointer" }} onClick={() => { setF({ ...f, st: k }); setTab("list"); }}><b style={{ color: S.c }}>{ar(cnt(k))}</b><small style={{ color: S.c }}>{S.ic} {S.t}</small></div>)}</div>
+      <div className="op-card" style={{ display: "grid", gap: 8 }}><b style={{ color: NAVY }}>🚦 اكتمال الشواهد والتحقق</b>
+        <div className="op-kpis">{Object.entries(OP_GAP).map(([k, G]) => <div key={k} className="op-kpi" style={{ background: G.bg, borderColor: G.c + "44", cursor: "pointer" }} onClick={() => { setF({ ...f, gap: k, st: "" }); setTab("list"); }}><b style={{ color: G.c }}>{ar(CL.filter(x => opGap(x.p, x.C).k === k).length)}</b><small style={{ color: G.c }}>{G.ic} {G.t}</small></div>)}</div>
+        <div className="op-note">❌ انتهت فترته دون إنجاز كامل أو دون بلوغ المستهدف • 🟠 تنقصه صور أو شواهد أو قيمة المتحقق • ⏸ لم يحن موعده فلا يُحكم عليه. افتح البرنامج ← «📑 شواهد الموقع» لتوليد شواهده من بيانات المنصة.</div></div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(320px,1fr))", gap: 12 }}>
         <div className="op-card"><b style={{ color: NAVY }}>🧭 الإنجاز حسب المجال</b><div style={{ display: "grid", gap: 9, marginTop: 10 }}>{(doms.length ? doms : ["—"]).map(d => { const X = CL.filter(x => (x.p.dom || "—") === d || (!doms.length)); const v = X.length ? Math.round(X.reduce((a, x) => a + x.C.prog, 0) / X.length) : 0; return <div key={d} style={{ display: "grid", gridTemplateColumns: "minmax(0,170px) 1fr 44px", gap: 8, alignItems: "center", fontSize: 13, fontWeight: 800, cursor: "pointer" }} onClick={() => { setF({ ...f, dom: d === "—" ? "" : d }); setTab("list"); }}><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d} ({ar(X.length)})</span><div className="op-bar"><i style={{ width: v + "%" }} /></div><b>{ar(v)}٪</b></div>; })}</div></div>
         <div className="op-card"><b style={{ color: "#dc2626" }}>⚠️ برامج متأخرة أو لم تبدأ</b>{(() => { const X = CL.filter(x => x.C.st === "late" || x.C.st === "wait").slice(0, 8); return !X.length ? <div className="op-note" style={{ marginTop: 8 }}>✅ لا توجد برامج متأخرة</div> : <div style={{ display: "grid", gap: 6, marginTop: 8 }}>{X.map(x => <div key={x.p.id} style={{ display: "flex", gap: 8, alignItems: "center", cursor: "pointer", padding: "6px 8px", borderRadius: 10, background: OP_ST[x.C.st].bg }} onClick={() => setEd(x.p)}><b style={{ flex: 1, fontSize: 13 }}>{x.p.t}</b><span style={{ fontSize: 12, fontWeight: 800, color: "#64748b" }}>{x.p.ex || ""}</span><StB k={x.C.st} /></div>)}</div>; })()}</div>
@@ -456,9 +486,10 @@ export function OpPlan({ api, me }) {
     <div className="op-card" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
       <select className="op-inp" style={{ width: 180 }} value={f.dom} onChange={e => setF({ ...f, dom: e.target.value })}><option value="">جميع المجالات</option>{doms.map(d => <option key={d}>{d}</option>)}</select>
       <select className="op-inp" style={{ width: 150 }} value={f.st} onChange={e => setF({ ...f, st: e.target.value })}><option value="">جميع الحالات</option>{Object.entries(OP_ST).map(([k, S]) => <option key={k} value={k}>{S.t}</option>)}</select>
+      <select className="op-inp" style={{ width: 170 }} value={f.gap} onChange={e => setF({ ...f, gap: e.target.value })}><option value="">كل حالات الشواهد</option>{Object.entries(OP_GAP).map(([k, G]) => <option key={k} value={k}>{G.ic} {G.t}</option>)}</select>
       <select className="op-inp" style={{ width: 170 }} value={f.ex} onChange={e => setF({ ...f, ex: e.target.value })}><option value="">جميع المنفذين</option>{exs.map(d => <option key={d}>{d}</option>)}</select>
       <input className="op-inp" style={{ flex: "1 1 160px", width: "auto" }} placeholder="🔎 بحث" value={f.q} onChange={e => setF({ ...f, q: e.target.value })} />
-      <button className="op-btn sm p" onClick={() => setEd({ dom: f.dom })}>➕ برنامج</button><button className="op-btn sm" onClick={() => setImp(true)}>📥 استيراد</button>{seedN > 0 && <button className="op-btn sm ok" disabled={busy === "seed"} onClick={loadSeed}>⭐ برامج الخطة ({ar(seedN)})</button>}
+      <button className="op-btn sm p" onClick={() => setEd({ dom: f.dom })}>➕ برنامج</button><button className="op-btn sm" onClick={() => setImp(true)}>📥 استيراد</button><button className="op-btn sm" style={{ background: NAVY, color: "#f3d77a", borderColor: NAVY }} disabled={!L.length || busy === "gen"} onClick={genAll}>{busy === "gen" ? "⏳" : "📑 شواهد الموقع لكل البرامج"}</button>{seedN > 0 && <button className="op-btn sm ok" disabled={busy === "seed"} onClick={loadSeed}>⭐ برامج الخطة ({ar(seedN)})</button>}
       <button className="op-btn sm g" disabled={!FL.length || busy === "print"} onClick={() => print(FL.map(x => x.p), f.dom || (f.st ? OP_ST[f.st].t : f.ex ? `برامج ${f.ex}` : "جميع البرامج"))}>{busy === "print" ? "⏳" : `🖨️ تقرير المعروض (${ar(FL.length)})`}</button>
       <button className="op-btn sm p" disabled={!FL.length || busy === "pro"} onClick={() => pros(FL.map(x => x.p))}>{busy === "pro" ? "⏳" : `📘 تقرير احترافي لكل برنامج (${ar(FL.length)})`}</button>
       <button className="op-btn sm p" disabled={!FL.length || busy === "sheet"} onClick={() => sheets(FL.map(x => x.p))}>{busy === "sheet" ? "⏳" : `📄 ورقة لكل برنامج (${ar(FL.length)})`}</button></div>

@@ -292,6 +292,8 @@ const ExcelPage = React.lazy(() => import("./Excel.jsx").then(m => ({ default: m
 const ExcCert = React.lazy(() => import("./Excel.jsx").then(m => ({ default: m.ExcCert })));
 const StatsHub = React.lazy(() => import("./StatsHub.jsx").then(m => ({ default: m.StatsHub })));
 const SupEvalPublic = React.lazy(() => import("./SupEval.jsx").then(m => ({ default: m.SupEvalPublic })));
+const SchoolNow = React.lazy(() => import("./SchoolNow.jsx").then(m => ({ default: m.SchoolNow })));
+const SchoolCal = React.lazy(() => import("./SchoolCal.jsx").then(m => ({ default: m.SchoolCal })));
 const QuickAdd = React.lazy(() => import("./QuickAdd.jsx").then(m => ({ default: m.QuickAdd })));
 const SupEvalAdmin = React.lazy(() => import("./SupEval.jsx").then(m => ({ default: m.SupEvalAdmin })));
 const AnnAckAdmin = React.lazy(() => import("./AnnAck.jsx").then(m => ({ default: m.AnnAckAdmin })));
@@ -476,7 +478,7 @@ function OpPlanDoc({ cid }) {
   if (st.err) return <div style={{ padding: 16, fontWeight: 800, color: "#dc2626" }}>لم يُعثر على التعميم</div>;
   return <CircViewer c={st.c} pages={st.pages} logo={MOE_LOGO} lazyId={crIsLazy(st.c) ? st.c.id : null} admin />;
 }
-const opApi = () => ({ ...rdApi(), circs: async () => ptVals(await maGet(CR_NODE)).map(c => ({ id: c.id, title: c.title, keep: c.keep, at: c.at || 0 })), PlanDoc: OpPlanDoc, xlsx: loadXLSX, moe: MOE_LOGO, region: `${SP.region}` });
+const opApi = () => ({ ...evApi(), ...rdApi(), logo: SCHOOL_LOGO, circs: async () => ptVals(await maGet(CR_NODE)).map(c => ({ id: c.id, title: c.title, keep: c.keep, at: c.at || 0 })), PlanDoc: OpPlanDoc, xlsx: loadXLSX, moe: MOE_LOGO, region: `${SP.region}` });
 const StudentMarks = React.lazy(() => import("./grades/GradeBook.jsx").then(m => ({ default: m.StudentMarks })));
 const GradeBook = React.lazy(() => import("./grades/GradeBook.jsx").then(m => ({ default: m.GradeBook })));
 const RD_WAIT = <div style={{ minHeight: "50vh", display: "grid", placeItems: "center", fontWeight: 800, color: "#0b2545" }}>📖 جارٍ التحميل…</div>;
@@ -5296,7 +5298,16 @@ async function ipSnap() {
   return { lines: L, needs: N };
 }
 const ipApi = () => ({ maGet, maPut, fbPatch, snap: ipSnap });
-const extApi = () => ({ maGet, maPut, fb: FIREBASE_URL, logo: SCHOOL_LOGO, moeLogo: MOE_LOGO, print: printWindow, pdfImgs: (b, o) => wpPdfToImages(b, null, o), go: p => { if (p) window.location.hash = "#" + p; } });
+// 📑 شواهد الموقع: انضباط المعلمين والإداريين لفترة محددة
+async function evStaff(f, tt) {
+  const [hdA, hdN, hdC] = await Promise.all([maGet(HD_NODE), maGet(HD_T), maGet(HD_CFG)]); const HA = ptObj(hdA), HN = ptObj(hdN), cfg = { ...HD_DEF, ...ptObj(hdC) };
+  const S = await tchScores([f, tt]); const used = new Set();
+  const T = S.L.filter(x => x.score != null).map(x => { if (x.hd) used.add(x.hd.hk); return { n: x.n, score: x.score, abs: x.hd ? x.hd.abs : 0, late: x.hd ? x.hd.late : 0, early: x.hd ? x.hd.early : 0, days: x.hd ? x.hd.days : 0 }; });
+  const A = Object.entries(HA).filter(([hk]) => !used.has(hk) && ptObj(HN[hk]).n).map(([hk, r]) => { const g = hdAgg(r, cfg, f, tt); return g.days ? { n: ptObj(HN[hk]).n, score: g.avg, abs: g.abs, late: g.late, early: g.early, days: g.days } : null; }).filter(Boolean);
+  return { T, A };
+}
+const evApi = () => ({ maGet, maPut, fb: FIREBASE_URL, fbRange, maNormDay, maOff, maArr, ptObj, ptVals, maKey, maDate, maClassName, MA_ROSTER, MA_ATT, MA_LATE, LIC_NODE, PT_STAFF, CR_NODE, CR_SIG, evStaff, excCompute, evSign: async () => { const x = await actSignLoad(); return { mgr: x.mgr, stamp: x.stamp }; } });
+const extApi = () => ({ ...evApi(), maGet, maPut, fb: FIREBASE_URL, logo: SCHOOL_LOGO, moeLogo: MOE_LOGO, print: printWindow, pdfImgs: (b, o) => wpPdfToImages(b, null, o), go: p => { if (p) window.location.hash = "#" + p; } });
 // 🗂️ قسم قابل للطي في بوابة المعلم (يُحفظ الفتح/الطي على الجهاز)
 function PtSec({ id, t, d, open0, n, children }) {
   const [o, setO] = useState(() => { try { const v = localStorage.getItem("pt-sec-" + id); return v == null ? !!open0 : v === "1"; } catch { return !!open0; } });
@@ -8769,6 +8780,7 @@ const adApi = () => ({ maGet, maPut, print: (actSignLoad(), actPrint), moeLogo: 
 const tnApi = by => ({ pnxLoad, pnxCompute, usePnxLive, PNX_EV, TT_LOG, maPut, maGet, by, key: maKey, date: maDate, day: maDay, hijri: maHijri, className: c => { try { return maClassName(c); } catch { return c; } }, print: printWindow, moeLogo: MOE_LOGO, school: SP.name, principal: SP.principal || "" });
 // 🤝 مجلس أولياء الأمور (إعلان + استبيان)
 const shApi = tools => ({ maGet, fbRange, MA_ROSTER, MA_ATT, MA_LATE, HD_NODE, HD_T, HD_CFG, hdAgg, attHdUp, maOff, maWorkDay, maKey, maDate, maClassName, rosNewIn, ptObj, maArr, ptVals, MA_LV, print: printWindow, moeLogo: MOE_LOGO, school: NQ_SCHOOL, principal: `${SP.principal || ""}`, tools });
+const snApi = () => ({ maGet, maPut, fbRange, ptObj, ptVals, ASM_NODE, ASM_CFG, ASM_ST, asmTeachers, asmWeek, moeLogo: MOE_LOGO, school: SP.name });
 const qaApi = () => ({ maGet, maPut, MA_ROSTER, LIC_NODE, PT_STAFF, ROS_LEFT, PT_ROLE_LBL, ptObj, ptVals, maArr, maKey, maDate, maHijri, maAr, maId, ptId, licId, licHash, licNormId, stuHash, rosLog, maClassName });
 const seApi = () => ({ maGet, maPut, push: o => pushSend(o), print: printWindow, logo: SCHOOL_LOGO, moeLogo: MOE_LOGO, school: NQ_SCHOOL, principal: `${SP.principal || ""}`, origin: (() => { try { return location.origin + location.pathname; } catch { return ""; } })() });
 const meetApi = () => ({ ...annAckApi(), day: maDay, date: maDate, origin: (() => { try { return location.origin + location.pathname; } catch { return ""; } })() });
@@ -11430,7 +11442,7 @@ const PS2_CSS = `
 .pam-row{display:flex;align-items:flex-start;gap:0}
 .pam-main{flex:1;min-width:0}
 .pside{position:sticky;top:96px;flex:none;width:300px;height:calc(100vh - 108px);margin:10px 10px 10px 0;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;color:#fff;font-family:'Cairo',Tahoma,sans-serif;
-  background:radial-gradient(320px 220px at 100% 0,rgba(45,212,191,.38),transparent 60%),radial-gradient(300px 260px at 0 100%,rgba(168,85,247,.35),transparent 60%),linear-gradient(170deg,#052e2b 0%,#0b4f45 32%,#1e3a8a 72%,#3b0764 100%);
+  background:radial-gradient(320px 220px at 100% 0,rgba(45,212,191,.32),transparent 60%),radial-gradient(300px 260px at 0 100%,rgba(217,168,46,.18),transparent 60%),linear-gradient(175deg,#0A3D6B 0%,#0B4D5C 38%,#0E6E78 72%,#0A5361 100%);
   box-shadow:0 30px 60px -30px rgba(30,58,138,.7);transition:width .28s cubic-bezier(.2,1,.3,1)}
 .pside.mini{width:92px}
 .pside-h{padding:16px 14px 12px;display:grid;justify-items:center;gap:6px;text-align:center;border-bottom:1px solid rgba(255,255,255,.12)}
@@ -11444,7 +11456,7 @@ const PS2_CSS = `
 .pside-b{flex:1;overflow:auto;padding:6px 10px 10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
 .pside-it{width:100%;display:flex;align-items:center;gap:11px;padding:8px 9px;border-radius:18px;border:none;background:transparent;color:#fff;cursor:pointer;font-family:inherit;text-align:right;transition:background .18s,transform .18s;margin-top:4px}
 .pside-it:hover{background:rgba(255,255,255,.1)}.pside-it:focus-visible{outline:3px solid #fde68a;outline-offset:1px}
-.pside-it.on{background:linear-gradient(135deg,rgba(253,230,138,.95),rgba(245,158,11,.95));color:#3b2300;box-shadow:0 12px 22px -14px #f59e0b}
+.pside-it.on{background:linear-gradient(135deg,#DDF6F3,#9EE6DC);color:#0B3B5C;box-shadow:0 12px 22px -14px #14B8A6}
 .pside-it.open{background:rgba(255,255,255,.12)}
 .pside-eg{flex:none;width:50px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:21px;
   background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.85) 0 9%,rgba(255,255,255,0) 42%),linear-gradient(150deg,var(--b),var(--a));box-shadow:inset 0 -5px 9px rgba(0,0,0,.22),inset 0 3px 6px rgba(255,255,255,.35),0 4px 0 var(--d),0 10px 16px -10px var(--a)}
@@ -12007,7 +12019,7 @@ function SchoolWebsiteInner() {
     { id: "raffle",         label: "سحب الطلاب",           icon: "🎰" },
     { id: "aiteacher",      label: "مساعد المعلم الذكي",   icon: "🤖" },
     { id: "lessonprep",     label: "تحضير الدرس الذكي",    icon: "✏️" },
-    { id: "lessonrecommend",label: "الخطط العلاجية",       icon: "🩺" },
+    { id: "lessonrecommend",label: "الخطط العلاجية المكتوبة",       icon: "🩺" },
     { id: "gallery",        label: "معرض الأنشطة",         icon: "🖼️" },
     { id: "certificates",   label: "الشهادات الرقمية",     icon: "🏅" },
   ];
@@ -12037,7 +12049,7 @@ function SchoolWebsiteInner() {
     { id: "madrasati",      label: "منصة مدرستي — متابعة دخول الطلاب", icon: "📲" },
     { id: "tchreport",      label: "تقرير المعلم الشامل", icon: "👨‍🏫" },
     { id: "stunotes",       label: "حصر الطلاب ذوي الملاحظات", icon: "🎓" },
-    { id: "remedial",       label: "الخطط العلاجية (أسئلة علاجية)", icon: "📐" },
+    { id: "remedial",       label: "الأسئلة العلاجية للطلاب (حل وتصحيح)", icon: "📐" },
     { id: "forms",          label: "النماذج", icon: "📄" },
     { id: "uniform",        label: "متابعة الزي المدرسي", icon: "👔" },
     { id: "execweek",       label: "التقرير التنفيذي الأسبوعي", icon: "📊" },
@@ -12387,7 +12399,7 @@ function SchoolWebsiteInner() {
             <div ref={mScrollRef} style={{ flex:1, minWidth:0, overflowY:"auto", overflowX:"hidden", WebkitOverflowScrolling:"touch", overscrollBehavior:"contain", background:"#f8fafc" }}>
               <div style={{ direction:"rtl", padding: narrow ? (mLay.rail ? "6px 6px 14px" : "6px 8px 14px") : 0, zoom: narrow ? mLay.z : 1, maxWidth:"100%" }}><SiteErrorBoundary where="هذه الصفحة" resetKey={page}>
                 <HolTodayStrip navigate={navigate} />
-                {page === "home" && <MyDay api={myDayApi()} me={{ name: "" }} mode="leader" askApi={askApi(user?.hash)} go={v => navigate(v === "sigreq" ? "home" : v)} />}{page === "home" && <React.Suspense fallback={null}><TvBanner api={tvApi()} me={{ name: user?.name || "الإدارة" }} admin onOpen={() => navigate("tvoice")} /></React.Suspense>}{page === "home" && <FavBar items={admFavItems} onOpen={it => navigate(it.id)} onEdit={() => setAdmCust(true)} onTour={() => setAdmTour(true)} />}{page === "home"           && <HomePage teachers={teachers} announcements={announcements} activities={activities} navigate={navigate} attendance={attendance} week={week} messages={messages} classList={classList} weekArchive={weekArchive} agendaUser={user?.username || user?.name} />}
+                {page === "home" && <React.Suspense fallback={null}><SchoolNow api={snApi()} canEdit go={navigate} /></React.Suspense>}{page === "home" && <React.Suspense fallback={null}><SchoolCal /></React.Suspense>}{page === "home" && <MyDay api={myDayApi()} me={{ name: "" }} mode="leader" askApi={askApi(user?.hash)} go={v => navigate(v === "sigreq" ? "home" : v)} />}{page === "home" && <React.Suspense fallback={null}><TvBanner api={tvApi()} me={{ name: user?.name || "الإدارة" }} admin onOpen={() => navigate("tvoice")} /></React.Suspense>}{page === "home" && <FavBar items={admFavItems} onOpen={it => navigate(it.id)} onEdit={() => setAdmCust(true)} onTour={() => setAdmTour(true)} />}{page === "home"           && <HomePage teachers={teachers} announcements={announcements} activities={activities} navigate={navigate} attendance={attendance} week={week} messages={messages} classList={classList} weekArchive={weekArchive} agendaUser={user?.username || user?.name} />}
                 {page === "student-absence" && <StudentAbsencePage />}{page === "absaction" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><AbsAction me={{ name: user?.name || "الإدارة" }} api={absApi()} /></React.Suspense></div>}{page === "pulse" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><SchoolPulse api={pulseApi()} /></React.Suspense></div>}{page === "command" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><Command me={{ name: user?.name || "الإدارة" }} api={cmdApi("absaction")} /></React.Suspense></div>}{page === "initiatives" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={LF_WAIT}><LfInitiatives api={lifeApi(user?.hash)} me={{ name: user?.name || "الإدارة", role: "principal" }} canAll={true} /></React.Suspense></div>}{page === "stumeet" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={LF_WAIT}><LfMeetings api={lifeApi(user?.hash)} me={{ name: user?.name || "الإدارة", role: "principal" }} canAll={true} /></React.Suspense></div>}{page === "stuvisits" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={LF_WAIT}><LfZyStaff api={lifeApi(user?.hash)} me={{ name: user?.name || "الإدارة", role: "principal" }} canAll={true} /></React.Suspense></div>}{page === "datahealth" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><DataHealth me={{ name: user?.name || "الإدارة" }} api={dhApi(navigate)} /></React.Suspense></div>}{page === "schoolsetup" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><SchoolSetup me={{ name: user?.name || "الإدارة" }} api={ssApi()} tiles={PT_TILE_LIST} pages={pages} groups={navGroupsAll} PermsPanel={StaffPermsPanel} /></React.Suspense></div>}
                 {page === "admin-attendance"&& <AdminAttendancePage />}
                 {page === "attendance"     && <AttendancePage teachers={teachers} setTeachers={setTeachers} saveTeachers={saveTeachers} week={week} setWeek={setWeek} saveWeek={saveWeek} attendance={attendance} setAttendance={setAttendance} saveAttendance={saveAttendance} navigate={navigate} weekArchive={weekArchive} setWeekArchive={setWeekArchive} saveWeekArchive={saveWeekArchive} />}
@@ -12588,7 +12600,7 @@ function SchoolWebsiteInner() {
       <div className="pam-row"><PamSide groups={navGroups} pageById={pageById} page={page} navigate={navigate} onLogout={() => setUser(null)} favs={admFavItems} isFav={id => admUi.fav.includes(id)} onFav={admUi.togFav} onCustomize={() => setAdmCust(true)} cmdOff={!!admOff.command} />
       <main className="w-full py-3 pam-main"><SiteErrorBoundary where="هذه الصفحة" resetKey={page}>
         <HolTodayStrip navigate={navigate} />
-        {page === "home" && <MyDay api={myDayApi()} me={{ name: "" }} mode="leader" askApi={askApi(user?.hash)} go={v => navigate(v === "sigreq" ? "home" : v)} />}{page === "home" && <React.Suspense fallback={null}><TvBanner api={tvApi()} me={{ name: user?.name || "الإدارة" }} admin onOpen={() => navigate("tvoice")} /></React.Suspense>}{page === "home" && <FavBar items={admFavItems} onOpen={it => navigate(it.id)} onEdit={() => setAdmCust(true)} onTour={() => setAdmTour(true)} />}{page === "home"          && <HomePage teachers={teachers} announcements={announcements} activities={activities} navigate={navigate} attendance={attendance} week={week} messages={messages} classList={classList} weekArchive={weekArchive} agendaUser={user?.username || user?.name} />}
+        {page === "home" && <React.Suspense fallback={null}><SchoolNow api={snApi()} canEdit go={navigate} /></React.Suspense>}{page === "home" && <React.Suspense fallback={null}><SchoolCal /></React.Suspense>}{page === "home" && <MyDay api={myDayApi()} me={{ name: "" }} mode="leader" askApi={askApi(user?.hash)} go={v => navigate(v === "sigreq" ? "home" : v)} />}{page === "home" && <React.Suspense fallback={null}><TvBanner api={tvApi()} me={{ name: user?.name || "الإدارة" }} admin onOpen={() => navigate("tvoice")} /></React.Suspense>}{page === "home" && <FavBar items={admFavItems} onOpen={it => navigate(it.id)} onEdit={() => setAdmCust(true)} onTour={() => setAdmTour(true)} />}{page === "home"          && <HomePage teachers={teachers} announcements={announcements} activities={activities} navigate={navigate} attendance={attendance} week={week} messages={messages} classList={classList} weekArchive={weekArchive} agendaUser={user?.username || user?.name} />}
         {page === "student-absence" && <StudentAbsencePage />}{page === "absaction" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><AbsAction me={{ name: user?.name || "الإدارة" }} api={absApi()} /></React.Suspense></div>}{page === "pulse" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><SchoolPulse api={pulseApi()} /></React.Suspense></div>}{page === "command" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><Command me={{ name: user?.name || "الإدارة" }} api={cmdApi("absaction")} /></React.Suspense></div>}{page === "initiatives" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={LF_WAIT}><LfInitiatives api={lifeApi(user?.hash)} me={{ name: user?.name || "الإدارة", role: "principal" }} canAll={true} /></React.Suspense></div>}{page === "stumeet" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={LF_WAIT}><LfMeetings api={lifeApi(user?.hash)} me={{ name: user?.name || "الإدارة", role: "principal" }} canAll={true} /></React.Suspense></div>}{page === "stuvisits" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={LF_WAIT}><LfZyStaff api={lifeApi(user?.hash)} me={{ name: user?.name || "الإدارة", role: "principal" }} canAll={true} /></React.Suspense></div>}{page === "datahealth" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><DataHealth me={{ name: user?.name || "الإدارة" }} api={dhApi(navigate)} /></React.Suspense></div>}{page === "schoolsetup" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><SchoolSetup me={{ name: user?.name || "الإدارة" }} api={ssApi()} tiles={PT_TILE_LIST} pages={pages} groups={navGroupsAll} PermsPanel={StaffPermsPanel} /></React.Suspense></div>}
         {page === "admin-attendance" && <AdminAttendancePage />}
         {page === "attendance"    && <AttendancePage teachers={teachers} setTeachers={setTeachers} saveTeachers={saveTeachers} week={week} setWeek={setWeek} saveWeek={saveWeek} attendance={attendance} setAttendance={setAttendance} saveAttendance={saveAttendance} navigate={navigate} weekArchive={weekArchive} setWeekArchive={setWeekArchive} saveWeekArchive={saveWeekArchive} />}
