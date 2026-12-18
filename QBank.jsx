@@ -60,6 +60,8 @@ const CSS = `.qb{direction:rtl;font-family:Tajawal,Cairo,system-ui,sans-serif;co
 .qb-t{border:1.5px solid #e2e8f0;background:#fff;border-radius:99px;padding:5px 12px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer}
 .qb-t.on{background:#0e7490;color:#fff;border-color:#0e7490}
 .qb-fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.82em;line-height:1.15;margin:0 2px}.qb-fr>span:first-child{border-bottom:1.6px solid currentColor;padding:0 2px}
+.qb-arx{direction:rtl;text-align:right;background:#ecfeff;border:1.5px solid #a5f3fc;border-radius:14px;padding:8px 12px;color:#0e4f5c;font-weight:700;line-height:1.9;font-family:Tajawal,Cairo,system-ui,sans-serif}.qb-arx b{color:#0e7490}
+.qb-pa{direction:rtl;text-align:right;background:#f0fdfa;border:1.5px dashed #5eead4;border-radius:14px;padding:10px 12px;line-height:2;font-weight:600;white-space:pre-line;font-family:Tajawal,Cairo,system-ui,sans-serif;margin-top:8px}
 .qb-ltr{direction:ltr;text-align:left;font-family:"Segoe UI",Tajawal,system-ui,sans-serif}
 .qb-ltr .qb-o,.qb-ltr .qb-qt{text-align:left}
 .qb-src{font-size:11.5px;font-weight:900;border-radius:99px;padding:2px 8px}
@@ -95,7 +97,7 @@ function Table({ rows }) { return <table className="qb-tbl"><tbody>{rows.map((r,
 function QItem({ q, n, mode, ltr, letters, open, setOpen, pick, setPick, base }) {
   const L = q.L || letters; const kind = q.k || (q.o ? "mc" : "fill");
   const shown = mode === "rev" || pick != null;
-  const [hint, setHint] = useState(false);
+  const [hint, setHint] = useState(false); const [fig, setFig] = useState(false);
   const isOk = kind === "mc" ? pick === q.a : kind === "tf" ? pick === (q.a ? 1 : 0) : null;
   return <div className="qb-card qb-q" id={"qb-" + n}>
     <div className="qb-qh"><span className="qb-n">{ltr ? n : ar(n)}</span><div className="qb-qt">{q.q && <F s={q.q} />}</div>
@@ -114,16 +116,19 @@ function QItem({ q, n, mode, ltr, letters, open, setOpen, pick, setPick, base })
     })}</div>}
     {(kind === "fill" || kind === "open") && (shown ? <div className="qb-ans">{ltr ? "✔ Answer: " : "✔ الإجابة: "}{Array.isArray(q.a) ? <div style={{ marginTop: 4 }}>{q.a.map((l, i) => <div key={i}><F s={l} /></div>)}</div> : <b><F s={q.a} /></b>}</div>
       : <button className="qb-t" style={{ justifySelf: "start", background: "#0A3D6B", color: "#fff", borderColor: "#0A3D6B" }} onClick={() => setPick(1)}>{ltr ? "👁 Show answer" : "👁 أظهر الإجابة"}</button>)}
+    {shown && q.ar && <div className="qb-arx"><b>💬 بالعربي: </b><F s={q.ar} /></div>}
     {shown && q.g && <div className="qb-fig"><Plot g={q.g} /></div>}
     {shown && q.nl && <div className="qb-fig"><NL n={q.nl} /></div>}
     {shown && kind === "mc" && pick != null && !isOk && q.w && q.w[pick] && <div className="qb-h" style={{ background: "#fef2f2", borderColor: "#fecaca", color: "#991b1b" }}>📍 {q.w[pick]}</div>}
     <div className="qb-tools">
       {q.h && !shown && <button className={"qb-t" + (hint ? " on" : "")} onClick={() => setHint(!hint)}>💡 {ltr ? "Hint" : "تلميح"}</button>}
       {q.x && shown && <button className={"qb-t" + (open ? " on" : "")} onClick={() => setOpen(!open)}>🧮 {ltr ? (open ? "Hide explanation" : "Explanation") : (open ? "إخفاء الشرح" : "الشرح خطوة بخطوة")}</button>}
+      {q.xf && shown && <button className={"qb-t" + (fig ? " on" : "")} onClick={() => setFig(!fig)}>🖼️ {fig ? "إخفاء الرسم" : "رسم توضيحي"}</button>}
       {mode === "test" && pick != null && <button className="qb-t" onClick={() => setPick(null)}>↺ {ltr ? "Retry" : "أعد المحاولة"}</button>}
       {q.s === 0 && <span className="qb-src" style={{ background: "#fef3c7", color: "#92400e" }}>{ltr ? "solved — no official key" : "محلول ومراجَع — لا يوجد نموذج إجابة رسمي"}</span>}
     </div>
     {hint && !shown && q.h && <div className="qb-h">💡 <F s={q.h} /></div>}
+    {shown && q.xf && (fig || open) && <div className="qb-fig"><img loading="lazy" src={base + q.xf} alt="رسم توضيحي" style={{ maxWidth: "min(100%,640px)", maxHeight: "none", width: "100%", border: 0 }} /></div>}
     {open && shown && q.x && <div className="qb-ex"><b style={{ color: "#0A3D6B" }}>{ltr ? "🧮 Why?" : "🧮 لماذا هذه الإجابة؟"}</b><ol>{(Array.isArray(q.x) ? q.x : [q.x]).map((s, i) => <li key={i}><F s={s} /></li>)}</ol></div>}
   </div>;
 }
@@ -189,7 +194,7 @@ function Reader({ S, M, flat, ltr, base, onClose }) {
     <div className="qr-stage" onTouchStart={ts} onTouchEnd={te}>
       <div id="qr-page" className={"qr-page qb" + (ltr ? " qb-ltr" : "")} style={{ transform: off, opacity: anim ? .2 : 1, fontSize: fs }}>
         <div className="qr-sh" style={ltr ? { direction: "ltr", textAlign: "left" } : null}><F s={sec.t} />{sec.m ? <span style={{ opacity: .7 }}> • {sec.m}</span> : null}</div>
-        {sec.p && (pass || x.qi === 0 ? <div className="qr-pass"><F s={sec.p} />{x.qi !== 0 && <div><button className="qr-pb" style={{ margin: "8px 0 0" }} onClick={() => setPass(false)}>{ltr ? "▲ Hide passage" : "▲ إخفاء النص"}</button></div>}</div>
+        {sec.p && (pass || x.qi === 0 ? <div className="qr-pass"><F s={sec.p} />{sec.pa && <PassAr t={sec.pa} />}{x.qi !== 0 && <div><button className="qr-pb" style={{ margin: "8px 0 0" }} onClick={() => setPass(false)}>{ltr ? "▲ Hide passage" : "▲ إخفاء النص"}</button></div>}</div>
           : <button className="qr-pb" onClick={() => setPass(true)}>📄 {ltr ? "Show the reading passage" : "اعرض نص القطعة"}</button>)}
         {sec.f && <div className="qb-fig" style={{ marginBottom: 10 }}><img loading="lazy" src={base + sec.f} alt="" /></div>}
         {sec.col && <div className="qr-noswipe" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>{sec.col.map((c, k) => <span key={k} className="qb-chip" style={{ background: "#f1f5f9", fontSize: 13.5 }}><b style={{ color: "#0e7490" }}>{(sec.L || AL)[k]}</b> <F s={c} /></span>)}</div>}
@@ -223,6 +228,7 @@ function Reader({ S, M, flat, ltr, base, onClose }) {
   </div>;
 }
 
+function PassAr({ t }) { const [o, setO] = useState(false); return <div style={{ direction: "rtl", textAlign: "right" }}><button className="qb-t" style={{ marginTop: 8, background: o ? "#0e7490" : "#f0fdfa", color: o ? "#fff" : "#0e7490", borderColor: "#5eead4" }} onClick={() => setO(!o)}>🇸🇦 {o ? "إخفاء الترجمة" : "ترجمة القطعة بالعربي"}</button>{o && <div className="qb-pa">{t}</div>}</div>; }
 // ── عرض نموذج ──
 function ModelView({ S, M, back }) {
   const ltr = !!M.ltr || S.k === "eng"; const [mode, setMode] = useState("rev"); const [qs, setQs] = useState(""); const [open, setOpen] = useState({}); const [pick, setPick] = useState({}); const [allX, setAllX] = useState(false);
@@ -252,7 +258,7 @@ function ModelView({ S, M, back }) {
     {M.secs.map((sec, si) => { const items = flat.filter(x => x.si === si && hit(x)); if (!items.length && nq) return null;
       return <React.Fragment key={si}>
         <div className="qb-sec" style={ltr ? { direction: "ltr", textAlign: "left" } : null}><F s={sec.t} />{sec.m ? <span style={{ float: ltr ? "right" : "left", fontSize: 13, opacity: .85 }}>{ltr ? sec.m : `(${sec.m})`}</span> : null}</div>
-        {sec.p && !nq && <div className="qb-pass"><F s={sec.p} /></div>}
+        {sec.p && !nq && <div className="qb-pass"><F s={sec.p} />{sec.pa && <PassAr t={sec.pa} />}</div>}
         {sec.f && !nq && <div className="qb-fig"><img loading="lazy" src={base + sec.f} alt="" /></div>}
         {sec.col && !nq && <div className="qb-card" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}><b style={{ color: "#0A3D6B" }}>{ltr ? "Column B:" : "العمود الثاني:"}</b>{sec.col.map((c, i) => <span key={i} className="qb-chip" style={{ background: "#f1f5f9", fontSize: 14 }}><b style={{ color: "#0e7490" }}>{(sec.L || AL)[i]}</b> <F s={c} /></span>)}</div>}
         {items.map(x => { const q = sec.col && !x.q.o ? { ...x.q, o: sec.col, L: sec.L } : x.q;

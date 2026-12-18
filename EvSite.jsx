@@ -189,7 +189,50 @@ const genB = (k, ic, t, node, unit) => ({ ic, t: `${t} — سجل الأعمال
     return { body, lv: "info", sum };
   } });
 
+
+// ── 🗣️ صوتك مسموع: آراء أولياء الأمور والطلاب وتقييمهم ومعالجة المدرسة لها
+const V_TY = { req: ["متطلب", "#0e7490"], cmp: ["شكوى", "#b91c1c"], sug: ["اقتراح", "#a16207"], thx: ["شكر وتقدير", "#15803d"] };
+const V_AX = { learn: "التعليم والتعلّم", comm: "التواصل مع الأسرة", safe: "الأمن والسلامة", env: "النظافة والبيئة", beh: "الانضباط والسلوك", act: "الأنشطة والبرامج", svc: "الخدمات", oth: "أخرى" };
+const B_VOICE = {
+  ic: "🗣️", t: "صوتك مسموع — آراء أولياء الأمور والطلاب ومعالجتها",
+  async run(A, f, t) {
+    const all = Object.values(obj(await A.maGet("school-voice"))).filter(x => x && x.id && x.at); const L = all.filter(x => { const k = kOf(new Date(x.at)); return k >= f && k <= t; });
+    if (!L.length) return { empty: 1 };
+    const rep = x => !!(x.rep || (Array.isArray(x.reps) && x.reps.length) || x.st === "done"); const nRep = L.filter(rep).length; const done = L.filter(x => x.st === "done").length;
+    const par = L.filter(x => x.role !== "stu").length; const rr = pct(nRep, L.length);
+    const byT = Object.entries(V_TY).map(([k, [n, c]]) => [n, L.filter(x => x.t === k).length, c]);
+    const ax = {}; L.forEach(x => { const a = x.ax || "oth"; ax[a] = (ax[a] || 0) + 1; });
+    const rx = {}; L.forEach(x => Object.entries(obj(x.rx)).forEach(([k, v]) => { if (+v) { const o = rx[k] = rx[k] || [0, 0]; o[0] += +v; o[1]++; } }));
+    const rxL = Object.entries(rx).map(([k, [s2, n]]) => [V_AX[k] || k, Math.round(s2 / n * 20), "#0e7490"]);
+    const avg = rxL.length ? Math.round(rxL.reduce((s2, x) => s2 + x[1], 0) / rxL.length) : null;
+    const lv = rr == null ? "info" : rr >= 80 ? "ok" : rr >= 50 ? "mid" : "low";
+    const rows = L.sort((a, b) => b.at - a.at).slice(0, 12).map(x => [esc(hijS(kOf(new Date(x.at)))), `<b style="color:${(V_TY[x.t] || ["", "#334155"])[1]}">${esc((V_TY[x.t] || ["مشاركة"])[0])}</b>`, esc(V_AX[x.ax] || "—"), esc(x.role === "stu" ? "طالب" : "ولي أمر"), rep(x) ? "✅ تم الرد والمعالجة" : "⏳ قيد المتابعة"]);
+    const body = kpis([[ar(L.length), "مشاركة في الفترة"], [ar(par), "من أولياء الأمور"], [`${fx(rr)}٪`, "نسبة الرد والمعالجة", LV[lv][1]], [ar(done), "مشاركة أُغلقت بحل"], [avg == null ? "—" : `${ar(avg)}٪`, "متوسط تقييم جودة العمل", "#0e7490"]])
+      + `<div class="eg-2">${bars("المشاركات حسب النوع", byT, { u: "" })}${bars("المشاركات حسب المجال", Object.entries(ax).map(([k, v]) => [V_AX[k] || k, v, "#0b2545"]), { u: "" })}</div>`
+      + (rxL.length ? bars("تقييم أولياء الأمور لجودة عمل المدرسة (من ١٠٠)", rxL, { max: 100, u: "٪" }) : "")
+      + table("آخر المشاركات ومعالجتها (دون أسماء)", ["التاريخ", "النوع", "المجال", "المرسل", "الإجراء"], rows)
+      + `<div class="eg-rd"><b>📌 القراءة والتحليل:</b> تتيح المدرسة لأولياء الأمور والطلاب قناة «صوتك مسموع» للمقترحات والشكاوى والشكر وتقييم جودة العمل، ووصلت ${ar(L.length)} مشاركة في الفترة، عولج منها ${ar(nRep)} بنسبة ${fx(rr)}٪${avg != null ? `، وبلغ متوسط رضا المشاركين عن جودة العمل ${ar(avg)}٪` : ""}. ويُستفاد منها في التخطيط وتحسين الخدمات.</div>`;
+    return { body, lv, val: rr, sum: `${ar(L.length)} مشاركة • رد ${fx(rr)}٪` };
+  } };
+
+// ── ✍️ تفاعل أولياء الأمور مع إعلانات المدرسة (الإقرار الإلكتروني بالاطلاع)
+const B_ACK = {
+  ic: "✍️", t: "تفاعل أولياء الأمور — الإقرار الإلكتروني بالاطلاع على الإعلانات", all: 1,
+  async run(A) {
+    const K = obj(await A.maGet("school-ann-ack")); const ids = Object.keys(K); if (!ids.length) return { empty: 1 };
+    const R = A.ptObj(await A.maGet(A.MA_ROSTER)); const nStu = Object.values(R).reduce((s2, r) => s2 + A.maArr(r && r.students).length, 0);
+    const items = await Promise.all(ids.map(async id => { const sg = Object.values(obj(K[id])).filter(x => x && x.at); let tt = ""; try { const a = obj(await A.maGet(`school-ann-items/${id}`)); tt = a.title || a.t || a.h || ""; } catch {} return { id, tt: String(tt).slice(0, 70) || "إعلان", n: sg.length, last: Math.max(0, ...sg.map(x => x.at)) }; }));
+    items.sort((a, b) => b.last - a.last); const tot = items.reduce((s2, x) => s2 + x.n, 0); const avgR = nStu ? pct(tot / items.length, nStu) : null;
+    const lv = avgR == null ? "info" : avgR >= 70 ? "ok" : avgR >= 40 ? "mid" : "low";
+    const body = kpis([[ar(items.length), "إعلان يتطلب إقرار ولي الأمر"], [ar(tot), "إقرار إلكتروني موقّع"], [avgR == null ? "—" : `${fx(avgR)}٪`, "متوسط نسبة التفاعل", LV[lv][1]], [ar(nStu), "طالباً في المدرسة"]])
+      + bars("عدد إقرارات أولياء الأمور لكل إعلان", items.slice(0, 10).map(x => [x.tt, x.n, "#0e7490"]), { max: nStu || undefined, u: "" })
+      + table("سجل الإعلانات وتفاعل أولياء الأمور", ["الإعلان", "عدد الإقرارات", "نسبة التفاعل", "آخر إقرار"], items.slice(0, 15).map(x => [esc(x.tt), ar(x.n), nStu ? `${fx(pct(x.n, nStu))}٪` : "—", x.last ? esc(hijS(kOf(new Date(x.last)))) : "—"]))
+      + `<div class="eg-rd"><b>📌 القراءة والتحليل:</b> تنشر المدرسة إعلاناتها لأولياء الأمور عبر منصتها، ويوقّع ولي الأمر إلكترونياً بالاطلاع والالتزام بعد إدخال هوية ابنه، وبلغ مجموع الإقرارات ${ar(tot)} إقراراً على ${ar(items.length)} إعلاناً؛ مما يثبت وصول المعلومة للأسرة وتفاعلها.</div>`;
+    return { body, lv, val: avgR, sum: `${ar(tot)} إقرار على ${ar(items.length)} إعلان` };
+  } };
+
 export const EV_B = {
+  voice: B_VOICE, ack: B_ACK,
   att: B_ATT, perfect: B_PERFECT, staff: B_STAFF, excel: B_EXCEL, opp: B_OPP, supeval: B_SUPEVAL, rem: B_REM, circ: B_CIRC, act: B_ACT,
   "g:ip": genB("ip", "🎯", "خطة التحسين المدرسي", "school-ip/w", "أسبوع"), "g:trep": genB("trep", "📑", "التقارير الدورية للمعلمين", "school-trep/idx", "تقرير"),
   "g:weekly": genB("weekly", "📅", "الخطط الأسبوعية", "school-wplan", "خطة"), "g:ann": genB("ann", "📣", "الإعلانات والأخبار", "school-ann-items", "إعلان"),
@@ -198,16 +241,17 @@ export const EV_B = {
   "g:duty": genB("duty", "🛡️", "تقارير الإشراف اليومي والمناوبة", "school-duty-rep", "تقرير"), "g:hfx": genB("hfx", "📨", "نماذج متابعة الدوام والمساءلة", "school-hfx", "نموذج"),
 };
 // ربط أقسام الموقع (مفاتيح أداة التقويم) بالمولّدات
-const KB = { att: ["att"], mlate: ["att"], alrep: ["att"], absx: ["att"], dplan: ["att"], conduct: ["perfect"], honor: ["perfect", "excel"], certs: ["excel"], hd: ["staff"], staffdisc: ["staff"], hfx: ["staff", "g:hfx"], remedial: ["rem"], circ: ["circ"], activities: ["act"], gallery: ["act"], ip: ["g:ip"], trep: ["g:trep"], weekly: ["g:weekly"], ann: ["g:ann"], lv: ["g:lv"], prep: ["g:prep"], tt: ["g:tt"], stlog: ["g:stlog"], duty: ["g:duty"] };
+const KB = { att: ["att"], mlate: ["att"], alrep: ["att"], absx: ["att"], dplan: ["att"], conduct: ["perfect"], honor: ["perfect", "excel"], certs: ["excel"], hd: ["staff"], staffdisc: ["staff"], hfx: ["staff", "g:hfx"], remedial: ["rem"], circ: ["circ"], activities: ["act"], gallery: ["act"], ip: ["g:ip"], trep: ["g:trep"], weekly: ["g:weekly"], ann: ["g:ann"], lv: ["g:lv"], prep: ["g:prep"], tt: ["g:tt"], stlog: ["g:stlog"], duty: ["g:duty"], voice: ["voice"], parents: ["voice", "ack"] };
 const XI = { i01: ["opp"], i02: ["opp"], i17: ["opp"], i16: ["opp", "supeval"], i19: ["supeval"], i43: ["supeval"], i47: ["supeval"], i49: ["supeval"], i05: ["perfect"], i40: ["perfect"], i04: ["excel"], i15: ["staff"], i20: ["rem"], i25: ["rem"], i30: ["rem"], i31: ["rem"], i28: ["perfect"], i06: ["excel"], i37: ["perfect"], i21: ["staff"] };
 // الدلالات التي يثبتها كل شاهد (مطابقة نص دلالة التحقق)
 const KW = { att: /غياب|الحضور|انضباط|تأخر|المواظبة|لائحة السلوك|الانتظام/, perfect: /السلوك الإيجابي|تعزيز|تحفيز|الانضباط|المواظبة|قواعد السلوك/, staff: /المعلم|منسوب|أخلاقيات|قيم مهنة|الالتزام|الأداء الوظيفي|تقويم الأداء|الدوام/, excel: /تكريم|تحفيز|حوافز|المتميز|التميز|شهادات|الدافعية/,
   opp: /الخطة التشغيلية|خطتها|متابعة تنفيذ|الفجوة|المستهدف|التحسين|البرامج والأنشطة/, supeval: /رأي|رضا|استطلاع|نظافة|الأمن والسلامة|المبنى|المرافق|التقويم الذاتي|آمن/, rem: /علاج|المتعثر|الفروق|ضعف|التقوية|احتياجات المتعلمين|تقدم|ذوي|القرائية|العددية|نتائج التقويم/,
   circ: /تعاميم|الأنظمة|اللوائح|المرجعيات|نشر|قيم مهنة|إجراءات/, act: /نشاط|أنشطة|برامج|فعاليات|المناسبات|المواهب|إثرائية|غير الصفية|التطوع|الشراكة/,
   "g:duty": /الإشراف|المناوبة|الأمن|السلامة|نظافة|الصيانة/, "g:stlog": /التقنية|الرقمية|المنصات|منصة|التعلم الذاتي/, "g:prep": /التحضير|المناهج|التخطيط للدروس|الاستراتيجيات/, "g:ip": /التحسين|التقويم الذاتي/, "g:trep": /تقارير|الأداء|متابعة/,
-  "g:weekly": /الخطة|خطط|زمنية/, "g:ann": /الأسرة|أولياء|المجتمع|نشر|التواصل/, "g:lv": /مستويات|تشخيص|نتائج|تصنيف/, "g:tt": /الحصص|الجدول|الانتظار|زمن التعلم/, "g:hfx": /الدوام|الالتزام|المساءلة/ };
+  "g:weekly": /الخطة|خطط|زمنية/, "g:ann": /الأسرة|أولياء|المجتمع|نشر|التواصل/, "g:lv": /مستويات|تشخيص|نتائج|تصنيف/, "g:tt": /الحصص|الجدول|الانتظار|زمن التعلم/, "g:hfx": /الدوام|الالتزام|المساءلة/,
+  voice: /رأي|رضا|أولياء|الأسرة|المجتمع|الشكاوى|المقترحات|استطلاع|التواصل|الشراكة/, ack: /الأسرة|أولياء|التواصل|المجتمع|إشعار|الشراكة/ };
 export const evMatch = (key, I) => (I.e || []).map((x, i) => (KW[key] && KW[key].test(x) ? i : -1)).filter(i => i >= 0);
-export const evForInd = I => [...new Set([...(XI[I.id] || []), ...(I.w || []).flatMap(k => KB[k] || [])])].filter(k => EV_B[k]);
+export const evForInd = I => [...new Set([...(XI[I.id] || []), ...(I.w || []).flatMap(k => KB[k] || []), ...["voice", "ack"].filter(k => evMatch(k, I).length)])].filter(k => EV_B[k]);
 // برامج الخطة التشغيلية ← المولّدات
 const XP = { k1_1: ["att", "perfect"], k1_2: ["rem"], k2_1: ["act", "excel"], k3_3: ["supeval", "g:duty"], k3_4: ["supeval"], k4_1: ["act", "perfect"], k4_2: ["act"], k4_3: ["act"], k5_1: ["supeval", "perfect"], k6_1: ["rem"], k6_2: ["rem"], k7_1: ["circ", "opp"], k7_3: ["act"], k8_2: ["g:prep"], k9_1: ["g:stlog"], k9_2: ["g:stlog"], k10_1: ["circ", "opp", "staff"], k10_2: ["opp"] };
 export const evForProg = p => { const s = XP[p.id] || []; if (s.length) return s; const t = String((p.t || "") + (p.ind || "") + (p.goal || "")); const o = []; if (/غياب|حضور|انضباط|تأخر/.test(t)) o.push("att"); if (/علاج|متعثر|ضعف/.test(t)) o.push("rem"); if (/نشاط|فعالي|موهب|تطوع/.test(t)) o.push("act"); if (/معلم|تدريب|مهني/.test(t)) o.push("staff"); return o; };
@@ -245,8 +289,20 @@ export function evPage(g, ctx = {}, sign = {}) {
   <div class="eg-sg"><div>المختص / المسؤول<br><span style="margin-top:8mm">..........................</span></div><div class="st">ختم المدرسة${sign.stamp ? `<img src="${sign.stamp}">` : ""}</div><div>مدير المدرسة<br><b>${esc(ctx.principal ? "أ. " + ctx.principal : "")}</b>${sign.mgr ? `<img src="${sign.mgr}">` : `<span style="margin-top:6mm">..........................</span>`}</div></div>
   <div class="eg-ft"><span>${esc(ctx.school || "")} — شاهد مولّد من بيانات المنصة الفعلية</span><span>تاريخ الإصدار: ${esc(hij(kOf(new Date(g.at || Date.now()))))}</span></div></section>`;
 }
-export const evDoc = (pages, title) => `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(title || "شواهد الموقع")}</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet"><style>body{margin:0;background:#e5e7eb}${EG_CSS}</style></head><body>${pages}</body></html>`;
 
+// شريط أدوات صفحة الشواهد: طباعة/PDF + حفظ كل صفحة صورة PNG (مكتبة html-to-image تُحمَّل عند الطلب)
+export const EV_TOOL = (sel = ".eg-pg") => `<div class="noprint" style="position:sticky;top:0;z-index:9;display:flex;gap:8px;justify-content:center;padding:8px;background:#0b2545;font-family:Tahoma,sans-serif">
+<button onclick="window.print()" style="border:0;border-radius:10px;padding:8px 14px;font-weight:800;cursor:pointer;background:#fff">🖨️ طباعة / حفظ PDF</button>
+<button id="evImgBtn" style="border:0;border-radius:10px;padding:8px 14px;font-weight:800;cursor:pointer;background:#f5d77a">🖼️ حفظ كل صفحة صورة</button></div>
+<style>@media print{.noprint{display:none!important}}</style>
+<script type="module">document.getElementById("evImgBtn").onclick=async()=>{const b=document.getElementById("evImgBtn");b.textContent="⏳ جارٍ التحويل…";try{const m=await import("https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/+esm");const P=[...document.querySelectorAll("${sel}")];for(let i=0;i<P.length;i++){const u=await m.toPng(P[i],{pixelRatio:2,backgroundColor:"#ffffff",cacheBust:true});const a=document.createElement("a");a.href=u;a.download="شاهد-"+(i+1)+".png";document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,400));}b.textContent="✅ تم حفظ "+P.length+" صورة";}catch(e){b.textContent="⚠️ تعذّر التحويل — استخدم الطباعة";}};</script>`;
+export const evDoc = (pages, title) => `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(title || "شواهد الموقع")}</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet"><style>body{margin:0;background:#e5e7eb}${EG_CSS}</style></head><body>${EV_TOOL()}${pages}</body></html>`;
+
+
+// «لقطة من الموقع»: صفحة الشاهد مصغّرة داخل إطار متصفح — تُدرج في تقارير المؤشرات كصورة من القسم
+export const evShot = (g, ctx = {}, sign = {}) => `<figure class="eg-shot"><div class="eg-sb"><i></i><i></i><i></i><span>🔒 منصة المدرسة • ${esc(g.t)}</span></div><div class="eg-sv"><div class="eg-sz">${evPage(g, ctx, sign)}</div></div><figcaption>📸 لقطة من الموقع: ${esc(g.t)}${g.sum ? ` — ${esc(g.sum)}` : ""}</figcaption></figure>`;
+export const EG_SHOT_CSS = `.eg-shot{margin:0;border:1.5px solid #cbd5e1;border-radius:3mm;overflow:hidden;background:#fff;break-inside:avoid}.eg-sb{display:flex;align-items:center;gap:1.2mm;padding:1.5mm 2.5mm;background:#e2e8f0;font-size:7pt;font-weight:800;color:#334155}.eg-sb i{width:2.2mm;height:2.2mm;border-radius:50%;background:#f87171}.eg-sb i:nth-child(2){background:#fbbf24}.eg-sb i:nth-child(3){background:#34d399}.eg-sb span{margin-inline-start:2mm;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.eg-sv{height:128mm;overflow:hidden;position:relative;background:#f1f5f9}.eg-sz{width:210mm;transform:scale(.44);transform-origin:top right;position:absolute;top:0;right:0}.eg-sz .eg-pg{margin:0;box-shadow:none;page-break-after:auto!important;break-after:auto!important}.eg-shot figcaption{font-size:8pt;font-weight:800;color:#0b2545;padding:1.5mm 2.5mm;border-top:1px solid #e2e8f0;background:#f8fafc}`;
 // تشغيل مولّد وحفظ نسخته المجمّدة
 export async function evRunSave(A, key, f, t, by) {
   const B = EV_B[key]; if (!B) return null; const r = await B.run(A, f, t); if (!r || r.empty) return { key, empty: 1, t: B.t };
