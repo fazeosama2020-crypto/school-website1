@@ -497,6 +497,122 @@ async function leadLive() {
   return out;
 }
 
+
+// ══════════ 💎 نبض المدرسة — لوحة فاتحة احترافية أعلى لوحة القيادة (يوم • أسبوع • شهر • عام) ══════════
+const LP_CSS = `
+.lp{position:relative;border-radius:28px;padding:18px 18px 74px;color:#0f2a43;overflow:hidden;isolation:isolate;font-family:inherit;
+ background:radial-gradient(60% 50% at 0% 0%,#e0f2fe 0%,transparent 70%),radial-gradient(50% 60% at 100% 100%,#ccfbf1 0%,transparent 70%),linear-gradient(180deg,#f7fbfe 0%,#eef6fb 100%);
+ box-shadow:0 28px 60px -40px #0b4d6e,0 0 0 1px #dbe9f2,0 1px 0 #fff inset}
+.lp:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;background-image:radial-gradient(#cfe3ee 1px,transparent 1.2px);background-size:18px 18px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 55%);mask-image:linear-gradient(180deg,#000,transparent 55%)}
+.lp-hd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+.lp-moe{display:flex;align-items:center;gap:10px}.lp-moe img{height:54px;width:auto}.lp-moe span{border-inline-start:2px solid #cfe0ea;padding-inline-start:10px;font-size:12.5px;font-weight:800;color:#0f4c64;line-height:1.5}
+.lp-rib{position:relative;justify-self:center;display:flex;align-items:center;gap:14px;padding:12px 34px 14px;color:#fff;border-radius:22px 70px 22px 70px;
+ background:linear-gradient(120deg,#0b3b5c 0%,#0e5a73 45%,#13807f 100%);box-shadow:0 18px 30px -18px #0b3b5c,0 1px 0 #ffffff40 inset;max-width:100%}
+.lp-rib:after{content:"";position:absolute;inset:auto 30px -4px 30px;height:4px;border-radius:9px;background:linear-gradient(90deg,transparent,#e9c45a,#f6dd8f,#e9c45a,transparent)}
+.lp-rib h1{margin:0;font-size:clamp(20px,2.5vw,32px);font-weight:900;line-height:1.3;letter-spacing:-.2px;text-shadow:0 3px 12px #0006}
+.lp-rib i{font-style:normal;font-size:clamp(24px,2.6vw,34px);filter:drop-shadow(0 3px 6px #0005)}
+.lp-lg{width:84px;height:84px;border-radius:50%;padding:4px;background:conic-gradient(from 210deg,#f6dd8f,#c9a227,#fff3c4,#b8860b,#f6dd8f);box-shadow:0 12px 24px -12px #0b3b5c}
+.lp-lg img{width:100%;height:100%;border-radius:50%;background:#fff;object-fit:contain}
+.lp-sky{position:absolute;top:0;right:8%;width:min(420px,40%);height:130px;z-index:-1;opacity:.16;background:url(/brand/skyline.jpg) center bottom/contain no-repeat;mix-blend-mode:multiply;-webkit-mask-image:radial-gradient(ellipse 50% 60% at 50% 60%,#000 35%,transparent 80%);mask-image:radial-gradient(ellipse 50% 60% at 50% 60%,#000 35%,transparent 80%)}
+.lp-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.lp-clk{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e1edf4;border-radius:18px;padding:9px 16px;box-shadow:0 12px 24px -22px #0b3b5c}
+.lp-clk .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#13807f,#0e5a73);color:#fff;font-size:20px}
+.lp-clk b{display:block;font-size:22px;font-weight:900;color:#0b3b5c;font-variant-numeric:tabular-nums}.lp-clk small{font-size:12px;color:#5b7486;font-weight:700}
+.lp-per{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #e1edf4;border-radius:18px;padding:5px;box-shadow:0 12px 24px -22px #0b3b5c}
+.lp-per>span{font-size:12.5px;font-weight:900;color:#0f4c64;padding:0 8px}
+.lp-per button{border:0;background:transparent;font-family:inherit;font-weight:800;font-size:13.5px;color:#3b5566;padding:8px 14px;border-radius:13px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.lp-per button.on{background:linear-gradient(135deg,#13807f,#14a39a);color:#fff;box-shadow:0 8px 16px -10px #13807f}
+.lp-gr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.lp-g{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;text-align:right;border-radius:22px;padding:14px 14px;cursor:pointer;font-family:inherit;color:#0f2a43;overflow:hidden;
+ border:1px solid var(--bd);background:linear-gradient(160deg,#fff 0%,var(--bg) 100%);box-shadow:0 16px 30px -26px #0b3b5c,0 1px 0 #fff inset;transition:transform .25s,box-shadow .25s}
+.lp-g:hover{transform:translateY(-3px);box-shadow:0 24px 36px -26px #0b3b5c}
+.lp-g:before{content:"";position:absolute;top:-40px;left:-40px;width:110px;height:110px;border-radius:50%;background:var(--c);opacity:.09}
+.lp-g .ic{font-size:30px;line-height:1}.lp-g .t{font-size:14.5px;font-weight:900;margin-top:6px}.lp-g .s{font-size:12px;color:#5b7486;font-weight:700;margin-top:3px}
+.lp-row{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.lp-p{border-radius:22px;background:#fff;border:1px solid #e1edf4;box-shadow:0 16px 30px -26px #0b3b5c;overflow:hidden;min-width:0}
+.lp-p h4{margin:0;padding:11px 16px;font-size:14.5px;font-weight:900;color:#fff;display:flex;align-items:center;gap:8px;background:linear-gradient(120deg,#0b3b5c,#0e5a73 55%,#13807f)}
+.lp-p h4 small{margin-inline-start:auto;color:#d5f1ee;font-weight:700;font-size:12px}
+.lp-pb{padding:12px 16px 14px}
+.lp-lv{display:grid;gap:12px}
+.lp-lr{display:grid;grid-template-columns:96px minmax(0,1fr) 50px;gap:10px;align-items:center;font-size:13.5px;font-weight:900}
+.lp-tr{height:12px;border-radius:99px;background:#eaf2f7;overflow:hidden}.lp-tr i{display:block;height:100%;border-radius:99px;margin-inline-start:auto}
+.lp-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.lp-mini button{font-family:inherit;cursor:pointer;color:#0f2a43;border-radius:16px;padding:10px 6px;border:1px solid #e1edf4;background:linear-gradient(170deg,#fff,#f4f9fc);text-align:center;box-shadow:0 10px 20px -18px #0b3b5c}
+.lp-mini .i{font-size:20px}.lp-mini small{display:block;font-size:12px;color:#3b5566;font-weight:800;margin-top:2px}.lp-mini b{display:block;font-size:19px;font-weight:900;color:#0b3b5c}
+.lp-ft{position:absolute;inset:auto 0 0 0;height:62px;display:grid;place-items:center;color:#fff;background:linear-gradient(120deg,#0b3b5c,#0e5a73 50%,#13807f);border-top:3px solid #e9c45a}
+.lp-ft:before{content:"";position:absolute;inset:-26px 0 auto 0;height:28px;background:radial-gradient(60% 100% at 50% 100%,#0e5a73,transparent 70%);opacity:.0}
+.lp-ft b{font-size:clamp(17px,1.9vw,24px);font-weight:800;font-style:italic;display:flex;align-items:center;gap:14px}.lp-ft b:before,.lp-ft b:after{content:"";width:min(160px,12vw);height:1.5px;background:linear-gradient(90deg,transparent,#f6dd8f)}.lp-ft b:after{transform:scaleX(-1)}
+@media(max-width:1000px){.lp-gr{grid-template-columns:repeat(2,minmax(0,1fr))}.lp-row{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.lp{padding:14px 12px 70px}.lp-hd{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.lp-moe{order:3}.lp-rib{padding:10px 18px 12px;border-radius:18px 40px 18px 40px}.lp-bar{justify-content:center}.lp-per{flex-wrap:wrap;justify-content:center}.lp-per>span{display:none}.lp-per button{padding:7px 10px}.lp-g{grid-template-columns:minmax(0,1fr);text-align:center;justify-items:center}.lp-g .ic{display:none}.lp-g svg{order:-1}.lp-lr{grid-template-columns:56px minmax(0,1fr) 44px}.lp-hm{display:none}}
+`;
+const lpCol = p => p == null ? "#94a3b8" : p >= 95 ? "#0f9f6e" : p >= 90 ? "#1d8fd8" : p >= 85 ? "#e0a106" : "#e0533f";
+function LpRing({ v, c, size = 104, txt }) { const sw = 12, R = (size - sw) / 2, C = 2 * Math.PI * R, p = v == null ? 0 : Math.max(0, Math.min(100, v)); const id = "lpr" + Math.random().toString(36).slice(2, 7);
+  return <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: "block", flex: "none" }}><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={c} stopOpacity=".55" /><stop offset="1" stopColor={c} /></linearGradient></defs>
+    <circle cx={size / 2} cy={size / 2} r={R} fill="none" stroke="#e6eef4" strokeWidth={sw} /><circle cx={size / 2} cy={size / 2} r={R} fill="none" stroke={`url(#${id})`} strokeWidth={sw} strokeLinecap="round" strokeDasharray={`${C * p / 100} ${C}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} style={{ transition: "stroke-dasharray 1s" }} />
+    <text x="50%" y="56%" textAnchor="middle" fill="#0f2a43" fontSize={size * .23} fontWeight="900">{txt != null ? txt : v == null ? "—" : maAr(Math.round(v)) + "٪"}</text></svg>; }
+function LpSpark({ pts: D }) {
+  if (D.length < 2) return <div style={{ color: "#94a3b8", fontSize: 13, fontWeight: 700, padding: "40px 0", textAlign: "center" }}>يظهر المنحنى بعد يومين من الرصد</div>;
+  const W = 440, H = 190, p = 26, lo = Math.max(0, Math.floor(Math.min(...D.map(d => d.v)) - 5)), hi = Math.min(100, Math.ceil(Math.max(...D.map(d => d.v)) + 3)), many = D.length > 10;
+  const x = i => W - p - i * (W - 2 * p) / (D.length - 1), y = v => H - 34 - (v - lo) / (hi - lo || 1) * (H - 70);
+  const P = D.map((d, i) => [x(i), y(d.v)]); let line = `M${P[0][0]} ${P[0][1]}`; for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], m = (a + c) / 2; line += ` C${m} ${b} ${m} ${d} ${c} ${d}`; }
+  return <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }}><defs><linearGradient id="lpa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#14a39a" stopOpacity=".28" /><stop offset="1" stopColor="#14a39a" stopOpacity="0" /></linearGradient><linearGradient id="lpl" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stopColor="#e0a106" /><stop offset=".25" stopColor="#14a39a" /><stop offset="1" stopColor="#1d8fd8" /></linearGradient></defs>
+    {P.map((q, i) => !many || i % 2 === 0 ? <line key={"g" + i} x1={q[0]} x2={q[0]} y1={q[1]} y2={H - 30} stroke="#e3edf3" strokeDasharray="3 4" /> : null)}
+    <path d={`${line} L ${P[P.length - 1][0]} ${H - 30} L ${P[0][0]} ${H - 30} Z`} fill="url(#lpa)" /><path d={line} fill="none" stroke="url(#lpl)" strokeWidth="3.5" strokeLinecap="round" />
+    {P.map((q, i) => <g key={i}><circle cx={q[0]} cy={q[1]} r={i === 0 ? 7 : many ? 3.5 : 5.5} fill="#fff" stroke={i === 0 ? "#e0a106" : lpCol(D[i].v)} strokeWidth={i === 0 ? 4 : 3} />{(!many || i % 3 === 0) && <text x={q[0]} y={q[1] - 12} textAnchor="middle" fontSize="13.5" fontWeight="900" fill="#0f2a43">{maAr(Math.round(D[i].v))}٪</text>}{(!many || i % 3 === 0) && <text x={q[0]} y={H - 10} textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#3b5566">{D[i].l}</text>}</g>)}
+    <line x1={p - 6} x2={W - p + 6} y1={H - 30} y2={H - 30} stroke="#cfdde7" /></svg>;
+}
+const lpDays = n => { const out = []; let d = maDate(maWorkDay()); for (let i = 0; i < n * 2 + 10 && out.length < n; i++) { const k = maKey(d); d.setDate(d.getDate() - 1); if (!maOff(k)) out.push(k); } return out; };
+async function lpDetail(keys) { return (await Promise.all(keys.map(async k => { const [att, late] = await Promise.all([maGet(`${MA_ATT}/${k}`), maGet(`${MA_LATE}/${k}`)]); const R = Object.entries(ptObj(att)).filter(([, r]) => r && typeof r === "object"); if (!R.length) return null;
+  const gT = {}, gA = {}; let tot = 0, ab = 0; R.forEach(([ck, r]) => { const lv = String(ck).split("-")[0]; const t = +r.total || 0, a = maArr(r.absent).length; tot += t; ab += a; gT[lv] = (gT[lv] || 0) + t; gA[lv] = (gA[lv] || 0) + a; });
+  return { k, tot, ab, late: Object.keys(ptObj(late)).length, gT, gA }; }))).filter(Boolean); }
+async function lpIndex(from, to, ros) { const I = ptObj(await maGet(MA_IDX)); const size = {}; Object.entries(ptObj(ros)).forEach(([ck, r]) => { const lv = String(ck).split("-")[0]; size[lv] = (size[lv] || 0) + maArr(r && r.students).length; });
+  const keys = Object.keys(I).filter(k => k >= from && k <= to && !maOff(k) && I[k] && +I[k].total).sort().reverse();
+  const late = {}; for (let i = 0; i < keys.length; i += 20) await Promise.all(keys.slice(i, i + 20).map(async k => { try { const r = await fetch(`${FIREBASE_URL}/school/${MA_LATE}/${k}.json?shallow=true`); const j = await r.json(); late[k] = j ? Object.keys(j).length : 0; } catch { late[k] = 0; } }));
+  const sumSize = Object.values(size).reduce((a, b) => a + b, 0) || 1;
+  return keys.map(k => { const x = I[k]; const gA = {}; maArr(x.names).forEach(n => { const lv = String(n.c || "").split("-")[0]; if (lv) gA[lv] = (gA[lv] || 0) + 1; }); const gT = {}; Object.entries(size).forEach(([lv, s]) => { gT[lv] = Math.round(s / sumSize * x.total); }); return { k, tot: +x.total, ab: +x.absent || 0, late: late[k] || 0, gT, gA }; });
+}
+const LP_PER = [["d", "يوم"], ["w", "أسبوع"], ["m", "شهر"], ["y", "عام"]];
+function LeadPulse({ navigate, clock, dayName, hijri, greg, live, unreadMsgs }) {
+  const [per, setPer] = useState(() => { try { return localStorage.getItem("lp-per") || "d"; } catch { return "d"; } }); const [C, setC] = useState({}); const [busy, setBusy] = useState(false);
+  useEffect(() => { try { localStorage.setItem("lp-per", per); } catch {} if (C[per]) return; let a = true; setBusy(true);
+    (async () => { let D;
+      if (per === "d" || per === "w") D = C.w || await lpDetail(lpDays(7));
+      else { const to = maKey(maDate(maWorkDay())); const t = maDate(to); const fromD = per === "m" ? (() => { const x = maDate(to); x.setDate(x.getDate() - 30); return x; })() : new Date(t.getMonth() >= 7 ? t.getFullYear() : t.getFullYear() - 1, 7, 1); D = await lpIndex(maKey(fromD), to, await maGet(MA_ROSTER)); }
+      if (a) setC(o => ({ ...o, [per]: D, ...(per === "d" || per === "w" ? { d: D, w: D } : {}) })); })().catch(() => a && setC(o => ({ ...o, [per]: [] }))).finally(() => a && setBusy(false)); return () => { a = false; }; }, [per]);
+  const D = C[per]; const S = D ? (per === "d" ? D.slice(0, 1) : per === "w" ? D.slice(0, 5) : D) : null;
+  const agg = L => { if (!L || !L.length) return null; const tot = L.reduce((s, x) => s + x.tot, 0), ab = L.reduce((s, x) => s + x.ab, 0), late = L.reduce((s, x) => s + x.late, 0); const gT = {}, gA = {}; L.forEach(x => { Object.entries(x.gT).forEach(([k, v]) => gT[k] = (gT[k] || 0) + v); Object.entries(x.gA).forEach(([k, v]) => gA[k] = (gA[k] || 0) + v); }); return { n: L.length, tot, ab, late, rate: tot ? (1 - ab / tot) * 100 : null, gT, gA, avgTot: tot / L.length }; };
+  const A = agg(S), Wk = agg(C.w ? C.w.slice(0, 5) : null), T0 = C.w && C.w[0], T1 = C.w && C.w[1];
+  const prev = per === "d" && T0 && T1 && T0.tot && T1.tot ? (1 - T0.ab / T0.tot) * 100 - (1 - T1.ab / T1.tot) * 100 : null;
+  const TC = live && live.tch; const tRate = TC && TC.n ? TC.present / TC.n * 100 : null;
+  const best = S && S.length > 1 ? S.reduce((b, x) => x.tot && (1 - x.ab / x.tot) > (1 - b.ab / (b.tot || 1)) ? x : b, S[0]) : null;
+  const pl = { d: "اليوم", w: "الأسبوع", m: "آخر ٣٠ يوماً", y: "العام الدراسي" }[per]; const dl = k => `${maDay(maDate(k))} ${asmHij(maDate(k), false)}`;
+  const punct = A && A.tot ? 100 - A.late / (A.avgTot * A.n) * 100 : null;
+  const cards = [
+    ["attendstats", A && A.rate, `حضور الطلاب — ${pl}`, A ? (per === "d" ? `${maAr(A.tot - A.ab)} من ${maAr(A.tot)}${prev != null ? ` • ${prev >= 0 ? "▲" : "▼"} ${maAr(Math.abs(prev).toFixed(1))}` : ""}` : `متوسط ${maAr(A.n)} يوم دوام`) : busy ? "…" : "لم يُرصد بعد", "🎓", "#1d8fd8", "#e8f4fd", "#cfe6f8"],
+    ["hdisc", tRate, "حضور المعلمين", TC ? `${maAr(TC.present)} من ${maAr(TC.n)} • ${dl(TC.dk)}` : live ? "لم يُرفع بعد" : "…", "🗓️", "#64748b", "#f1f5f9", "#e2e8f0"],
+    per === "d" ? ["attendstats", Wk && Wk.rate, "متوسط حضور الأسبوع", Wk ? `آخر ${maAr(Wk.n)} أيام دوام` : "…", "👥", "#14a39a", "#e6f7f4", "#c8ece6"]
+      : ["attendstats", best && best.tot ? (1 - best.ab / best.tot) * 100 : null, "أعلى يوم حضوراً", best ? dl(best.k) : "…", "🏆", "#14a39a", "#e6f7f4", "#c8ece6"],
+    ["morninglate", punct, per === "d" ? "التأخر الصباحي اليوم" : `التأخر الصباحي — ${pl}`, A ? `${maAr(A.late)} حالة${per !== "d" && A.n ? ` • ${maAr(Math.round(A.late / A.n))} يومياً` : ""} • انضباط ${maAr(Math.round(punct || 0))}٪` : "…", "⏰", "#e0a106", "#fff8e6", "#f6e3b0", per === "d" && A ? maAr(A.late) : null]];
+  const pts = (() => { const L = per === "d" || per === "w" ? (C.w || []).slice(0, 7) : D || []; if (per === "y") { const wk = {}; L.forEach(x => { const d = maDate(x.k); d.setDate(d.getDate() - d.getDay()); const k = maKey(d); const o = wk[k] = wk[k] || { t: 0, a: 0 }; o.t += x.tot; o.a += x.ab; }); return Object.keys(wk).sort().reverse().map(k => ({ v: wk[k].t ? (1 - wk[k].a / wk[k].t) * 100 : 0, l: asmHij(maDate(k), false).split(/[\/\s]/).slice(0, 2).join("/") })); }
+    return L.filter(x => x.tot).map(x => ({ v: (1 - x.ab / x.tot) * 100, l: per === "m" ? maAr(+x.k.slice(8)) : maDay(maDate(x.k)).replace(/^ال/, "") })); })();
+  const GN = { 1: "الأول", 2: "الثاني", 3: "الثالث" }; const GC = { 1: "linear-gradient(270deg,#0f9f6e,#5fd3a8)", 2: "linear-gradient(270deg,#e0a106,#f6cf5a)", 3: "linear-gradient(270deg,#1d6fd8,#6fb5f2)" };
+  const G = A ? ["1", "2", "3"].filter(l => A.gT[l]).map(l => ({ l, r: (1 - (A.gA[l] || 0) / A.gT[l]) * 100 })) : [];
+  return <div className="lp" dir="rtl"><style>{LP_CSS}</style><div className="lp-sky" />
+    <div className="lp-hd"><div className="lp-lg"><img src={SCHOOL_LOGO} alt="شعار المدرسة" /></div>
+      <div className="lp-rib"><h1>{SP.name}</h1><i>🏫</i></div>
+      <div className="lp-moe"><span>{SP.region.replace(/^الإدارة/, "الإدارة")}</span><img src={MOE_LOGO} alt="وزارة التعليم" /></div></div>
+    <div className="lp-bar"><div className="lp-per"><span>عرض البيانات حسب:</span>{LP_PER.map(([k, l]) => <button key={k} className={per === k ? "on" : ""} onClick={() => setPer(k)}>📅 {l}</button>)}{busy && <span>⏳</span>}</div>
+      <div className="lp-clk"><div className="ic">🕰️</div><div><b>{clock}</b><small>{dayName} {hijri} • {greg}</small></div></div></div>
+    <div className="lp-gr">{cards.map(([id, v, t, s, ic, c, bg, bd, txt], i) => <button key={i} className="lp-g" style={{ "--c": c, "--bg": bg, "--bd": bd }} onClick={() => navigate(id)}><div style={{ minWidth: 0 }}><div className="ic">{ic}</div><div className="t">{t}</div><div className="s">{s}</div></div><LpRing v={v} c={c} txt={txt} /></button>)}</div>
+    <div className="lp-row">
+      <div className="lp-p"><h4>📈 حضور الطلاب {per === "y" ? "أسبوعاً بأسبوع" : per === "m" ? "يوماً بيوم" : "خلال آخر أيام الدوام"}<small>{per === "y" ? "العام الدراسي" : per === "m" ? "آخر ٣٠ يوماً" : `آخر ${maAr(Math.min(7, pts.length))} أيام`} • الأحدث يميناً</small></h4><div className="lp-pb">{D ? <LpSpark pts={pts} /> : <div style={{ height: 160 }} />}</div></div>
+      <div className="lp-p"><h4>🏫 الحضور حسب الصف<small>{pl}</small></h4><div className="lp-pb"><div className="lp-lv">{G.length ? G.map(x => <div key={x.l} className="lp-lr"><span>{GN[x.l]}<span className="lp-hm"> المتوسط</span></span><div className="lp-tr"><i style={{ width: `${x.r}%`, background: GC[x.l] }} /></div><b style={{ textAlign: "center", color: "#0f2a43" }}>{maAr(Math.round(x.r))}٪</b></div>) : <div style={{ color: "#94a3b8", fontSize: 13, fontWeight: 700 }}>{D ? "لا يوجد رصد" : "…"}</div>}</div>
+        <div className="lp-mini"><button onClick={() => navigate("attendstats")}><div className="i">👥</div><small>{per === "d" ? "غائب اليوم" : "متوسط الغياب يومياً"}</small><b>{A ? maAr(per === "d" ? A.ab : Math.round(A.ab / A.n)) : "—"}</b></button><button onClick={() => navigate("morninglate")}><div className="i">⏰</div><small>{per === "d" ? "متأخر صباحاً" : "تأخر خلال الفترة"}</small><b>{A ? maAr(A.late) : "—"}</b></button><button onClick={() => navigate("messages")}><div className="i">✉️</div><small>رسالة جديدة</small><b>{maAr(unreadMsgs || 0)}</b></button></div></div></div>
+    </div>
+    <div className="lp-ft"><b>معاً .. لبيئة تعليمية متميزة</b></div>
+  </div>;
+}
+
 function LeadDash({ navigate, clock, dayName, hijri, greg, greet, attendRate, totalStudents, unreadMsgs, tN, tPresent, tAbsent, tLate, recentAnn, upcomingAct }) {
   const [live, setLive] = useState(null);
   useEffect(() => { let a = true; leadLive().then(v => a && setLive(v)).catch(() => a && setLive({})); const t = setInterval(() => leadLive().then(v => a && setLive(v)).catch(() => {}), 180000); return () => { a = false; clearInterval(t); }; }, []);
@@ -514,11 +630,7 @@ function LeadDash({ navigate, clock, dayName, hijri, greg, greet, attendRate, to
     <div className="ld-top"><div style={{ flex: "1 1 260px" }}><h1>لوحة قيادة المدرسة</h1><p>متابعة اليوم الدراسي وإدارة أعمال المدرسة • {greet}</p></div><span className="ld-chip">📆 {dayName}</span><span className="ld-chip">🌙 {hijri}</span><span className="ld-chip" style={{ display: "inline-flex" }}><PamQuoteMini /></span></div>
     <HdUpReminder onGo={() => { try { localStorage.setItem("hd-tab", "up"); } catch {} navigate("hdisc"); }} />
     <RetentionAlert />
-    <div className="ld-hd">
-      <div className="ld-id"><div className="ld-lg"><img src={SCHOOL_LOGO} alt="شعار المدرسة" /></div><div style={{ flex: "1 1 240px", minWidth: 0 }}><h2>{/^مدرسة\s/.test(SP.name) ? <>مدرسة <span>{SP.name.replace(/^مدرسة\s+/, "")}</span></> : SP.name}</h2><div className="sl">وزارة التعليم — {SP.region}</div><div className="ld-tags"><b>📘 تعليم</b><b>🏆 تميّز</b><b>🤝 انتماء</b><b>🌱 بناء جيل متميز لوطن طموح</b></div><PamQuote /></div></div>
-      <div className="ld-gl"><div className="ld-clk"><span className="ld-eg" style={ldEgg("#f59e0b", "#fde68a")}><i>🕰️</i></span><div><div className="t">{clock}</div><div className="d">{dayName} • {hijri}<br />الموافق {greg}</div></div></div></div>
-      <div className="ld-st">{[["hdisc", tRate == null ? "—" : `${maAr(tRate)}٪`, "حضور المعلمين (حضوري)", "📈", "#10b981", "#6ee7b7"], ["attendstats", S ? maAr(S.total) : "—", "طالباً حسب الرصد اليومي", "🎓", "#3b82f6", "#93c5fd"], ["messages", maAr(unreadMsgs), "رسالة جديدة", "✉️", "#ec4899", "#f9a8d4"]].map(([id, v, l, ic, a, b]) => <button key={id} className="ld-sb" onClick={() => navigate(id)}><span className="ld-eg" style={ldEgg(a, b)}><i>{ic}</i></span><span><b>{v}</b><small>{l}</small></span></button>)}</div>
-    </div>
+    <LeadPulse navigate={navigate} clock={clock} dayName={dayName} hijri={hijri} greg={greg} live={live} unreadMsgs={unreadMsgs} />
     <div className="ld-q">{Q.map(([id, l, ic, a, b, d]) => <button key={id} className="ld-qb" style={ldEgg(a, b)} onClick={() => navigate(id)}><span className="ld-eg" style={ldEgg(a, b)}><i>{ic}</i></span><span style={{ minWidth: 0 }}><b>{l}</b><small>{d}</small></span><span className="ar">←</span></button>)}</div>
     <div className="ld-k">{K.map(([id, l, v, s, ic, a, b, t], i) => <button key={i} className="ld-kb" style={{ ...ldEgg(a, b), "--t": t }} onClick={() => navigate(id)}><span className="ld-eg" style={ldEgg(a, b)}><i>{ic}</i></span><span><small>{l}</small><b>{v}</b><i className="s">{s}</i></span></button>)}</div>
     <div className="ld-2"><LeadGrades navigate={navigate} />
