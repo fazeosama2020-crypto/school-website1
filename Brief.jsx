@@ -78,7 +78,7 @@ function Curve({ W }) {
     {pts.map((x, i) => <text key={i} x={xs(i)} y={h - 4} textAnchor="middle" fontSize="10" fill="#64748b">{ar(x.k.slice(5).replace("-", "/"))}</text>)}
   </svg><div style={{ display: "flex", gap: 14, justifyContent: "center", fontSize: 12, fontWeight: 700 }}>{ser.map(s => <span key={s.k} style={{ color: s.c }}>● {s.n}</span>)}</div></div>;
 }
-export default function Brief({ me = {}, go, get, put }) {
+export default function Brief({ me = {}, go, get, put, hashId }) {
   const [tab, setTab] = useState("daily"); const [D, setD] = useState({}); const [Wk, setWk] = useState({}); const [sel, setSel] = useState(null);
   const [busy, setBusy] = useState(""); const [msg, setMsg] = useState(""); const [cfg, setCfg] = useState(null);
   const load = async () => { const [a, b, c] = await Promise.all([last("daily", 30), last("weekly", 16), get ? get("school-brief-cfg") : null]); setD(obj(a)); setWk(obj(b)); setCfg(obj(c)); };
@@ -86,9 +86,12 @@ export default function Brief({ me = {}, go, get, put }) {
   const dl = useMemo(() => Object.keys(D).sort().reverse(), [D]), wl = useMemo(() => Object.keys(Wk).sort().reverse(), [Wk]);
   const R = tab === "weekly" ? Wk[sel && Wk[sel] ? sel : wl[0]] : tab === "daily" ? D[sel && D[sel] ? sel : dl[0]] : null;
   const run = async mode => {
-    if (!me.hash) { setMsg("سجّل الدخول بحساب المدير لتحديث التقرير."); return; }
-    setBusy(mode); setMsg("");
-    try { const r = await fetch("/api/brief", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hash: me.hash, mode }) }); const j = await r.json(); if (!j.ok) setMsg(j.msg || "تعذّر التحديث"); else { setMsg(j.ai ? "✅ تم التحليل بالذكاء الاصطناعي" : "✅ تم التحديث (تحليل آلي دون ذكاء اصطناعي — تحقق من مفتاح ANTHROPIC_API_KEY)"); setSel(null); setTab(mode); await load(); } }
+    // التحقق: هوية الدخول، أو رقم السجل المدني يُطلب مرة واحدة ويُحفظ مشفّراً في هذا الجهاز
+    let hash = me.hash; try { hash = hash || localStorage.getItem("brief-h") || ""; } catch {}
+    if (!hash) { const nid = (window.prompt("للتحقق من صلاحية التحليل: أدخل رقم سجلك المدني (مرة واحدة على هذا الجهاز)") || "").trim(); if (!nid) return; if (!hashId) { setMsg("تعذّر التحقق"); return; } hash = await hashId(nid); }
+    setBusy(mode); setMsg("⏳ جارٍ جمع البيانات وتحليلها… قد يستغرق حتى ٣٠ ثانية");
+    try { const r = await fetch("/api/brief", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hash, mode }) });
+      if (r.status === 404) { setMsg("⚠️ لم يُنشر ملف api/brief.js على الخادم بعد — تأكد من رفعه ثم انتظر دقيقتين"); setBusy(""); return; } const j = await r.json(); if (!j.ok) { setMsg("⚠️ " + (j.msg || "تعذّر التحديث")); if (r.status === 403 && !me.hash) try { localStorage.removeItem("brief-h"); } catch {} } else { try { if (!me.hash) localStorage.setItem("brief-h", hash); } catch {} setMsg(j.ai ? "✅ تم التحليل بالذكاء الاصطناعي" : "✅ تم التحديث (تحليل آلي دون ذكاء اصطناعي — تحقق من مفتاح ANTHROPIC_API_KEY)"); setSel(null); setTab(mode); await load(); } }
     catch { setMsg("تعذّر الاتصال بالخادم — هل رُفع الملف api/brief.js؟"); }
     setBusy("");
   };
