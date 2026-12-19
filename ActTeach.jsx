@@ -44,7 +44,7 @@ const ST = { done: ["✔ رُفع التقرير", "#15803d", "#dcfce7"], ret: [
 
 const CSS = `
 .at{display:grid;gap:12px}
-.at-al{border-radius:20px;border:1.5px solid #fecaca;background:linear-gradient(180deg,#fff7f7,#fff);padding:12px 14px;display:grid;gap:8px;box-shadow:0 10px 26px -22px rgba(127,29,29,.6)}
+.at-al{border-radius:20px;border:1.5px solid #fecaca;background:linear-gradient(180deg,#fff7f7,#fff);padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;box-shadow:0 10px 26px -22px rgba(127,29,29,.6)}
 .at-al.ok{border-color:#bbf7d0;background:linear-gradient(180deg,#f0fdf4,#fff)}
 .at-al h4{margin:0;font-size:16px;font-weight:900;color:#7f1d1d;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .at-al.ok h4{color:#166534}

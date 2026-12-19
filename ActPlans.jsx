@@ -29,7 +29,7 @@ const PROGS = (() => { const m = new Map(); LSP_WEEKS.forEach(w => w.rows.forEac
 const TOT = LSP_WEEKS.reduce((a, w) => a + w.rows.length, 0);
 
 const CSS = `
-.ap{direction:rtl;color:#0f172a;display:grid;gap:14px;font-family:inherit}
+.ap{direction:rtl;color:#0f172a;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;font-family:inherit}
 .ap *{box-sizing:border-box}
 .ap-hero{position:relative;overflow:hidden;border-radius:24px;color:#fff;padding:22px 22px 18px;background:linear-gradient(180deg,rgba(6,40,52,.96),rgba(11,58,74,.9) 55%,rgba(11,58,74,.72)),url(/act/cover.jpg) center 78%/cover;box-shadow:0 18px 40px -22px rgba(11,58,74,.9)}
 .ap-hero.oc{background:linear-gradient(180deg,rgba(6,40,52,.97),rgba(20,89,107,.86) 60%,rgba(244,162,89,.55)),url(/act/cover.jpg) center 78%/cover}
