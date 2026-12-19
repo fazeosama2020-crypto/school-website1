@@ -94,7 +94,8 @@ const CSS = `
 .xe-card{background:#fff;border-radius:20px;box-shadow:0 8px 24px -16px rgba(15,23,42,.45);overflow:hidden;border:1px solid #eef2f7}
 .xe-ch{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;border-inline-start:6px solid var(--c)}
 .xe-no{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--c),var(--c2));font-size:15px}
-.xe-chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-weight:900;font-size:11.5px;white-space:nowrap}
+.xe-chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-weight:900;font-size:11.5px;white-space:nowrap;max-width:100%}
+@media(max-width:640px){.xe-chip{white-space:normal;border-radius:12px;line-height:1.5}}
 .xe-it{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px 14px;border-top:1px solid #f1f5f9;align-items:start}
 .xe-it:nth-child(even){background:#fbfcfe}
 .xe-seg{display:inline-flex;border:1.5px solid #e2e8f0;border-radius:12px;overflow:hidden}.xe-seg button{font:inherit;border:0;background:#fff;padding:4px 9px;font-weight:900;font-size:12px;cursor:pointer;color:#475569;white-space:nowrap}
