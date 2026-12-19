@@ -1,1 +1,18 @@
-
+# 🧠 المحلل الذكي: تقرير يومي ١:٢٠ ظهراً (الأحد–الخميس) وتقرير أسبوعي الخميس ١:٤٥ ظهراً — بتوقيت الرياض
+name: school-brief
+on:
+  schedule:
+    - cron: "20 10 * * 0-4"
+    - cron: "45 10 * * 4"
+  workflow_dispatch:
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    steps:
+      - name: report
+        env:
+          K: ${{ secrets.CRON_KEY }}
+          S: ${{ github.event.schedule }}
+        run: |
+          MODE=daily; if [ "$S" = "45 10 * * 4" ]; then MODE=weekly; fi
+          curl -sS --max-time 70 "https://school-website1-sigma.vercel.app/api/brief?mode=$MODE&key=$K" || true
