@@ -128,7 +128,12 @@ module.exports = async function handler(req, res) {
     if (req.method === "POST") { // تحديث يدوي من صفحة المدير
       if (!ALLOWED.includes(origin)) return res.status(403).json({ ok: false, msg: "غير مسموح" });
       const hash = String(b.hash || ""); if (!/^[0-9a-f]{20,}$/i.test(hash)) return res.status(401).json({ ok: false, msg: "سجّل الدخول أولاً" });
-      const st = arr(await fbGet("school-staff2")).find(x => x.idHash === hash); if (!st || !["principal", "deputy", "admin"].includes(st.role)) return res.status(403).json({ ok: false, msg: "التحديث اليدوي للمدير والوكيل فقط" });
+      const OK = ["principal", "deputy", "admin"]; const guess = j => /وكيل/.test(j || "") ? "deputy" : /مدير/.test(j || "") ? "principal" : "";
+      const [S2, L2, RL] = await Promise.all([fbGet("school-staff2"), fbGet("school-license2"), fbGet("school-roles")]);
+      const st = arr(S2).find(x => x.idHash === hash); const le = Object.entries(obj(L2)).find(([, x]) => x && x.idHash === hash);
+      const role = st ? (st.role || guess(st.job)) : le ? (obj(RL)[le[0]] || guess(le[1].job)) : "";
+      if (!st && !le) return res.status(403).json({ ok: false, msg: "رقم السجل المدني غير مسجّل في الموقع" });
+      if (!OK.includes(role)) return res.status(403).json({ ok: false, msg: "التحديث اليدوي للمدير والوكيل فقط" });
       manual = true;
     } else if (process.env.CRON_KEY && q.key !== process.env.CRON_KEY) return res.status(401).json({ ok: false });
     const cfg = obj(await fbGet("school-brief-cfg")); if (cfg.off && !manual) return res.status(200).json({ ok: true, skip: "off" });
