@@ -12096,7 +12096,7 @@ function SchoolWebsiteInner() {
   const extraPages = [...classToolPages, ...reportPages];
   const pageById = Object.fromEntries([...pages, ...classToolPages, ...reportPages].map(p => [p.id, p]));
   const navGroupsAll = [
-    { title:"البحث والإحصائيات", icon:"🔎", color:"#0ea5e9", ids:["statshub","quickadd","attendstats","stusearch","command","pulse","period","gradeanalysis","stulevels","studentperf","absxadm","absref","hdisc","staffdisc","tchreport","monthlyreport","qiyas","datahealth"], feat:1 },
+    { title:"البحث والإحصائيات", icon:"🔎", color:"#0ea5e9", ids:["brief","statshub","quickadd","attendstats","stusearch","command","pulse","period","gradeanalysis","stulevels","studentperf","absxadm","absref","hdisc","staffdisc","tchreport","monthlyreport","qiyas","datahealth"], feat:1 },
     { title:"التميز", icon:"🏆", color:"#d4a017", ids:["excel","poll","honorboard","certificates","perfect"], feat:1 },
     { title:"التقويم الخارجي والتشغيلية والتحسين", icon:"🎯", color:"#c9a227", ids:["exteval","opplan","ipadmin","eesup","supeval","initiatives"], feat:1 },
     { title:"الخطط", icon:"📘", color:"#16a34a", ids:["weeklyplan","termplan","dplan","lessonrecommend","remedial"] },
@@ -12111,7 +12111,7 @@ function SchoolWebsiteInner() {
   const navGroups = navGroupsAll.map(g => ({ ...g, ids: g.ids.filter(id => !admOff[id] && !admUi.hide.includes(id)) }));
   const admFavItems = admUi.fav.filter(id => pageById[id] && !admOff[id] && !admUi.hide.includes(id)).map(id => { const g = navGroupsAll.find(x => x.ids.includes(id)); return { id, ic: pageById[id].icon, label: pageById[id].label, c: g ? g.color : "#0b2545" }; });
   const admGroupsC = navGroupsAll.map(g => ({ title: g.title, icon: g.icon, items: g.ids.filter(id => pageById[id] && !admOff[id]).map(id => ({ id, ic: pageById[id].icon, label: pageById[id].label, locked: id === "settings" || id === "schoolsetup" })) })).filter(g => g.items.length);
-  const ADM_PICK = { "مدير": ["command", "datahealth", "morningattend", "gradebook", "circulars", "schoolsetup"], "وكيل": ["morningattend", "morninglate", "absaction", "behavior", "command", "datahealth"] };
+  const ADM_PICK = { "مدير": ["brief", "command", "datahealth", "morningattend", "gradebook", "circulars", "schoolsetup"], "وكيل": ["morningattend", "morninglate", "absaction", "behavior", "command", "datahealth"] };
   const admOverlays = <>{admTour && <Tour name={user && user.name} roleLbl={user && user.role} onDone={() => { setAdmTour(false); if (!admUi.tour) admUi.doneTour(); }} onPick={it => navigate(it.id)}
       picks={(ADM_PICK[user && user.role] || ADM_PICK["مدير"]).filter(id => pageById[id] && !admOff[id]).map(id => ({ id, ic: pageById[id].icon, label: pageById[id].label }))}
       steps={[{ ic: "🏫", t: "لوحة إدارة المدرسة", d: "القائمة الجانبية تجمع أقسام الموقع في ست مجموعات: الحضور، والطلاب، والمعلمون، والتواصل، والأنشطة، والتقارير. ابحث عن أي أداة باسمها من خانة البحث أعلاها." },
