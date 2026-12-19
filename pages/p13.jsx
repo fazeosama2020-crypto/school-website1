@@ -1033,6 +1033,8 @@ function TeacherAccountsSection() {
 
 function TeacherAnalyticsTab({ attSummary, assemblyDays, myPerfResult, myReports,
   presentDays, absentDays, lateDays, excusedDays, totalLateMins, asmPresent, asmAbsent }) {
+  const perfResult = myPerfResult || null; // نتيجة استمارة الأداء للمعلم
+  const perfData = (perfResult && Array.isArray(perfResult.domainDetails) ? perfResult.domainDetails : []).map(d => ({ label: `${d.icon || ""} ${d.title || ""}`.trim(), color: d.color || "#1d4ed8", value: +d.scoreFor100 || 0, weight: +d.weight || 0 }));
 
   const totalDays = attSummary.length || 5;
 
@@ -3765,7 +3767,7 @@ function TeacherPerformanceEvalPage() {
               </div>
               {/* الاسم */}
               <div style={{flex:1,minWidth:0}}>
-                <div style={{fontWeight:800,fontSize:14,color:"#1e293b",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
+                <div style={{fontWeight:800,fontSize:14,color:"#1e293b",lineHeight:1.45,overflowWrap:"anywhere"}}>
                   {teacher}
                 </div>
                 {isDone && (

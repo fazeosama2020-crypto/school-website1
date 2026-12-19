@@ -1492,7 +1492,7 @@ function BoldVisitorBadge({ pageKey }) {
   );
 }
 
-function PublicAnnouncementsPage({ announcements, siteFont, onLogin, onTeacherPortal, onParentPortal, onStudentRaffle, onSuggestions }) {
+function PublicAnnouncementsPage({ announcements, siteFont, onLogin, onTeacherProfile, onTeacherPortal, onParentPortal, onStudentRaffle, onSuggestions }) {
   const cIcons = { "تعاميم": "📜", "إعلانات": "📢", "تدريب": "🎓", "اجتماعات": "🤝" };
   const priorityColor = { "عاجل": "bg-red-100 text-red-700", "مهم": "bg-amber-100 text-amber-700", "عادي": "bg-gray-100 text-gray-600" };
   const [showLogin, setShowLogin] = useState(false);

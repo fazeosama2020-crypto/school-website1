@@ -2841,6 +2841,7 @@ function AttendancePage({ teachers, setTeachers, saveTeachers, week, setWeek, sa
         <td style="color:#dc2626;font-weight:bold">${absCount||"—"}</td></tr>`;
     }).join("");
 
+    const w = window.open("", "_blank"); if (!w) return;
     w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>ملخص الأسبوع</title>
     <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Noto Sans Arabic',Arial,sans-serif;padding:24px;direction:rtl}
     .header{text-align:center;margin-bottom:16px;padding-bottom:10px;border-bottom:3px solid #7c3aed}
