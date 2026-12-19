@@ -1460,6 +1460,114 @@ function NqTimeCell({ tm, n }) { if (!tm) return <span style={{ color: "#cbd5e1"
       {tos > 0 && <span style={{ background: "#f1f5f9", color: "#475569", borderRadius: 6, padding: "0 5px" }}>⌛ {maAr(tos)} بلا إجابة</span>}
       {fast && <span style={{ background: "#ede9fe", color: "#6d28d9", borderRadius: 6, padding: "0 5px" }}>⚡ سريع جداً</span>}</div></div>; }
 
+
+// 📊 لوحة النتائج الاحترافية (تبويب الرسوم البيانية) — تصميم إحصائي متكامل يناسب الجوال والكمبيوتر
+const ND_CSS = `
+.nd{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;direction:rtl}
+.nd *{box-sizing:border-box}
+.nd-hero{background:radial-gradient(120% 140% at 100% 0%,#1d4ed8 0%,#1e3a8a 45%,#0b1f4d 100%);border-radius:22px;padding:18px;color:#fff;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;position:relative;overflow:hidden;box-shadow:0 18px 40px -22px #1e3a8a}
+.nd-hero:after{content:"";position:absolute;width:280px;height:280px;border-radius:50%;left:-90px;bottom:-140px;background:radial-gradient(circle,#fbbf2433,transparent 65%)}
+.nd-hero h2{margin:0;font-size:17px;font-weight:900;line-height:1.5}
+.nd-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.nd-ch span{background:#ffffff1a;border-radius:99px;padding:4px 10px;font-size:12px;color:#e2e8f0;font-weight:700}.nd-ch b{color:#fff}
+@media(max-width:720px){.nd-ch{justify-content:center}}.nd-hero p{margin:4px 0 0;color:#cbd5e1;font-size:13px;line-height:1.8}
+.nd-kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px;position:relative;z-index:1}
+.nd-kp>div{background:#ffffff14;border:1px solid #ffffff26;border-radius:14px;padding:9px 8px;text-align:center}
+.nd-kp b{display:block;font-size:20px;font-weight:900}.nd-kp small{font-size:11px;color:#cbd5e1;font-weight:700}
+.nd-c{background:#fff;border-radius:20px;padding:16px;border:1px solid #e8edf5;box-shadow:0 6px 24px -18px #0f172a;min-width:0}
+.nd-h{display:flex;align-items:center;gap:8px;margin-bottom:12px}.nd-h b{font-size:15.5px;color:#0f172a;font-weight:900;flex:1}.nd-h small{color:#94a3b8;font-weight:700;font-size:11.5px}
+.nd-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.nd-sb{display:grid;gap:12px}
+.nd-s{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center}
+.nd-s .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:21px}
+.nd-s .nm{font-weight:900;font-size:14px;color:#0f172a;display:flex;justify-content:space-between;gap:6px}
+.nd-s .nm em{font-style:normal;color:#94a3b8;font-size:11.5px;font-weight:700}
+.nd-trk{position:relative;height:14px;border-radius:99px;background:#eef2f7;margin-top:6px;overflow:hidden}
+.nd-trk i{position:absolute;inset:0 0 0 auto;border-radius:99px;transition:width .8s}
+.nd-trk u{position:absolute;top:-2px;bottom:-2px;width:2px;background:#0f172a55}
+.nd-s .v{font-size:22px;font-weight:900;min-width:58px;text-align:center}
+.nd-lg{display:grid;gap:7px;align-content:center}
+.nd-lg div{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:13px;font-weight:800}
+.nd-lg span{width:12px;height:12px;border-radius:4px}.nd-lg em{font-style:normal;color:#94a3b8;font-size:11.5px}
+.nd-cl{display:grid;gap:10px}
+.nd-cr{display:grid;grid-template-columns:30px 62px minmax(0,1fr) 52px;gap:8px;align-items:center}
+.nd-cr .rk{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:13px;background:#f1f5f9;color:#475569}
+.nd-cr .cn{font-weight:900;font-size:14px}
+.nd-cr .bx{display:grid;gap:4px}
+.nd-cr .cov{height:5px;border-radius:9px;background:#eef2f7;overflow:hidden}.nd-cr .cov i{display:block;height:100%;background:#38bdf8;border-radius:9px;margin-inline-start:auto}
+.nd-cr .pv{font-weight:900;font-size:16px;text-align:center}
+.nd-hm{display:grid;gap:12px}
+.nd-hm .row b{font-size:13px;color:#334155;display:block;margin-bottom:6px}
+.nd-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
+.nd-t{border-radius:11px;padding:6px 2px;text-align:center;color:#fff;font-weight:900;font-size:13px;line-height:1.2;cursor:default;position:relative}
+.nd-t small{display:block;font-size:10px;opacity:.85;font-weight:700}
+.nd-key{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;font-weight:800;color:#64748b}.nd-key span{display:inline-flex;gap:5px;align-items:center}.nd-key i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.nd-sk{display:grid;gap:9px}
+.nd-skr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 46px;gap:10px;align-items:center;font-size:13px;font-weight:800}
+.nd-skr .bar{height:12px;border-radius:99px;background:#eef2f7;overflow:hidden}.nd-skr .bar i{display:block;height:100%;border-radius:99px;margin-inline-start:auto}
+.nd-pp{display:grid;gap:6px}
+.nd-p{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border-radius:12px;font-size:13.5px}
+.nd-p .n{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-weight:900;font-size:12px}
+.nd-p b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nd-p em{font-style:normal;color:#64748b;font-size:11.5px;font-weight:700;margin-inline-start:6px}
+@media(max-width:720px){.nd-g2{grid-template-columns:minmax(0,1fr)}.nd-hero{grid-template-columns:minmax(0,1fr);text-align:center}.nd-hero svg{justify-self:center}.nd-kp{grid-template-columns:repeat(2,minmax(0,1fr))}.nd-cr{grid-template-columns:28px 52px minmax(0,1fr) 46px}}
+`;
+const ndCol = p => p >= 90 ? "#15803d" : p >= 80 ? "#2563eb" : p >= 70 ? "#7c3aed" : p >= 60 ? "#ea580c" : p >= 50 ? "#dc2626" : "#991b1b";
+const ND_SUBJ_IC = n => /رياض/.test(n) ? ["🧮", "#eef2ff", "#4f46e5"] : /علوم/.test(n) ? ["🔬", "#ecfdf5", "#059669"] : /إنجليز|انجليز|English/i.test(n) ? ["🔤", "#fff7ed", "#ea580c"] : /عرب|لغتي|قراءة/.test(n) ? ["📖", "#fdf2f8", "#db2777"] : ["📘", "#f0f9ff", "#0284c7"];
+function NdRing({ v, size = 132, sw = 13, label, sub, col }) {
+  const R = (size - sw) / 2, C = 2 * Math.PI * R, p = Math.max(0, Math.min(100, v || 0)), c = col || ndCol(p);
+  return <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ position: "relative", zIndex: 1, flex: "none" }}><defs><linearGradient id={"ndg" + size} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fde68a" /><stop offset="1" stopColor={c} /></linearGradient></defs>
+    <circle cx={size / 2} cy={size / 2} r={R} fill="none" stroke="#ffffff22" strokeWidth={sw} /><circle cx={size / 2} cy={size / 2} r={R} fill="none" stroke={`url(#ndg${size})`} strokeWidth={sw} strokeLinecap="round" strokeDasharray={`${C * p / 100} ${C}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+    <text x="50%" y="47%" textAnchor="middle" fill="#fff" fontSize={size * .24} fontWeight="900">{maAr(Math.round(p))}٪</text><text x="50%" y="66%" textAnchor="middle" fill="#cbd5e1" fontSize={size * .09} fontWeight="700">{label}</text>{sub && <text x="50%" y="78%" textAnchor="middle" fill="#fbbf24" fontSize={size * .085} fontWeight="900">{sub}</text>}</svg>;
+}
+function NdDonut({ items, total }) {
+  const S = 150, R = 56, sw = 22, C = 2 * Math.PI * R; let acc = 0; const T = total || items.reduce((a, x) => a + x.v, 0) || 1;
+  return <svg width={S} height={S} viewBox={`0 0 ${S} ${S}`} style={{ flex: "none" }}><circle cx={S / 2} cy={S / 2} r={R} fill="none" stroke="#f1f5f9" strokeWidth={sw} />
+    {items.filter(x => x.v).map((x, i) => { const L = C * x.v / T; const el = <circle key={i} cx={S / 2} cy={S / 2} r={R} fill="none" stroke={x.c} strokeWidth={sw} strokeDasharray={`${Math.max(0, L - 2)} ${C}`} strokeDashoffset={-acc} transform={`rotate(-90 ${S / 2} ${S / 2})`} />; acc += L; return el; })}
+    <text x="50%" y="48%" textAnchor="middle" fontSize="28" fontWeight="900" fill="#0f172a">{maAr(T)}</text><text x="50%" y="63%" textAnchor="middle" fontSize="11" fontWeight="800" fill="#94a3b8">طالباً</text></svg>;
+}
+function NdHist({ pcs, avg, med }) {
+  const W = 420, H = 230, pl = 6, pr = 6, pt = 26, pb = 30, B = 10, cnt = Array.from({ length: B }, (_, i) => pcs.filter(p => i === 9 ? p >= 90 : p >= i * 10 && p < i * 10 + 10).length), M = Math.max(1, ...cnt), bw = (W - pl - pr) / B;
+  const x = v => W - pr - (v / 100) * (W - pl - pr); const y = v => H - pb - v / M * (H - pt - pb);
+  const pts = cnt.map((c, i) => [x(i * 10 + 5), y(c)]); const path = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  return <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }}>
+    <defs><linearGradient id="ndhg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6366f1" stopOpacity=".9" /><stop offset="1" stopColor="#6366f1" stopOpacity=".25" /></linearGradient></defs>
+    <rect x={x(60)} y={pt - 6} width={x(0) - x(60)} height={H - pt - pb + 6} fill="#fef2f2" rx="8" /><text x={(x(60) + x(0)) / 2} y={pt + 8} textAnchor="middle" fontSize="12" fontWeight="800" fill="#ef4444">منطقة الإخفاق (&lt;٦٠٪)</text>
+    {cnt.map((c, i) => { const X = x(i * 10 + 10) + 3, w = bw - 6; return <g key={i}><rect x={X} y={y(c)} width={w} height={Math.max(0, H - pb - y(c))} rx="7" fill={c ? "url(#ndhg)" : "#eef2f7"} />{c > 0 && <text x={X + w / 2} y={y(c) - 5} textAnchor="middle" fontSize="12" fontWeight="900" fill="#312e81">{maAr(c)}</text>}<text x={X + w / 2} y={H - 10} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#64748b">{maAr(i * 10)}+</text></g>; })}
+    <path d={path} fill="none" stroke="#f59e0b" strokeWidth="2.5" strokeLinejoin="round" opacity=".8" />
+    {[[avg, "المتوسط", "#0f172a"], [med, "الوسيط", "#059669"]].map(([v, l, c], i) => <g key={l}><line x1={x(v)} x2={x(v)} y1={pt - 4} y2={H - pb} stroke={c} strokeWidth="2" strokeDasharray="5 4" /><rect x={x(v) - 40} y={i ? 36 : 4} width="80" height="22" rx="11" fill={c} /><text x={x(v)} y={i ? 51 : 19} textAnchor="middle" fontSize="12.5" fontWeight="900" fill="#fff">{l} {maAr(Math.round(v))}٪</text></g>)}
+    <line x1={pl} x2={W - pr} y1={H - pb} y2={H - pb} stroke="#cbd5e1" /></svg>;
+}
+function NqDash({ D }) {
+  const { F, pcs, avg, med, sd, passN, target, miss, subj, lvItems, byCls, qAll, SKL, skP, sorted, ck, ttl } = D;
+  const passP = F.length ? Math.round(passN / F.length * 100) : 0, covP = target ? Math.min(100, Math.round(F.length / target * 100)) : 0, g = nqGrade(avg);
+  const best = sorted.slice(0, 5), weak = [...sorted].reverse().slice(0, 5).filter(r => !best.includes(r));
+  const cls = [...byCls].filter(x => x.d).sort((a, b) => b.a - a.a);
+  const bySub = {}; qAll.filter(x => x.n).forEach(x => (bySub[x.s] = bySub[x.s] || []).push(x));
+  const hard = qAll.filter(x => x.n && x.p < 50).length, mid = qAll.filter(x => x.n && x.p >= 50 && x.p < 80).length, easy = qAll.filter(x => x.n && x.p >= 80).length;
+  const skl = SKL.map(k => ({ k, v: skP(k, F) })).filter(x => x.v != null).sort((a, b) => a.v - b.v);
+  return <div className="nd"><style>{ND_CSS}</style>
+    <div className="nd-hero"><NdRing v={avg} label="متوسط الأداء" sub={g.label} />
+      <div style={{ minWidth: 0, position: "relative", zIndex: 1 }}><h2>{ttl}</h2><div className="nd-ch"><span>👥 اختبر <b>{maAr(F.length)}</b> من {maAr(Math.max(target, F.length))}</span><span>📍 الوسيط <b>{maAr(Math.round(med))}٪</b></span><span>↔️ التشتت <b>±{maAr(sd.toFixed(1))}</b> {sd < 10 ? "متقارب" : sd < 18 ? "معتدل" : "كبير"}</span></div>
+        <div className="nd-kp"><div><b style={{ color: "#86efac" }}>{maAr(passP)}٪</b><small>نسبة النجاح</small></div><div><b style={{ color: "#7dd3fc" }}>{maAr(covP)}٪</b><small>نسبة التغطية</small></div><div><b style={{ color: "#fde68a" }}>{maAr(sorted.length ? nqPct(sorted[0]) : 0)}٪</b><small>أعلى درجة</small></div><div><b style={{ color: "#fca5a5" }}>{maAr(miss)}</b><small>لم يختبروا</small></div></div></div></div>
+
+    {Object.keys(subj).length > 0 && <div className="nd-c"><div className="nd-h"><b>📚 الأداء في كل مادة</b><small>الخط الرأسي = حد النجاح ٦٠٪</small></div><div className="nd-sb">{Object.entries(subj).map(([n, o]) => { const v = Math.round(o.t / o.m * 100), [ic, bg, c] = ND_SUBJ_IC(n); return <div key={n} className="nd-s"><div className="ic" style={{ background: bg }}>{ic}</div><div style={{ minWidth: 0 }}><div className="nm"><span>{n}</span><em>{nqGrade(v).label} • {maAr(o.c)} طالباً</em></div><div className="nd-trk"><i style={{ width: `${v}%`, background: `linear-gradient(270deg,${c},${c}99)` }} /><u style={{ right: "60%" }} /></div></div><div className="v" style={{ color: ndCol(v) }}>{maAr(v)}٪</div></div>; })}</div></div>}
+
+    <div className="nd-g2">
+      <div className="nd-c"><div className="nd-h"><b>🏅 توزيع المستويات</b></div><div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", justifyContent: "center" }}><NdDonut items={lvItems} total={F.length} /><div className="nd-lg" style={{ flex: "1 1 150px" }}>{lvItems.map(x => <div key={x.l}><span style={{ background: x.c }} /><b>{x.l}</b><b style={{ color: x.c }}>{maAr(x.v)}</b><em>{maAr(F.length ? Math.round(x.v / F.length * 100) : 0)}٪</em></div>)}</div></div></div>
+      <div className="nd-c"><div className="nd-h"><b>📈 توزيع الدرجات</b><small>عدد الطلاب في كل فئة</small></div><NdHist pcs={pcs} avg={avg} med={med} /></div>
+    </div>
+
+    {!ck && cls.length > 0 && <div className="nd-c"><div className="nd-h"><b>🏫 ترتيب الفصول</b><small>الشريط الأزرق الرفيع = نسبة من اختبر</small></div><div className="nd-cl">{cls.map((x, i) => <div key={x.k} className="nd-cr"><div className="rk" style={i < 3 ? { background: ["#fbbf24", "#cbd5e1", "#fdba74"][i], color: "#0f172a" } : {}}>{i < 3 ? ["🥇", "🥈", "🥉"][i] : maAr(i + 1)}</div><div className="cn">{nqCls(x.k)}<div style={{ fontSize: 11, color: "#94a3b8", fontWeight: 700 }}>{maAr(x.d)}/{maAr(x.n)}</div></div><div className="bx"><div className="nd-trk" style={{ marginTop: 0 }}><i style={{ width: `${x.a}%`, background: `linear-gradient(270deg,${ndCol(x.a)},${ndCol(x.a)}aa)` }} /><u style={{ right: "60%" }} /></div><div className="cov"><i style={{ width: `${x.n ? Math.min(100, x.d / x.n * 100) : 0}%` }} /></div></div><div className="pv" style={{ color: ndCol(x.a) }}>{maAr(Math.round(x.a))}٪</div></div>)}</div></div>}
+
+    {Object.keys(bySub).length > 0 && <div className="nd-c"><div className="nd-h"><b>🧩 خريطة الأسئلة</b><small>{maAr(hard)} صعب • {maAr(mid)} متوسط • {maAr(easy)} متقن</small></div>
+      <div className="nd-key" style={{ marginBottom: 10 }}>{[["#15803d", "٨٠٪ فأكثر"], ["#2563eb", "٧٠–٧٩"], ["#ea580c", "٥٠–٦٩"], ["#dc2626", "أقل من ٥٠ — أعد شرحه"]].map(([c, l]) => <span key={l}><i style={{ background: c }} />{l}</span>)}</div>
+      <div className="nd-hm">{Object.entries(bySub).map(([s, L]) => <div key={s} className="row"><b>{ND_SUBJ_IC(s)[0]} {s}</b><div className="nd-tiles">{L.map(x => { const c = x.p >= 80 ? "#15803d" : x.p >= 70 ? "#2563eb" : x.p >= 50 ? "#ea580c" : "#dc2626"; return <div key={x.q.id} className="nd-t" title={`${s} — سؤال ${x.i + 1}: ${String(x.q.text || "سؤال صورة").replace(/[\u202A-\u202E]/g, "").slice(0, 120)}\nأجاب صحيحاً ${x.p}٪ من ${x.n}`} style={{ background: `linear-gradient(160deg,${c},${c}cc)` }}><small>س{maAr(x.i + 1)}</small>{maAr(x.p)}</div>; })}</div></div>)}</div></div>}
+
+    {skl.length > 0 && <div className="nd-c"><div className="nd-h"><b>🎯 المهارات من الأضعف إلى الأقوى</b></div><div className="nd-sk">{skl.map(x => <div key={x.k} className="nd-skr"><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={x.k}>{x.k}</span><div className="bar"><i style={{ width: `${x.v}%`, background: ndCol(x.v) }} /></div><b style={{ color: ndCol(x.v), textAlign: "center" }}>{maAr(x.v)}٪</b></div>)}</div></div>}
+
+    {sorted.length > 1 && <div className="nd-g2">{[[best, "🌟 الأعلى أداءً", "#15803d", "#f0fdf4"], [weak, "🤝 يحتاجون دعماً", "#dc2626", "#fef2f2"]].map(([L, t, c, b]) => <div key={t} className="nd-c"><div className="nd-h"><b style={{ color: c }}>{t}</b></div><div className="nd-pp">{L.map((r, i) => <div key={i} className="nd-p" style={{ background: b }}><div className="n" style={{ background: c, color: "#fff" }}>{maAr(i + 1)}</div><b>{r.name}<em>{nqCls(r.ck)}</em></b><b style={{ color: c }}>{maAr(nqPct(r))}٪</b></div>)}</div></div>)}</div>}
+  </div>;
+}
+
 function NqResults({ exams, ros, onBack, by, first, lim }) {
   const [eid, setEid] = useState(first || (exams[0] ? exams[0].id : "")); const [R, setR] = useState(null); const [tab, setTab] = useState("charts"); const [ck, setCk] = useState("");
   const [srt, setSrt] = useState("p"); const [q2, setQ2] = useState(""); const [pp, setPp] = useState(null); const [rep, setRep] = useState(null); const [repBusy, setRepBusy] = useState(false); const [repErr, setRepErr] = useState("");
@@ -1523,7 +1631,7 @@ ${JSON.stringify(data)}
   const print = () => { let sv = {}; try { sv = JSON.parse(localStorage.getItem("nq-print") || "{}"); } catch {} setPp({ ...NQ_PDEF, ...sv, cks: ck ? [ck] : null, mode: ck ? "all" : (sv.mode || "all") }); };
   const doPrint = () => { try { const { cks, ...keep } = pp; localStorage.setItem("nq-print", JSON.stringify(keep)); } catch {} nqPrintReport(ex, (R || []).filter(r => !lim || lim.cks.includes(r.ck)), R || [], ros, tcls, rep, by, pp); };
   const Card = ({ t, children, x }) => <div className="nq-card">{<div style={{ display: "flex", alignItems: "center", gap: 8 }}><b style={{ color: "#1e3a8a", flex: 1 }}>{t}</b>{x}</div>}{children}</div>;
-  return <div className="grid gap-3">
+  return <div className="grid gap-3" style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
     <div style={{ background: "linear-gradient(135deg,#1e3a8a,#2563eb)", borderRadius: 14, padding: "14px 18px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, color: "#fff" }}><div><p style={{ color: "#fbbf24", fontSize: 13, fontWeight: 900, margin: 0 }}>{NQ_SCHOOL}</p><b style={{ fontSize: 17 }}>📊 تقرير وتحليل النتائج</b></div><div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button className="nq-b nq-ghost" onClick={onBack}>→ رجوع</button><button className="nq-b" style={{ background: "#0ea5e9", color: "#fff" }} onClick={csv} disabled={!F.length}>⬇️ Excel</button><button className="nq-b" style={{ background: "#16a34a", color: "#fff" }} onClick={print} disabled={!R}>🖨️ طباعة التقرير</button></div></div>
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}><select className="nq-inp" value={eid} onChange={e => { setEid(e.target.value); setCk(""); }}>{exams.map(x => <option key={x.id} value={x.id}>{x.title}</option>)}</select><select className="nq-inp" value={ck} onChange={e => setCk(e.target.value)}><option value="">كل الفصول المستهدفة</option>{tcls.map(k => <option key={k} value={k}>{nqCls(k)}</option>)}</select></div>
     {pp && <div className="nq-modal" onClick={() => setPp(null)}><div className="nq-card" style={{ maxWidth: 620, width: "100%", maxHeight: "92vh", overflow: "auto", display: "grid", gap: 12 }} onClick={e => e.stopPropagation()}>
@@ -1542,19 +1650,9 @@ ${JSON.stringify(data)}
     </div></div>}
     <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>{[["charts", "📊 الرسوم البيانية"], ["table", "📋 جدول النتائج"], ["ai", "🧠 التقرير التحليلي"], ["cls", "🏫 الفصول"], ["q", "❓ تحليل الأسئلة"], ["plan", "📌 ماذا أعيد شرحه؟"], ["stu", "👤 تحليل الطلاب"], ...(SKL.length ? [["sk", "🎯 المهارات"]] : []), ["miss", `⏳ لم يختبروا (${maAr(missing.length)})`]].map(([k, l]) => <button key={k} className={`nq-tab ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}>{l}</button>)}</div>
     {R === null ? <div className="nq-card" style={{ textAlign: "center", color: "#94a3b8" }}>⏳ جاري تحميل النتائج…</div> : <>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(118px,1fr))", gap: 8 }}>{[["👥", "المختبرون", maAr(F.length), `من ${maAr(target)}`, "#1d4ed8", "#dbeafe"], ["📊", "المتوسط", maAr(avg.toFixed(1)) + "٪", `الوسيط ${maAr(Math.round(med))}٪`, "#166534", "#dcfce7"], ["✅", "نسبة النجاح", (F.length ? maAr(Math.round(passN / F.length * 100)) : "٠") + "٪", `${maAr(passN)} طالب ≥ ٦٠٪`, "#0f766e", "#ccfbf1"], ["🎯", "التغطية", (target ? maAr(Math.round(F.length / target * 100)) : "٠") + "٪", `متبقٍ ${maAr(missing.length)}`, "#d97706", "#fef3c7"], ["🏅", "المستوى العام", F.length ? nqGrade(avg).label : "—", `تشتت ±${maAr(sd.toFixed(1))}`, "#6b21a8", "#f3e8ff"]].map(([i, l, v, s, c, b]) => <div key={l} style={{ background: b, borderRadius: 12, padding: "10px 8px", textAlign: "center" }}><div style={{ fontSize: 18 }}>{i}</div><small style={{ color: "#64748b", fontWeight: 800 }}>{l}</small><div style={{ fontSize: 19, fontWeight: 900, color: c }}>{v}</div>{s && <small style={{ color: "#94a3b8", fontWeight: 700 }}>{s}</small>}</div>)}</div>
+      {tab !== "charts" && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(118px,1fr))", gap: 8 }}>{[["👥", "المختبرون", maAr(F.length), `من ${maAr(target)}`, "#1d4ed8", "#dbeafe"], ["📊", "المتوسط", maAr(avg.toFixed(1)) + "٪", `الوسيط ${maAr(Math.round(med))}٪`, "#166534", "#dcfce7"], ["✅", "نسبة النجاح", (F.length ? maAr(Math.round(passN / F.length * 100)) : "٠") + "٪", `${maAr(passN)} طالب ≥ ٦٠٪`, "#0f766e", "#ccfbf1"], ["🎯", "التغطية", (target ? maAr(Math.round(F.length / target * 100)) : "٠") + "٪", `متبقٍ ${maAr(missing.length)}`, "#d97706", "#fef3c7"], ["🏅", "المستوى العام", F.length ? nqGrade(avg).label : "—", `تشتت ±${maAr(sd.toFixed(1))}`, "#6b21a8", "#f3e8ff"]].map(([i, l, v, s, c, b]) => <div key={l} style={{ background: b, borderRadius: 12, padding: "10px 8px", textAlign: "center" }}><div style={{ fontSize: 18 }}>{i}</div><small style={{ color: "#64748b", fontWeight: 800 }}>{l}</small><div style={{ fontSize: 19, fontWeight: 900, color: c }}>{v}</div>{s && <small style={{ color: "#94a3b8", fontWeight: 700 }}>{s}</small>}</div>)}</div>}
       {!F.length && tab !== "miss" && <div className="nq-card" style={{ textAlign: "center", color: "#94a3b8", padding: 30 }}>📭 لا توجد نتائج بعد لهذا الاختبار</div>}
-      {F.length > 0 && tab === "charts" && <>
-        {subjItems.length > 0 && <Card t="📚 متوسط الدرجات لكل مادة (٪)"><NqCols items={subjItems} max={100} unit="٪" /></Card>}
-        {!ck && clsItems.length > 0 && <Card t="🏫 متوسط كل فصل (٪)"><NqCols items={clsItems} max={100} unit="٪" /></Card>}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 10 }}>
-          <Card t="🏅 توزيع المستويات"><NqCols items={lvItems} h={120} /></Card>
-          <Card t="📈 توزيع الدرجات (عدد الطلاب)"><NqCols items={hist} h={120} /></Card>
-        </div>
-        {qItems.length > 0 && <Card t="❓ نسبة الإجابة الصحيحة لكل سؤال (٪)" x={<small style={{ color: "#94a3b8", fontWeight: 700 }}>الأحمر = سؤال صعب</small>}><NqCols items={qItems} max={100} h={120} /></Card>}
-        {!ck && covItems.length > 0 && <Card t="🎯 نسبة من اختبر في كل فصل (٪)"><NqCols items={covItems} max={100} unit="٪" h={100} /></Card>}
-        {sorted.length > 1 && <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>{[[sorted[0], "🥇 الأعلى درجة", "#166534", "#f0fdf4"], [sorted[sorted.length - 1], "📌 يحتاج دعماً", "#dc2626", "#fef2f2"]].map(([r, t, c, b]) => <div key={t} className="nq-card" style={{ border: `2px solid ${c}`, background: b }}><small style={{ color: c, fontWeight: 900 }}>{t}</small><div style={{ fontWeight: 900, fontSize: 15 }}>{r.name}</div><small style={{ color: "#64748b" }}>{nqCls(r.ck)}</small><div style={{ fontSize: 24, fontWeight: 900, color: c }}>{maAr(nqPct(r))}٪</div></div>)}</div>}
-      </>}
+      {F.length > 0 && tab === "charts" && <NqDash D={{ F, pcs, avg, med, sd, passN, target, miss: missing.length, subj, lvItems, byCls, qAll, SKL, skP, sorted, ck, ttl }} />}
       {F.length > 0 && tab === "table" && <div className="nq-card" style={{ padding: 10 }}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}><input className="nq-inp" style={{ flex: "1 1 160px", padding: "7px 10px" }} value={q2} onChange={e => setQ2(e.target.value)} placeholder="🔍 بحث باسم الطالب" /><select className="nq-inp" style={{ width: "auto", padding: "7px 10px" }} value={srt} onChange={e => setSrt(e.target.value)}><option value="p">ترتيب: الأعلى درجة</option><option value="ck">ترتيب: حسب الفصل</option><option value="name">ترتيب: أبجدي</option><option value="t">ترتيب: الأحدث</option></select></div>
         <div style={{ overflowX: "auto" }}><table className="nq-tbl"><thead><tr><th>الترتيب</th><th style={{ textAlign: "right" }}>الطالب</th><th>الفصل</th>{subjN.map(n => <th key={n}>{n}</th>)}<th>المجموع</th><th>النسبة</th><th>المستوى</th><th>⏱️ الزمن</th><th></th></tr></thead><tbody>{tbl.map((r, i) => { const p = nqPct(r); const g = nqGrade(p); const rk = rank.get(r); return <tr key={i}><td><span style={{ display: "inline-grid", placeItems: "center", minWidth: 26, height: 26, borderRadius: 8, background: rk <= 3 ? ["#fbbf24", "#cbd5e1", "#fdba74"][rk - 1] : "#f1f5f9", fontWeight: 900 }}>{maAr(rk)}</span></td><td style={{ textAlign: "right", fontWeight: 800, whiteSpace: "nowrap" }}>{r.name}</td><td style={{ whiteSpace: "nowrap" }}>{nqCls(r.ck)}</td>{subjN.map(n => { const v = (r.res.subjectScores || {})[n]; return <td key={n}>{v ? `${maAr(v.score)}/${maAr(v.maxScore)}` : "—"}</td>; })}<td><b>{maAr(r.res.total)}/{maAr(r.res.maxTotal)}</b></td><td><div style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 80 }}><div className="nq-pbar" style={{ flex: 1, height: 7 }}><div className="nq-pfill" style={{ width: `${p}%`, background: g.color }} /></div><b style={{ color: g.color }}>{maAr(p)}٪</b></div></td><td><span className="nq-badge" style={{ background: g.bg, color: g.color, whiteSpace: "nowrap" }}>{g.label}</span></td><td style={{ whiteSpace: "nowrap" }}><NqTimeCell tm={r.tm} n={Object.keys(r.ans || {}).length} /></td><td><button title="حذف النتيجة للسماح بإعادة الاختبار" style={{ border: "none", background: "#fef2f2", color: "#dc2626", borderRadius: 7, padding: "3px 8px", cursor: "pointer", fontWeight: 800, fontSize: 12 }} onClick={async () => { if (!window.confirm(`حذف نتيجة ${r.name} للسماح بإعادة الاختبار؟`)) return; await fetch(`${FIREBASE_URL}/school/${NQ_RES}/${eid}/${asmK(r.ck + "_" + (r.sid || r.name))}.json`, { method: "DELETE" }).catch(() => {}); setR(x => x.filter(y => y !== r)); }}>↺</button></td></tr>; })}</tbody></table></div>
