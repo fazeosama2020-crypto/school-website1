@@ -1521,8 +1521,82 @@ async function hfxParseExcel(file) {
   return [...out.values()];
 }
 
+
+// 📊 لوحة أداء نماذج متابعة الدوام — مؤشرات المنجز والمعلق ومراحل العمل وتوزيع النماذج
+const HXD_CSS = `
+.hxd{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.hxd-hero{border-radius:24px;padding:18px;color:#fff;position:relative;overflow:hidden;background:radial-gradient(70% 120% at 100% 0%,#34d39955,transparent 60%),radial-gradient(60% 100% at 0% 100%,#fbbf2440,transparent 60%),linear-gradient(135deg,#0b3d36,#0f5c50 55%,#115e59);box-shadow:0 24px 48px -30px #0b3d36}
+.hxd-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,#ffffff12 50%,transparent 60%);background-size:250% 100%;animation:hxdSh 8s linear infinite}
+@keyframes hxdSh{from{background-position:150% 0}to{background-position:-100% 0}}
+.hxd-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;position:relative;z-index:1}
+.hxd-kp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.hxd-kp>button{font-family:inherit;cursor:pointer;color:#fff;text-align:center;border-radius:16px;padding:10px 6px;background:#ffffff14;border:1px solid #ffffff26;box-shadow:0 1px 0 #ffffff30 inset;transition:transform .2s}
+.hxd-kp>button:hover{transform:translateY(-2px);background:#ffffff22}
+.hxd-kp b{display:block;font-size:24px;font-weight:900;line-height:1.2}.hxd-kp small{font-size:11.5px;font-weight:800;color:#d1fae5}
+.hxd-c{background:#fff;border:1px solid #e6eef0;border-radius:22px;padding:16px;box-shadow:0 14px 30px -26px #0b3d36;min-width:0}
+.hxd-h{display:flex;align-items:center;gap:8px;margin-bottom:12px}.hxd-h b{font-size:15px;font-weight:900;color:#0f2f2a;flex:1}.hxd-h small{font-size:11.5px;color:#94a3b8;font-weight:700}
+.hxd-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hxd-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;position:relative}
+.hxd-st{position:relative;text-align:center;padding:12px 6px 10px;cursor:pointer;font-family:inherit;border:0;background:transparent}
+.hxd-st .dot{width:54px;height:54px;border-radius:18px;margin:0 auto;display:grid;place-items:center;font-size:22px;background:var(--bg);color:var(--c);box-shadow:0 0 0 4px #fff,0 10px 20px -12px var(--c);position:relative;z-index:1}
+.hxd-st b{display:block;font-size:22px;font-weight:900;color:var(--c);margin-top:6px}.hxd-st small{font-size:11.5px;font-weight:800;color:#475569}
+.hxd-flow:before{content:"";position:absolute;top:39px;right:10%;left:10%;height:4px;border-radius:9px;background:linear-gradient(270deg,#94a3b8,#38bdf8,#a78bfa,#f59e0b,#22c55e);opacity:.45}
+.hxd-bar{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr) 64px;gap:10px;align-items:center;font-size:13px;font-weight:800;margin-bottom:9px}
+.hxd-trk{height:12px;border-radius:99px;background:#eef3f5;overflow:hidden;display:flex;flex-direction:row-reverse}
+.hxd-trk i{display:block;height:100%}
+.hxd-lg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;font-weight:800;color:#64748b;margin-bottom:10px}.hxd-lg span{display:inline-flex;align-items:center;gap:5px}.hxd-lg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.hxd-ag{display:grid;gap:6px}
+.hxd-a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-radius:14px;border:1px solid #f1f5f9;background:linear-gradient(90deg,#fff,#fafcfd);cursor:pointer;font-family:inherit;text-align:start}
+.hxd-a:hover{border-color:#cbd5e1}.hxd-a .d{font-size:12px;font-weight:900;padding:3px 10px;border-radius:99px}
+.hxd-tl{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;align-items:end;height:150px;padding-top:18px}
+.hxd-tl>div{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:flex-end;height:100%}
+.hxd-tl .col{width:min(42px,80%);border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,#14b8a6,#0f766e);position:relative;box-shadow:0 8px 16px -10px #0f766e}
+.hxd-tl .col u{position:absolute;inset:auto 0 0 0;border-radius:0 0 4px 4px;background:#fbbf24;text-decoration:none}
+.hxd-tl b{font-size:12.5px;color:#0f2f2a}.hxd-tl small{font-size:11px;color:#64748b;font-weight:800}
+@media(max-width:820px){.hxd-g2{grid-template-columns:minmax(0,1fr)}.hxd-top{grid-template-columns:minmax(0,1fr);justify-items:center}.hxd-kp{grid-template-columns:repeat(3,minmax(0,1fr));width:100%}}
+@media(max-width:520px){.hxd-flow{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:8px}.hxd-flow:before{display:none}.hxd-kp{grid-template-columns:repeat(2,minmax(0,1fr))}.hxd-bar{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 52px}}
+`;
+function HxdRing({ v, size = 132 }) { const sw = 13, R = (size - sw) / 2, C = 2 * Math.PI * R, p = Math.max(0, Math.min(100, v || 0));
+  return <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flex: "none" }}><defs><linearGradient id="hxdg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fde68a" /><stop offset="1" stopColor="#34d399" /></linearGradient></defs><circle cx={size / 2} cy={size / 2} r={R} fill="none" stroke="#ffffff22" strokeWidth={sw} /><circle cx={size / 2} cy={size / 2} r={R} fill="none" stroke="url(#hxdg)" strokeWidth={sw} strokeLinecap="round" strokeDasharray={`${C * p / 100} ${C}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+    <text x="50%" y="48%" textAnchor="middle" fill="#fff" fontSize="30" fontWeight="900">{maAr(Math.round(p))}٪</text><text x="50%" y="66%" textAnchor="middle" fill="#a7f3d0" fontSize="11.5" fontWeight="800">نسبة الإنجاز</text></svg>; }
+function HfxDash({ cases, onOpen, onFilter }) {
+  const N = cases.length, cnt = f => cases.filter(f).length;
+  const done = cnt(c => c.st === "closed" || c.st === "ack"), wait = cnt(c => ["sent", "opened"].includes(c.st)), rep = cnt(c => c.st === "replied"), drf = cnt(c => c.st === "draft"), far = cnt(c => c.faris), noF = N - far;
+  const prog = N ? (done + rep * .5) / N * 100 : 0;
+  const flow = [["draft", drf], ["sent", cnt(c => c.st === "sent")], ["opened", cnt(c => c.st === "opened")], ["replied", rep], ["closed", done]];
+  const day = 864e5, now = Date.now(); const age = c => Math.floor((now - (c.sentAt || c.at || now)) / day);
+  const aging = cases.filter(c => ["sent", "opened", "replied", "draft"].includes(c.st)).map(c => ({ c, a: age(c) })).filter(x => x.a >= 2).sort((a, b) => b.a - a.a).slice(0, 6);
+  const byF = Object.entries(cases.reduce((o, c) => { const k = c.f || "?"; const x = o[k] = o[k] || { n: 0, d: 0, w: 0, r: 0 }; x.n++; if (c.st === "closed" || c.st === "ack") x.d++; else if (c.st === "replied") x.r++; else x.w++; return o; }, {})).sort((a, b) => b[1].n - a[1].n);
+  const byT = Object.entries(cases.reduce((o, c) => { const k = c.n || "—"; o[k] = (o[k] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 8); const tMax = byT.length ? byT[0][1] : 1;
+  const mon = {}; cases.forEach(c => { const d = c.v && c.v.hd ? maDate(c.v.hd) : new Date(c.at || now); let k = ""; try { k = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { year: "numeric", month: "numeric" }).format(d); } catch { k = d.toISOString().slice(0, 7); } const o = mon[k] = mon[k] || { n: 0, f: 0, d }; o.n++; if (c.faris) o.f++; });
+  const months = Object.entries(mon).sort((a, b) => a[1].d - b[1].d).slice(-6); const mMax = Math.max(1, ...months.map(m => m[1].n));
+  const mName = d => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", { month: "long" }).format(d); } catch { return ""; } };
+  const KP = [["all", N, "إجمالي النماذج"], ["closed", done, "مكتملة"], ["wait", wait, "بانتظار المعلم"], ["rep", rep, "تنتظر مراجعتك"], ["nofaris", noF, "لم تُدخل في فارس"]];
+  return <div className="hxd"><style>{HXD_CSS}</style>
+    <div className="hxd-hero"><div className="hxd-top"><HxdRing v={prog} /><div style={{ minWidth: 0 }}><div style={{ fontSize: 13, fontWeight: 800, color: "#a7f3d0" }}>لوحة الأداء</div><div style={{ fontSize: 19, fontWeight: 900, margin: "2px 0 10px", lineHeight: 1.5 }}>أُنجز {maAr(done)} من {maAr(N)} نموذجاً • أُدخل في فارس {maAr(far)} ({maAr(N ? Math.round(far / N * 100) : 0)}٪)</div>
+      <div className="hxd-kp">{KP.map(([k, v, l]) => <button key={k} onClick={() => onFilter(k)}><b>{maAr(v)}</b><small>{l}</small></button>)}</div></div></div></div>
+
+    <div className="hxd-c"><div className="hxd-h"><b>🔄 مراحل سير النماذج</b><small>اضغط أي مرحلة لعرض نماذجها</small></div><div className="hxd-flow">{flow.map(([k, v]) => { const s = HFX_ST[k]; return <button key={k} className="hxd-st" style={{ "--c": s.c, "--bg": s.bg }} onClick={() => onFilter(k === "closed" ? "closed" : k === "replied" ? "rep" : k)}><div className="dot">{s.ic}</div><b>{maAr(v)}</b><small>{s.l}</small></button>; })}</div></div>
+
+    <div className="hxd-g2">
+      <div className="hxd-c"><div className="hxd-h"><b>📑 النماذج حسب النوع</b></div>
+        <div className="hxd-lg">{[["#16a34a", "مكتمل"], ["#f59e0b", "أعاده المعلم"], ["#38bdf8", "قيد الإجراء"]].map(([c, l]) => <span key={l}><i style={{ background: c }} />{l}</span>)}</div>
+        {byF.map(([k, x]) => { const F = HFX_F[k] || { n: "غير محدد", ic: "📄" }; return <div key={k} className="hxd-bar"><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={F.n}>{F.ic} {F.n}</span><div className="hxd-trk">{[[x.d, "#16a34a"], [x.r, "#f59e0b"], [x.w, "#38bdf8"]].map(([v, c], i) => v ? <i key={i} style={{ width: `${v / x.n * 100}%`, background: c }} /> : null)}</div><b style={{ textAlign: "center", color: "#0f2f2a" }}>{maAr(x.n)}</b></div>; })}</div>
+      <div className="hxd-c"><div className="hxd-h"><b>⏳ معلّقة تحتاج متابعة</b><small>مضى عليها يومان فأكثر</small></div>
+        {!aging.length ? <div style={{ textAlign: "center", padding: "26px 0", color: "#16a34a", fontWeight: 900 }}>✅ لا توجد نماذج متأخرة</div> : <div className="hxd-ag">{aging.map(({ c, a }) => { const s = HFX_ST[c.st] || HFX_ST.draft; const col = a >= 7 ? "#dc2626" : a >= 4 ? "#ea580c" : "#ca8a04"; return <button key={c.id} className="hxd-a" onClick={() => onOpen(c)}><span style={{ fontSize: 18 }}>{(HFX_F[c.f] || {}).ic}</span><span style={{ minWidth: 0 }}><b style={{ fontSize: 13.5, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.n}</b><small style={{ color: s.c, fontWeight: 800, fontSize: 11.5 }}>{s.ic} {s.l} • {(HFX_F[c.f] || {}).n}</small></span><span className="d" style={{ background: col + "18", color: col }}>{maAr(a)} يوم</span></button>; })}</div>}</div>
+    </div>
+
+    <div className="hxd-g2">
+      <div className="hxd-c"><div className="hxd-h"><b>📅 النماذج شهرياً</b><small>الذهبي = أُدخل في فارس</small></div>
+        {months.length ? <div className="hxd-tl" style={{ "--n": months.length }}>{months.map(([k, m]) => <div key={k}><b>{maAr(m.n)}</b><div className="col" style={{ height: Math.max(8, Math.round(m.n / mMax * 110)) }}><u style={{ height: `${m.n ? m.f / m.n * 100 : 0}%` }} /></div><small>{mName(m.d)}</small></div>)}</div> : <div style={{ color: "#94a3b8" }}>لا توجد بيانات</div>}</div>
+      <div className="hxd-c"><div className="hxd-h"><b>👥 الأكثر نماذج</b><small>أعلى ٨ موظفين</small></div>
+        {byT.map(([n, v], i) => <div key={n} className="hxd-bar" style={{ gridTemplateColumns: "26px minmax(0,1.6fr) minmax(0,1.6fr) 36px" }}><span style={{ width: 24, height: 24, borderRadius: 8, display: "grid", placeItems: "center", background: i < 3 ? "#fee2e2" : "#f1f5f9", color: i < 3 ? "#b91c1c" : "#475569", fontSize: 12 }}>{maAr(i + 1)}</span><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n}</span><div className="hxd-trk"><i style={{ width: `${v / tMax * 100}%`, background: "linear-gradient(270deg,#0f766e,#5eead4)", borderRadius: 99 }} /></div><b style={{ textAlign: "center" }}>{maAr(v)}</b></div>)}</div>
+    </div>
+  </div>;
+}
+
 function HfxPage({ by = "الإدارة" }) {
-  const [tab, setTab] = useState("list"); const [cfg, setCfg] = useState(null); const [T, setT] = useState(null); const [cases, setCases] = useState(null);
+  const [tab, setTab] = useState("dash"); const [cfg, setCfg] = useState(null); const [T, setT] = useState(null); const [cases, setCases] = useState(null);
   const [ttT, setTtT] = useState(null); useEffect(() => { maGet(TT_NODE).then(a => setTtT(ttFresh(a))).catch(() => {}); }, []);
   const [ed, setEd] = useState(null); const [pick, setPick] = useState(null); const [q, setQ] = useState(""); const [flt, setFlt] = useState("all"); const [msg, setMsg] = useState(""); const [sig, setSig] = useState(false); const [imp, setImp] = useState(null); const [pe, setPe] = useState(null);
   const toast = t => { setMsg(t); setTimeout(() => setMsg(""), 3200); };
@@ -1567,14 +1641,15 @@ function HfxPage({ by = "الإدارة" }) {
   return <div className="hfx px-2 md:px-6 py-3" dir="rtl"><style>{HFX_CSS}</style>
     <div className="grid gap-3" style={{ maxWidth: 1300, margin: "0 auto" }}>
       <div className="hfx-hero"><h2>📑 نماذج متابعة دوام الموظفين (حضوري)</h2><p>النماذج الرسمية طبق الأصل • تعبئة تلقائية من بيانات المعلمين • إرسال بالواتساب • تعبئة وتوقيع المعلم من جواله</p></div>
-      <div className="hfx-tabs">{[["list", `📂 السجل (${maAr(cases.length)})`], ["new", "➕ نموذج جديد"], ["tch", `👥 المعلمون (${maAr(T.length)})`], ["cfg", "⚙️ الإعدادات"]].map(([k, l]) => <button key={k} className={`hfx-tab ${tab === k || (k === "new" && tab === "ed") ? "on" : ""}`} onClick={() => { setTab(k); setPick(null); }}>{l}</button>)}</div>
+      <div className="hfx-tabs">{[["dash", "📊 لوحة الأداء"], ["list", `📂 السجل (${maAr(cases.length)})`], ["new", "➕ نموذج جديد"], ["tch", `👥 المعلمون (${maAr(T.length)})`], ["cfg", "⚙️ الإعدادات"]].map(([k, l]) => <button key={k} className={`hfx-tab ${tab === k || (k === "new" && tab === "ed") ? "on" : ""}`} onClick={() => { setTab(k); setPick(null); }}>{l}</button>)}</div>
 
+      {tab === "dash" && <HfxDash cases={cases} onOpen={c => { setEd(JSON.parse(JSON.stringify(c))); setTab("ed"); }} onFilter={k => { setFlt(k); setTab("list"); }} />}
       {tab === "list" && <div className="grid gap-2">
         {(() => { const U = (cases || []).filter(c => cmNew(c.id).length); if (!U.length) return null; return <div className="hfx-pane" style={{ borderColor: "#fca5a5", background: "linear-gradient(90deg,#fef2f2,#fff)" }}><b style={{ color: "#991b1b" }}>🔔 تعليقات واعتراضات جديدة من المعلمين ({maAr(U.reduce((a, c) => a + cmNew(c.id).length, 0))})</b>
           <div className="grid gap-1">{U.map(c => { const N = cmNew(c.id); const o = N.some(m => m.k === "obj"); return <button key={c.id} className="hfx-opt" style={{ justifyContent: "space-between" }} onClick={() => { setEd(JSON.parse(JSON.stringify(c))); setTab("ed"); }}><span>{o ? "⚖️" : "💬"} أ. {c.n} — {(HFX_F[c.f] || {}).n}</span><span style={{ fontSize: 12, color: o ? "#b91c1c" : "#0369a1" }}>{maAr(N.length)} جديد • فتح ←</span></button>; })}</div></div>; })()}
         <div className="flex gap-2 flex-wrap items-center">{[["all", "الكل", cases.length], ["draft", "مسودات", cnt("draft")], ["wait", "بانتظار المعلم", cnt("wait")], ["rep", "أعادها المعلم", cnt("rep")], ["ack", "اطّلع", cnt("ack")], ["closed", "مكتملة", cnt("closed")], ["nofaris", "⏳ لم تُدخل في فارس", cnt("nofaris")], ["faris", "☑️ أُدخلت في فارس", cnt("faris")]].map(([k, l, n]) => <button key={k} className={`hfx-tab ${flt === k ? "on" : ""}`} style={{ padding: "5px 12px", fontSize: 12.5 }} onClick={() => setFlt(k)}>{l} {maAr(n)}</button>)}
           <input className="hfx-in" style={{ flex: "1 1 200px", maxWidth: 320 }} value={q} onChange={e => setQ(e.target.value)} placeholder="🔎 بحث باسم المعلم أو النموذج…" /></div>
-        {!L.length ? <div className="hfx-pane" style={{ textAlign: "center", color: "#64748b", fontWeight: 800 }}>لا توجد نماذج بعد. ابدأ من «➕ نموذج جديد».</div> : L.map(c => { const F = HFX_F[c.f] || {}; const s = HFX_ST[c.st] || HFX_ST.draft; return <div key={c.id} className="hfx-row">
+        {!L.length ? <div className="hfx-pane" style={{ textAlign: "center", color: "#64748b", fontWeight: 800 }}>لا توجد نماذج بعد. ابدأ من «➕ نموذج جديد».</div> : L.map(c => { const F = HFX_F[c.f] || {}; const s = HFX_ST[c.st] || HFX_ST.draft; return <div key={c.id} className="hfx-row" style={{ borderInlineStart: `5px solid ${s.c}`, boxShadow: "0 10px 22px -20px #0b3d36" }}>
           <div style={{ width: 44, height: 44, borderRadius: 14, display: "grid", placeItems: "center", fontSize: 22, background: F.c + "18" }}>{F.ic}</div>
           <div style={{ minWidth: 0 }}><b style={{ fontSize: 14.5 }}>{c.n || "—"}</b><div style={{ fontSize: 12.5, fontWeight: 800, color: "#64748b" }}>{F.n} • {hfxHijTxt(c.v && c.v.hd)}</div>
             <div className="flex gap-1 flex-wrap mt-1"><span className="hfx-pill" style={{ background: s.bg, color: s.c }}>{s.ic} {s.l}</span>{c.repAt && <span className="hfx-pill" style={{ background: "#f8fafc", color: "#475569" }}>أُعيد {new Date(c.repAt).toLocaleDateString("ar-SA-u-ca-islamic-umalqura-nu-arab", { day: "numeric", month: "short" })}</span>}{!hfxNid(c.h) && <span className="hfx-pill" style={{ background: "#fff7ed", color: "#9a3412" }} title="رقم الهوية غير محفوظ على هذا الجهاز">🪪 بلا هوية هنا</span>}{hfxCmList(cmA[c.id]).length > 0 && (() => { const N = cmNew(c.id), A = hfxCmList(cmA[c.id]); const o = A.some(m => m.k === "obj"); return <span className="hfx-pill" style={{ background: N.length ? "#b91c1c" : (o ? "#fee2e2" : "#e0f2fe"), color: N.length ? "#fff" : (o ? "#b91c1c" : "#0369a1") }}>{o ? "⚖️ اعتراض" : "💬 تعليق"}{N.length ? ` جديد (${maAr(N.length)})` : ` (${maAr(A.length)})`}</span>; })()}{c.faris && c.faris.at && <span className="hfx-pill" style={{ background: "#dcfce7", color: "#166534" }}>☑️ فارس {new Date(c.faris.at).toLocaleDateString("ar-SA-u-ca-islamic-umalqura-nu-arab", { day: "numeric", month: "short" })}</span>}</div></div>
