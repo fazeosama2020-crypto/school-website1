@@ -374,7 +374,7 @@ const QuranAdmin = React.lazy(() => import("./Quran.jsx").then(m => ({ default: 
 const QuranStudent = React.lazy(() => import("./Quran.jsx").then(m => ({ default: m.QuranStudent })));
 const qrnApi = () => ({ notifyTlw: async (ck, nm, seg) => { try { const [T, c] = await Promise.all([maGet(TT_NODE).then(ttFresh), maGet("school-qrn-cfg")]); const on = Object.keys((c && c.on) || {}); const names = new Set(); const t = T && T.C && T.C[ck]; (Array.isArray(t) ? t : Object.values(t || {})).forEach(d => (Array.isArray(d) ? d : Object.values(d || {})).forEach(cell => { if (Array.isArray(cell) && cell[1] >= 0) { const n = T.T[cell[1]]; if (n && on.includes(n)) names.add(n); } })); if (names.size) pushSend({ to: { names: [...names] }, title: "🎙️ تلاوة جديدة من طالب", body: `${nm} — ${seg}`, url: "/#teacher:quran", tag: "tlw" }); } catch {} }, maGet, maPut, fbPatch, fbRange, MA_ROSTER, MA_META, classes: maClasses, className: maClassName, TT: async () => ttFresh(await maGet(TT_NODE)), ttFind: (T, n) => sttFindMe(T, n), print: printWindow, moeLogo: MOE_LOGO, school: `${SP.name}`, region: `${SP.region}`, principal: `${SP.principal}` });
 const ActCards = React.lazy(() => import("./ActCard.jsx").then(m => ({ default: m.ActCards })));
-const actApi = () => ({ maGet, maPut, fbPatch, print: (actSignLoad(), actPrint), wrapPrint: h => actPdfBar(actSignHtml(h)), signs: () => actSignLoad(true), SigPad: HfxSigPad, school: `${SP.name}`, principal: `${SP.principal}`, mgrSig: async () => { try { return (await vsLoad()).mgr.sig || ""; } catch { return ""; } } });
+const actApi = () => ({ maGet, maPut, fbPatch, print: (actSignLoad(), actPrint), wrapPrint: h => actPdfBar(actSignHtml(h)), signs: () => actSignLoad(true), clean: inkClean, SigPad: HfxSigPad, school: `${SP.name}`, principal: `${SP.principal}`, mgrSig: async () => { try { return (await vsLoad()).mgr.sig || ""; } catch { return ""; } } });
 const PeriodAdmin = React.lazy(() => import("./Period.jsx").then(m => ({ default: m.PeriodAdmin })));
 const PeriodStudent = React.lazy(() => import("./Period.jsx").then(m => ({ default: m.PeriodStudent })));
 // تقرير الطلاب الغائبين والإحالة للموجه الطلابي — يُمرَّر لملف AbsRef.jsx
@@ -397,7 +397,7 @@ const absApi = () => ({ ...extApi(), school: NQ_SCHOOL, region: `${SP.region}`, 
   const list = Object.values(S).filter(o => o.abs.length).map(o => ({ ...o, e: o.ex.length, u: o.abs.length - o.ex.length }));
   return { list, classes: classes.map(c => ({ ck: c.ck, name: maClassName(c.ck) })) };
 } });
-const hpApi = () => ({ ...extApi(), print: (actSignLoad(), actPrint), wrapPrint: h => actPdfBar(actSignHtml(h)), signs: () => actSignLoad(true), school: NQ_SCHOOL, region: `${SP.region}` });
+const hpApi = () => ({ ...extApi(), print: (actSignLoad(), actPrint), wrapPrint: h => actPdfBar(actSignHtml(h)), signs: () => actSignLoad(true), clean: inkClean, school: NQ_SCHOOL, region: `${SP.region}` });
 const tkApi = () => ({ maGet, maPut, school: NQ_SCHOOL, moeLogo: MOE_LOGO, staff: async () => ptVals(await maGet(PT_STAFF)), loadStaff: () => dpApi().loadStaff() });
 function WithTasks({ src, user, children }) {
   const [m, setM] = useState("main");
@@ -415,7 +415,7 @@ const myDayApi = () => ({ maGet, TT_NODE, TT_CFG, TT_LOG, TT_PDF, ttFresh, ttDay
 // ✨ مساعد مَدار: يحسب حقائق الطلاب من مركز القيادة (في المتصفح) — والذكاء الاصطناعي يرى السؤال فقط
 const askApi = hash => ({ hash, cls: ck => maClassName(ck), school: NQ_SCHOOL, logo: SCHOOL_LOGO,
   loadFacts: async () => { const m = await import("./Command.jsx"); const c = { ...m.CMD_DEF, ...ptObj(await maGet(m.CMD_N.CFG)) }; const X = await m.cmdLoadAll(cmdApi(hash), c, () => {}); const R = m.cmdCompute(X, c); R.per = c.per === "year" ? "منذ بداية العام" : `آخر ${maAr(+c.per || 30)} يوماً`; return R; } });
-const apApi = () => ({ maGet, maPut, push: o => pushSend(o), school: NQ_SCHOOL, logo: SCHOOL_LOGO, moeLogo: MOE_LOGO, print: (actSignLoad(), actPrint), wrapPrint: h => actPdfBar(actSignHtml(h)), signs: () => actSignLoad(true), SigPad: HfxSigPad, className: ck => maClassName(ck),
+const apApi = () => ({ maGet, maPut, push: o => pushSend(o), school: NQ_SCHOOL, logo: SCHOOL_LOGO, moeLogo: MOE_LOGO, print: (actSignLoad(), actPrint), wrapPrint: h => actPdfBar(actSignHtml(h)), signs: () => actSignLoad(true), clean: inkClean, SigPad: HfxSigPad, className: ck => maClassName(ck),
   loadStaff: () => dpApi().loadStaff(), mgrSig: async () => { try { return (await vsLoad()).mgr.sig || ""; } catch { return ""; } },
   classes: async () => Object.keys(ptObj(await maGet(MA_ROSTER))).sort((a, b) => a.localeCompare(b, "en", { numeric: true })).map(ck => ({ ck, n: maClassName(ck), lv: MA_LV[+ck.split("-")[0] - 1]?.n || "" })) });
 // النشاط الطلابي داخل بوابة الإداريين ورائد النشاط — يحمّل الأنشطة ويحفظها بنفس عقدة لوحة الإدارة
@@ -1415,21 +1415,55 @@ function loadXLSX() {
 // فتح نافذة طباعة
 // ═══ تواقيع وختم النشاط الطلابي الموحّدة (تُرفع مرة في «ملفات النشاط ← التواقيع والترويسة») ═══
 // تُضاف تلقائياً لكل أوراق النشاط المطبوعة: الخطط، قرارات التكليف، ملفات المعلمين، بطاقات التنفيذ، البرامج الصحية
+// 🖋️ تفريغ التوقيع/الختم من خلفية الورقة (صورة جوال): يبقى الحبر فقط بخلفية شفافة، ويُقصّ على حدوده، ويُعدَّل ميل الختم تلقائياً
+const _inkC = new Map();
+function inkClean(src, opt = {}) {
+  if (!src || typeof src !== "string") return Promise.resolve(src || ""); const key = (opt.deskew ? "d" : "s") + (+opt.rot || 0) + "_" + src.length + src.slice(-40); if (_inkC.has(key)) return _inkC.get(key);
+  const pr = new Promise(ok => { const im = new Image(); im.crossOrigin = "anonymous"; im.onerror = () => ok(src); im.onload = () => { try {
+    const k = Math.min(1, 900 / Math.max(im.width, im.height)); let W = Math.max(1, Math.round(im.width * k)), H = Math.max(1, Math.round(im.height * k));
+    const rq = ((+opt.rot || 0) % 360 + 360) % 360, sw = rq === 90 || rq === 270; const cv = document.createElement("canvas"); cv.width = sw ? H : W; cv.height = sw ? W : H; const x = cv.getContext("2d"); if (rq) { x.translate(cv.width / 2, cv.height / 2); x.rotate(rq * Math.PI / 180); x.drawImage(im, -W / 2, -H / 2, W, H); x.setTransform(1, 0, 0, 1, 0, 0); } else x.drawImage(im, 0, 0, W, H); if (sw) { const t0 = W; W = H; H = t0; } const D = x.getImageData(0, 0, W, H), a = D.data;
+    // صورة شفافة أصلاً (PNG مفرّغ): تُترك كما هي مع القصّ فقط
+    let tr = 0; for (let i = 3; i < a.length; i += 16) if (a[i] < 200) tr++; const already = tr > a.length / 16 * .15;
+    if (!already) { // خلفية محلية لكل منطقة (تعالج الظلال وتفاوت الإضاءة في صور الجوال)
+      const B = Math.max(16, Math.round(Math.max(W, H) / 14)), GX = Math.ceil(W / B), GY = Math.ceil(H / B), G = new Float32Array(GX * GY);
+      for (let gy = 0; gy < GY; gy++) for (let gx = 0; gx < GX; gx++) { const v = []; for (let y = gy * B; y < Math.min(H, gy * B + B); y += 2) for (let X = gx * B; X < Math.min(W, gx * B + B); X += 2) { const i = (y * W + X) * 4; v.push(.299 * a[i] + .587 * a[i + 1] + .114 * a[i + 2]); } v.sort((p, q) => p - q); G[gy * GX + gx] = v.length ? v[Math.floor(v.length * .8)] : 230; }
+      const G2 = new Float32Array(G.length); for (let gy = 0; gy < GY; gy++) for (let gx = 0; gx < GX; gx++) { let m = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = Math.min(GY - 1, Math.max(0, gy + dy)), xx = Math.min(GX - 1, Math.max(0, gx + dx)); m = Math.max(m, G[yy * GX + xx]); } G2[gy * GX + gx] = m; }
+      const bgAt = (X, y) => { const fx = Math.min(GX - 1.001, Math.max(0, X / B - .5)), fy = Math.min(GY - 1.001, Math.max(0, y / B - .5)); const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(GX - 1, x0 + 1), y1 = Math.min(GY - 1, y0 + 1), tx = fx - x0, ty = fy - y0; return (G2[y0 * GX + x0] * (1 - tx) + G2[y0 * GX + x1] * tx) * (1 - ty) + (G2[y1 * GX + x0] * (1 - tx) + G2[y1 * GX + x1] * tx) * ty; };
+      for (let i = 0; i < a.length; i += 4) { const p4 = i / 4, bg = bgAt(p4 % W, Math.floor(p4 / W)); const r = a[i], g = a[i + 1], b = a[i + 2], l = .299 * r + .587 * g + .114 * b, mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx - mn;
+        const col = sat > 38; let s = col ? Math.max((bg - l - 18) / 55, l < bg - 6 ? (sat - 34) / 55 : 0) : Math.min((bg - l - 60) / 45, (150 - l) / 40); s = Math.max(0, Math.min(1, s));
+        if (s < .12) { a[i + 3] = 0; continue; } const dk = .78; a[i] = r * dk; a[i + 1] = g * dk; a[i + 2] = b * dk; a[i + 3] = Math.round(255 * Math.min(1, s * 1.25)); } }
+    // الميل (للختم): زاوية المحور الأكبر لنقاط الحبر
+    let ang = 0; if (opt.deskew) { const P = []; for (let y = 0; y < H; y += 2) for (let X = 0; X < W; X += 2) if (a[(y * W + X) * 4 + 3] > 110) P.push(X, y);
+      if (P.length > 120) { let best = Infinity; for (let dg = -35; dg <= 35; dg += .5) { const t = dg * Math.PI / 180, c = Math.cos(t), sn = Math.sin(t); let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+          for (let q = 0; q < P.length; q += 2) { const u = P[q] * c + P[q + 1] * sn, v = -P[q] * sn + P[q + 1] * c; if (u < a0) a0 = u; if (u > a1) a1 = u; if (v < b0) b0 = v; if (v > b1) b1 = v; }
+          const ar = (a1 - a0) * (b1 - b0) * (1 + Math.abs(dg) / 900); if (ar < best - 1) { best = ar; ang = t; } } if (Math.abs(ang) < .015) ang = 0; } }
+    x.putImageData(D, 0, 0); let src2 = cv;
+    if (ang) { const c = Math.abs(Math.cos(ang)), sn = Math.abs(Math.sin(ang)); const W2 = Math.ceil(W * c + H * sn), H2 = Math.ceil(W * sn + H * c); const r2 = document.createElement("canvas"); r2.width = W2; r2.height = H2; const y2 = r2.getContext("2d"); y2.translate(W2 / 2, H2 / 2); y2.rotate(-ang); y2.drawImage(cv, -W / 2, -H / 2); src2 = r2; }
+    // القصّ على حدود الحبر
+    const c2 = src2.getContext("2d"), W3 = src2.width, H3 = src2.height, d3 = c2.getImageData(0, 0, W3, H3).data; let x0 = W3, y0 = H3, x1 = 0, y1 = 0;
+    for (let y = 0; y < H3; y++) for (let X = 0; X < W3; X++) if (d3[(y * W3 + X) * 4 + 3] > 70) { if (X < x0) x0 = X; if (X > x1) x1 = X; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 <= x0 || y1 <= y0) { ok(src); return; } const pd = Math.round(Math.max(x1 - x0, y1 - y0) * .03) + 2; x0 = Math.max(0, x0 - pd); y0 = Math.max(0, y0 - pd); x1 = Math.min(W3 - 1, x1 + pd); y1 = Math.min(H3 - 1, y1 + pd);
+    const o = document.createElement("canvas"); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; const ox = o.getContext("2d"); ox.drawImage(src2, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+    // الختم الرسمي: شعار الوزارة (كتلة النقاط الكثيفة) في النصف العلوي — إن ظهر في السفلي يُقلب ١٨٠°
+    if (false) { const f = document.createElement("canvas"); f.width = o.width; f.height = o.height; const fx = f.getContext("2d"); fx.translate(o.width, o.height); fx.rotate(Math.PI); fx.drawImage(o, 0, 0); ok(f.toDataURL("image/png")); } else ok(o.toDataURL("image/png"));
+  } catch { ok(src); } }; im.src = src; });
+  _inkC.set(key, pr); return pr;
+}
 let ACT_SIGN_C = null;
 async function actSignLoad(force) { if (!force && ACT_SIGN_C && Date.now() - ACT_SIGN_C.t < 60000) return ACT_SIGN_C;
   try { const [c, v] = await Promise.all([maGet("school-actdocs-cfg").catch(() => null), vsLoad().catch(() => null)]); const o = ptObj(c);
-    ACT_SIGN_C = { t: Date.now(), lead: o.leadSig || "", mgr: o.mgrSig || (v && v.mgr && v.mgr.sig) || "", stamp: o.stamp || "" }; } catch { ACT_SIGN_C = ACT_SIGN_C || { t: Date.now(), lead: "", mgr: "", stamp: "" }; }
+    const [L1, M1, S1] = await Promise.all([inkClean(o.leadSig || ""), inkClean(o.mgrSig || (v && v.mgr && v.mgr.sig) || ""), inkClean(o.stamp || "", { deskew: 1, rot: o.stampRot })]); ACT_SIGN_C = { t: Date.now(), lead: L1, mgr: M1, stamp: S1 }; } catch { ACT_SIGN_C = ACT_SIGN_C || { t: Date.now(), lead: "", mgr: "", stamp: "" }; }
   return ACT_SIGN_C; }
 function actSignHtml(h) { const S = ACT_SIGN_C; if (!S || typeof h !== "string" || !(S.lead || S.mgr || S.stamp)) return h;
   const im = (src, ht) => `<img src="${src}" alt="" style="height:${ht};max-width:46mm;object-fit:contain;display:block;margin:0 auto">`;
-  const stp = (ht, pos) => S.stamp ? `<img src="${S.stamp}" alt="" style="position:absolute;${pos};height:${ht};width:auto;max-width:none;opacity:.9;transform:rotate(-8deg);pointer-events:none;z-index:2">` : "";
+  const stp = (ht, pos) => S.stamp ? `<img src="${S.stamp}" alt="" style="position:absolute;${pos};height:${ht};width:auto;max-width:none;opacity:.95;pointer-events:none;z-index:2">` : "";
   // ١) خانات التواقيع (الخطط/ملفات المعلمين/البرامج الصحية)
   if (S.lead) h = h.replace(/<i><\/i><b>رائد النشاط<\/b>/g, `<i style="height:auto;min-height:9mm;border:0">${im(S.lead, "11mm")}</i><b>رائد النشاط</b>`);
   if (S.mgr || S.stamp) h = h.replace(/<i><\/i><b>مدير المدرسة<\/b>/g, `<i style="height:auto;min-height:9mm;border:0;position:relative">${S.mgr ? im(S.mgr, "11mm") : '<span style="display:block;height:9mm"></span>'}${stp("26mm", "right:100%;top:-9mm")}</i><b>مدير المدرسة</b>`);
   // ٢) قرارات التكليف
   if (S.lead) h = h.replace(/(رائد النشاط<br><span style="color:#0b2d5c">[^<]*<\/span>)<div style="height:[^"]*"><\/div>/g, `$1${im(S.lead, "13mm")}`);
   if (S.mgr) h = h.replace(/(مدير المدرسة<br><span style="color:#0b2d5c">[^<]*<\/span>)<div style="height:[^"]*"><\/div>/g, `$1${im(S.mgr, "13mm")}`);
-  if (S.stamp) h = h.replace(/<div style="width:([^;]*);height:[^;]*;margin:auto;border-radius:50%;border:[^"]*">الختم<\/div>/g, `<img src="${S.stamp}" alt="" style="width:$1;height:auto;margin:auto;display:block;transform:scale(1.3) rotate(-8deg);opacity:.92">`);
+  if (S.stamp) h = h.replace(/<div style="width:([^;]*);height:[^;]*;margin:auto;border-radius:50%;border:[^"]*">الختم<\/div>/g, `<img src="${S.stamp}" alt="" style="width:$1;height:auto;margin:auto;display:block;transform:scale(1.25);opacity:.95">`);
   // ٣) بطاقات تنفيذ البرامج والمسابقات
   if (S.lead) h = h.replace(/(data-k="sigL">التوقيع&nbsp; : <span class="dots"><\/span>)<\/div>/g, `$1<img src="${S.lead}" alt=""></div>`);
   if (S.mgr) h = h.replace(/(<span style="margin-right:14mm">التوقيع: <\/span>)(<span class="st">)/g, `$1<img src="${S.mgr}" alt="">$2`);
@@ -8774,7 +8808,7 @@ function HdUpReminder({ ups, cfg, onGo }) {
 // شعار وزارة التعليم (مقصوص بدون الإطار الأحمر، خلفية شفافة)
 const MOE_LOGO = hfxAbs(moeLogoImg);
 // 🗂️ ملفات النشاط الطلابي الإبداعية
-const adApi = () => ({ maGet, maPut, print: (actSignLoad(), actPrint), wrapPrint: h => actPdfBar(actSignHtml(h)), signs: () => actSignLoad(true), moeLogo: MOE_LOGO, hijri: maHijri, sigReqSend: (n, r) => sigReqSend(n, r), loadStaff: async () => { const [a, l] = await Promise.all([dpApi().loadStaff(), maGet(LIC_NODE)]); return [...new Set([...a, ...Object.values(ptObj(l)).map(x => x && x.name).filter(Boolean)])]; },
+const adApi = () => ({ maGet, maPut, print: (actSignLoad(), actPrint), wrapPrint: h => actPdfBar(actSignHtml(h)), signs: () => actSignLoad(true), clean: inkClean, moeLogo: MOE_LOGO, hijri: maHijri, sigReqSend: (n, r) => sigReqSend(n, r), loadStaff: async () => { const [a, l] = await Promise.all([dpApi().loadStaff(), maGet(LIC_NODE)]); return [...new Set([...a, ...Object.values(ptObj(l)).map(x => x && x.name).filter(Boolean)])]; },
   shallow: async p => { try { const r = await fetch(`${FIREBASE_URL}/school/${p}.json?shallow=true`); return await r.json(); } catch { return null; } },
   mgrSig: async () => { try { return (await vsLoad()).mgr.sig || ""; } catch { return ""; } } });
 // 🗂️ سجل ملاحظات المعلمين
