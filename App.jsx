@@ -1418,12 +1418,12 @@ function loadXLSX() {
 // 🖋️ تفريغ التوقيع/الختم من خلفية الورقة (صورة جوال): يبقى الحبر فقط بخلفية شفافة، ويُقصّ على حدوده، ويُعدَّل ميل الختم تلقائياً
 const _inkC = new Map();
 function inkClean(src, opt = {}) {
-  if (!src || typeof src !== "string") return Promise.resolve(src || ""); const key = (opt.deskew ? "d" : "s") + (+opt.rot || 0) + "_" + src.length + src.slice(-40); if (_inkC.has(key)) return _inkC.get(key);
+  if (!src || typeof src !== "string") return Promise.resolve(src || ""); const key = (opt.deskew ? "d" : "s") + (opt.rot == null ? "a" : +opt.rot) + "_" + src.length + src.slice(-40); if (_inkC.has(key)) return _inkC.get(key);
   const pr = new Promise(ok => { const im = new Image(); im.crossOrigin = "anonymous"; im.onerror = () => ok(src); im.onload = () => { try {
     const k = Math.min(1, 900 / Math.max(im.width, im.height)); let W = Math.max(1, Math.round(im.width * k)), H = Math.max(1, Math.round(im.height * k));
-    const rq = ((+opt.rot || 0) % 360 + 360) % 360, sw = rq === 90 || rq === 270; const cv = document.createElement("canvas"); cv.width = sw ? H : W; cv.height = sw ? W : H; const x = cv.getContext("2d"); if (rq) { x.translate(cv.width / 2, cv.height / 2); x.rotate(rq * Math.PI / 180); x.drawImage(im, -W / 2, -H / 2, W, H); x.setTransform(1, 0, 0, 1, 0, 0); } else x.drawImage(im, 0, 0, W, H); if (sw) { const t0 = W; W = H; H = t0; } const D = x.getImageData(0, 0, W, H), a = D.data;
+    const rq = ((+opt.rot || 0) % 360 + 360) % 360, sw = rq === 90 || rq === 270; const cv = document.createElement("canvas"); cv.width = sw ? H : W; cv.height = sw ? W : H; const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); if (rq) { x.translate(cv.width / 2, cv.height / 2); x.rotate(rq * Math.PI / 180); x.drawImage(im, -W / 2, -H / 2, W, H); x.setTransform(1, 0, 0, 1, 0, 0); } else x.drawImage(im, 0, 0, W, H); if (sw) { const t0 = W; W = H; H = t0; } const D = x.getImageData(0, 0, W, H), a = D.data;
     // صورة شفافة أصلاً (PNG مفرّغ): تُترك كما هي مع القصّ فقط
-    let tr = 0; for (let i = 3; i < a.length; i += 16) if (a[i] < 200) tr++; const already = tr > a.length / 16 * .15;
+    const already = false; // الصورة تُسطَّح على خلفية بيضاء ثم تُنظَّف دائماً (حتى المفرّغة جزئياً)
     if (!already) { // خلفية محلية لكل منطقة (تعالج الظلال وتفاوت الإضاءة في صور الجوال)
       const B = Math.max(16, Math.round(Math.max(W, H) / 14)), GX = Math.ceil(W / B), GY = Math.ceil(H / B), G = new Float32Array(GX * GY);
       for (let gy = 0; gy < GY; gy++) for (let gx = 0; gx < GX; gx++) { const v = []; for (let y = gy * B; y < Math.min(H, gy * B + B); y += 2) for (let X = gx * B; X < Math.min(W, gx * B + B); X += 2) { const i = (y * W + X) * 4; v.push(.299 * a[i] + .587 * a[i + 1] + .114 * a[i + 2]); } v.sort((p, q) => p - q); G[gy * GX + gx] = v.length ? v[Math.floor(v.length * .8)] : 230; }
@@ -1445,14 +1445,14 @@ function inkClean(src, opt = {}) {
     if (x1 <= x0 || y1 <= y0) { ok(src); return; } const pd = Math.round(Math.max(x1 - x0, y1 - y0) * .03) + 2; x0 = Math.max(0, x0 - pd); y0 = Math.max(0, y0 - pd); x1 = Math.min(W3 - 1, x1 + pd); y1 = Math.min(H3 - 1, y1 + pd);
     const o = document.createElement("canvas"); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; const ox = o.getContext("2d"); ox.drawImage(src2, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
     // الختم الرسمي: شعار الوزارة (كتلة النقاط الكثيفة) في النصف العلوي — إن ظهر في السفلي يُقلب ١٨٠°
-    if (false) { const f = document.createElement("canvas"); f.width = o.width; f.height = o.height; const fx = f.getContext("2d"); fx.translate(o.width, o.height); fx.rotate(Math.PI); fx.drawImage(o, 0, 0); ok(f.toDataURL("image/png")); } else ok(o.toDataURL("image/png"));
+    if (opt.deskew && opt.rot == null && o.height > o.width * 1.15) { const f = document.createElement("canvas"); f.width = o.height; f.height = o.width; const fx = f.getContext("2d"); fx.translate(f.width / 2, f.height / 2); fx.rotate(-Math.PI / 2); fx.drawImage(o, -o.width / 2, -o.height / 2); ok(f.toDataURL("image/png")); } else if (false) { const f = document.createElement("canvas"); f.width = o.width; f.height = o.height; const fx = f.getContext("2d"); fx.translate(o.width, o.height); fx.rotate(Math.PI); fx.drawImage(o, 0, 0); ok(f.toDataURL("image/png")); } else ok(o.toDataURL("image/png"));
   } catch { ok(src); } }; im.src = src; });
   _inkC.set(key, pr); return pr;
 }
 let ACT_SIGN_C = null;
 async function actSignLoad(force) { if (!force && ACT_SIGN_C && Date.now() - ACT_SIGN_C.t < 60000) return ACT_SIGN_C;
   try { const [c, v] = await Promise.all([maGet("school-actdocs-cfg").catch(() => null), vsLoad().catch(() => null)]); const o = ptObj(c);
-    const [L1, M1, S1] = await Promise.all([inkClean(o.leadSig || ""), inkClean(o.mgrSig || (v && v.mgr && v.mgr.sig) || ""), inkClean(o.stamp || "", { deskew: 1, rot: o.stampRot })]); ACT_SIGN_C = { t: Date.now(), lead: L1, mgr: M1, stamp: S1 }; } catch { ACT_SIGN_C = ACT_SIGN_C || { t: Date.now(), lead: "", mgr: "", stamp: "" }; }
+    const [L1, M1, S1] = await Promise.all([inkClean(o.leadSig || ""), inkClean(o.mgrSig || (v && v.mgr && v.mgr.sig) || ""), inkClean(o.stamp || "", { deskew: 1, rot: o.stampRot })]); ACT_SIGN_C = { t: Date.now(), lead: L1, mgr: M1, stamp: S1, raw: { lead: o.leadSig || "", mgr: o.mgrSig || (v && v.mgr && v.mgr.sig) || "", stamp: o.stamp || "", rot: o.stampRot } }; } catch { ACT_SIGN_C = ACT_SIGN_C || { t: Date.now(), lead: "", mgr: "", stamp: "" }; }
   return ACT_SIGN_C; }
 function actSignHtml(h) { const S = ACT_SIGN_C; if (!S || typeof h !== "string" || !(S.lead || S.mgr || S.stamp)) return h;
   const im = (src, ht) => `<img src="${src}" alt="" style="height:${ht};max-width:46mm;object-fit:contain;display:block;margin:0 auto">`;
@@ -11613,7 +11613,7 @@ function SchoolWebsiteInner() {
   // رابط مباشر لخدمة داخل البوابة (من الإشعارات): ‎#teacher:circd‎ أو ‎#staff:mytasks‎
   const [hubView, setHubView] = useState(() => { const h = window.location.hash.replace("#", ""); const m = h.match(/^(teacher|staff):(\w+)$/); return m ? m[2] : null; });
   useEffect(() => { const f = () => { const h = window.location.hash.replace("#", ""); const m = h.match(/^(teacher|staff)(?::(\w+))?$/); if (m) { setHubPortal(m[1]); setHubView(m[2] || null); } else if (h === "marji" || h === "qiraa" || h === "zyara") setHubPortal(h); }; window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
-  const [hubPortal, setHubPortal] = useState(() => { const h = window.location.hash.replace("#", "").replace(/^(teacher|staff):\w+$/, "$1"); return ["teacher", "staff", "parent", "weekly", "late", "visits", "duty", "nafes", "treasure", "rwt", "marji", "zyara", "qiraa", "voice", "dutysign"].includes(h) ? h : /^termplan(-[\w]+)?$/.test(h) ? h : /^jadwal(-\d-\d+)?$/.test(h) ? h : /^supv-[a-z0-9]+$/.test(h) ? h : ""; });
+  const [hubPortal, setHubPortal] = useState(() => { const h = window.location.hash.replace("#", "").replace(/^(teacher|staff):\w+$/, "$1"); return ["teacher", "staff", "parent", "weekly", "late", "visits", "duty", "nafes", "treasure", "rwt", "marji", "zyara", "qiraa", "voice", "dutysign"].includes(h) ? h : /^nafes-[\w-]+$/.test(h) ? "nafes" : /^termplan(-[\w]+)?$/.test(h) ? h : /^jadwal(-\d-\d+)?$/.test(h) ? h : /^supv-[a-z0-9]+$/.test(h) ? h : ""; });
   const [directAnnId, setDirectAnnId] = useState(() => {
     const h = window.location.hash.replace("#","");
     return h.startsWith("ann-") ? h.replace("ann-","") : null;
@@ -12133,7 +12133,7 @@ function SchoolWebsiteInner() {
     { title:"البحث والإحصائيات", icon:"🔎", color:"#0ea5e9", ids:["brief","statshub","quickadd","attendstats","stusearch","command","pulse","period","studentperf","absxadm","absref","hdisc","staffdisc","tchreport","monthlyreport","qiyas","datahealth"], feat:1 },
     { title:"التميز", icon:"🏆", color:"#d4a017", ids:["excel","poll","honorboard","certificates","perfect"], feat:1 },
     { title:"التقويم الخارجي والتشغيلية والتحسين", icon:"🎯", color:"#c9a227", ids:["exteval","opplan","ipadmin","eesup","supeval","initiatives"], feat:1 },
-    { title:"الاختبارات والتدريبات ونتائج الطلاب", icon:"📝", color:"#e11d48", ids:["nafes","central","nafsbooks","treasureadm","diag","assessment","quiz","dailyquiz","readlab","readweak","remedial","gradebook","formative","moesheet","gradeanalysis","stulevels"], feat:1 },
+    { title:"الاختبارات والتدريبات ونتائج الطلاب", icon:"📝", color:"#e11d48", ids:["nafes","central","nafsbooks","treasureadm","diag","assessment","quiz","dailyquiz","readlab","readweak","remedial","gradebook","formative","moesheet","gradeanalysis","stulevels"] },
     { title:"الخطط", icon:"📘", color:"#16a34a", ids:["weeklyplan","termplan","dplan","lessonrecommend"] },
     { title:"السجلات", icon:"🗂️", color:"#9333ea", ids:["tchnotes","stlogins","achrec","comreg","pgrec","pfadm","teacherreports","trepadm","audit"] },
     { title:"الحضور والدوام", icon:"🗓️", color:"#0d9488", ids:["quickadd","liveops","holidays","morningboard","morningattend","attendstats","morninglate","asmfollow","admtasks","duty","periodfollow","periodnotes","attendance","student-absence","absfix","absaction","studentexcuses"] },
