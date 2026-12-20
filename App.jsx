@@ -12096,17 +12096,18 @@ function SchoolWebsiteInner() {
   const extraPages = [...classToolPages, ...reportPages];
   const pageById = Object.fromEntries([...pages, ...classToolPages, ...reportPages].map(p => [p.id, p]));
   const navGroupsAll = [
-    { title:"البحث والإحصائيات", icon:"🔎", color:"#0ea5e9", ids:["brief","statshub","quickadd","attendstats","stusearch","command","pulse","period","gradeanalysis","stulevels","studentperf","absxadm","absref","hdisc","staffdisc","tchreport","monthlyreport","qiyas","datahealth"], feat:1 },
+    { title:"البحث والإحصائيات", icon:"🔎", color:"#0ea5e9", ids:["brief","statshub","quickadd","attendstats","stusearch","command","pulse","period","studentperf","absxadm","absref","hdisc","staffdisc","tchreport","monthlyreport","qiyas","datahealth"], feat:1 },
     { title:"التميز", icon:"🏆", color:"#d4a017", ids:["excel","poll","honorboard","certificates","perfect"], feat:1 },
     { title:"التقويم الخارجي والتشغيلية والتحسين", icon:"🎯", color:"#c9a227", ids:["exteval","opplan","ipadmin","eesup","supeval","initiatives"], feat:1 },
-    { title:"الخطط", icon:"📘", color:"#16a34a", ids:["weeklyplan","termplan","dplan","lessonrecommend","remedial"] },
+    { title:"الاختبارات والتدريبات ونتائج الطلاب", icon:"📝", color:"#e11d48", ids:["nafes","central","nafsbooks","treasureadm","diag","assessment","quiz","dailyquiz","readlab","readweak","remedial","gradebook","formative","moesheet","gradeanalysis","stulevels"], feat:1 },
+    { title:"الخطط", icon:"📘", color:"#16a34a", ids:["weeklyplan","termplan","dplan","lessonrecommend"] },
     { title:"السجلات", icon:"🗂️", color:"#9333ea", ids:["tchnotes","stlogins","achrec","comreg","pgrec","pfadm","teacherreports","trepadm","audit"] },
     { title:"الحضور والدوام", icon:"🗓️", color:"#0d9488", ids:["quickadd","liveops","holidays","morningboard","morningattend","attendstats","morninglate","asmfollow","admtasks","duty","periodfollow","periodnotes","attendance","student-absence","absfix","absaction","studentexcuses"] },
-    { title:"الطلاب", icon:"🎓", color:"#2563eb", ids:["central","forms","stunotes","uniform","quran","notices","ualerts","readlab","gradebook","diag","nafes","treasureadm","nafsbooks","behavior","conduct","students","formative","studentclassify","readweak","assessment","quiz","dailyquiz","raffle","luckywheel"] },
+    { title:"الطلاب", icon:"🎓", color:"#2563eb", ids:["forms","stunotes","uniform","quran","notices","ualerts","behavior","conduct","students","studentclassify","raffle","luckywheel"] },
     { title:"المعلمون", icon:"👨‍🏫", color:"#7c3aed", ids:["tvoice","plcr","classvisits","peerx","prepadm","teacherperfeval","perfresults","teachereval","prolicense","aiteacher","lessonprep","strategies"] },
     { title:"التواصل والإعلام", icon:"📣", color:"#db2777", ids:["meet","parentinbox","portals","announcements","messages","sms","broadcast","suggestions"] },
     { title:"الأنشطة والفعاليات", icon:"🎉", color:"#d97706", ids:["stumeet","stuvisits","activities","healthplan","gallery","meetings","committeemeeting"] },
-    { title:"التقارير والأدوات العامة", icon:"📊", color:"#475569", ids:["moesheet","talent","voice","madrasati","execweek","rmtadm","report","surveys","circulars","circdaily","hfx","timetable","smarttt","lcover","sbsign","tint","ttnow","trash","schoolsetup","settings"] },
+    { title:"التقارير والأدوات العامة", icon:"📊", color:"#475569", ids:["talent","voice","madrasati","execweek","rmtadm","report","surveys","circulars","circdaily","hfx","timetable","smarttt","lcover","sbsign","tint","ttnow","trash","schoolsetup","settings"] },
   ];
   const navGroups = navGroupsAll.map(g => ({ ...g, ids: g.ids.filter(id => !admOff[id] && !admUi.hide.includes(id)) }));
   const admFavItems = admUi.fav.filter(id => pageById[id] && !admOff[id] && !admUi.hide.includes(id)).map(id => { const g = navGroupsAll.find(x => x.ids.includes(id)); return { id, ic: pageById[id].icon, label: pageById[id].label, c: g ? g.color : "#0b2545" }; });
