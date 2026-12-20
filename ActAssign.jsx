@@ -23,7 +23,7 @@ const blank = () => ({ id: "", from: tdy(), names: [], cls: [], occ: OCC_LIST.ma
 const CSS = `
 .tk{display:grid;gap:14px}
 .tk-hero{border-radius:24px;padding:20px 22px;color:#fff;background:radial-gradient(circle at 12% 0%,rgba(201,162,39,.35),transparent 45%),linear-gradient(135deg,#0b3a4a,#14596b 60%,#1f7488);box-shadow:0 18px 40px -22px rgba(11,58,74,.9);position:relative;overflow:hidden}
-.tk-hero:after{content:"";position:absolute;left:-40px;bottom:-60px;width:240px;height:240px;border-radius:50%;border:28px solid rgba(255,255,255,.06)}
+.tk-hero:after{content:"";position:absolute;left:-40px;bottom:-60px;width:240px;height:240px;border-radius:50%;border:28px solid rgba(255,255,255,.06);pointer-events:none}
 .tk-hero h2{margin:0;font-size:25px;font-weight:900}.tk-hero small{font-weight:700;opacity:.88}
 .tk-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start}
 @media (max-width:1000px){.tk-grid{grid-template-columns:1fr}}
@@ -75,27 +75,32 @@ export const paperHtml = (api, cfg, t, name, u) => {
   <div style="text-align:center;margin-top:${U(5)};font-size:${U(3.9)};font-weight:900;color:#0b2d5c">جهدكم محلُّ التقدير … والمتميّز يستحق التكريم</div>
   <div style="position:absolute;left:${U(12)};right:${U(12)};bottom:${ackOn ? U(36) : U(18)};display:grid;grid-template-columns:1fr ${U(30)} 1fr;align-items:start;text-align:center;font-size:${U(3.4)};font-weight:900">
     <div>رائد النشاط<br><span style="color:#0b2d5c">${esc(cfg.lead || ACT_INFO.lead)}</span>${sigImg(cfg.leadSig, 13)}</div>
-    <div><div style="width:${U(25)};height:${U(25)};margin:auto;border-radius:50%;border:${U(.5)} dashed #94a3b8;display:grid;place-items:center;color:#94a3b8;font-size:${U(3)}">الختم</div></div>
+    <div>${cfg.stamp ? `<img src="${cfg.stamp}" alt="الختم" style="width:${U(34)};height:auto;margin:${U(-3)} auto 0;display:block;transform:rotate(-8deg);opacity:.92">` : `<div style="width:${U(25)};height:${U(25)};margin:auto;border-radius:50%;border:${U(.5)} dashed #94a3b8;display:grid;place-items:center;color:#94a3b8;font-size:${U(3)}">الختم</div>`}</div>
     <div>مدير المدرسة<br><span style="color:#0b2d5c">${esc(cfg.principal || ACT_INFO.principal)}</span>${sigImg(cfg.useMgr !== false ? cfg.mgrSig : "", 13)}</div></div>
   ${ackOn ? `<div style="position:absolute;left:${U(12)};right:${U(12)};bottom:${U(13)};border:${U(.3)} solid ${tsg.img ? "#86c5a4" : "#cfe0e6"};border-radius:${U(1.5)};padding:${U(1.6)} ${U(3)};display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:${U(3)};align-items:center;min-height:${U(15)};font-size:${U(3)};font-weight:800;background:${tsg.img ? "#f0fdf4" : "#f6fafb"}"><span>تبلّغت بالقرار — المعلم: <span style="color:#0b2d5c">${esc(name || "")}</span></span><span style="display:flex;align-items:center;gap:${U(1.5)}">التوقيع: ${tsg.img ? `<img src="${tsg.img}" style="height:${U(11)};max-width:${U(34)};object-fit:contain">` : "..................."}</span><span>التاريخ: ${tsg.at ? hij(new Date(tsg.at)) : `....../....../${ar(ACT_INFO.year)}هـ`}</span></div>` : ""}
   <div style="position:absolute;left:${U(9)};right:${U(9)};bottom:${U(7)};display:flex;justify-content:space-between;font-size:${U(2.4)};font-weight:700;color:#64748b;border-top:${U(.3)} solid #14596b;padding-top:${U(1)}"><span>${esc(ACT_INFO.dept)}</span><span>${esc(api.school || "")}</span></div>
 </div>`;
 };
 
-export function printTk(api, cfg, list) {
+// يُفتح نافذة الطباعة فوراً عند الضغط (قبل أي انتظار) حتى لا يحجبها المتصفح، ثم تُكتب فيها القرارات
+export const tkWin = () => { const w = window.open("", "_blank"); if (w) { try { w.document.write('<html dir="rtl"><body style="font-family:Tajawal,sans-serif;display:grid;place-items:center;height:90vh;color:#0b3a4a;font-size:20px;font-weight:800">⏳ جارٍ تجهيز القرارات…</body></html>'); } catch {} } return w; };
+export function printTk(api, cfg, list, w0) {
   const pages = list.flatMap(t => arr(t.names).map(n => `<section class="pg">${paperHtml(api, cfg, t, n, "mm")}</section>`)).join("");
   const html = `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>قرارات التكليف بحصة النشاط الطلابي</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet"><base href="${location.origin}/">
   <style>@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;background:#e5e7eb;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bar{position:sticky;top:0;z-index:9;background:#0b3a4a;color:#fff;padding:10px;text-align:center;font-family:Tajawal,sans-serif;font-weight:800}.bar button{font-family:inherit;font-weight:900;border:none;border-radius:10px;padding:8px 22px;background:#c9a227;color:#3b2a00;cursor:pointer;margin-right:10px}.pg{width:210mm;height:297mm;margin:6mm auto;background:#fff;page-break-after:always;overflow:hidden;box-shadow:0 4mm 10mm rgba(0,0,0,.15)}@media print{.bar{display:none}body{background:#fff}.pg{margin:0;box-shadow:none}}</style></head>
-  <body><div class="bar">قرارات التكليف (${ar(list.reduce((a, t) => a + arr(t.names).length, 0))}) <button onclick="print()">🖨 طباعة / حفظ PDF</button></div>${pages}<script>(async()=>{try{await document.fonts.ready}catch(e){}await Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r})));setTimeout(()=>print(),450)})()</script></body></html>`;
-  if (api.print) api.print(html); else { const w = window.open("", "_blank"); if (w) { w.document.write(html); w.document.close(); } }
+  <body><div class="bar">قرارات التكليف (${ar(list.reduce((a, t) => a + arr(t.names).length, 0))}) <button onclick="print()">🖨 طباعة</button><span style="font-size:12px;opacity:.85;margin-right:8px">أو «⬇️ تنزيل PDF» أسفل الصفحة</span></div>${pages}<script>(async()=>{try{await document.fonts.ready}catch(e){}await Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r})));setTimeout(()=>{try{print()}catch(e){}},500)})()</script></body></html>`;
+  const out = api.wrapPrint ? api.wrapPrint(html) : html;
+  const w = w0 && !w0.closed ? w0 : window.open("", "_blank"); if (!w) { alert("المتصفح منع فتح نافذة الطباعة — اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة"); return; } w.document.open(); w.document.write(out); w.document.close();
 }
 
+// تصغير صورة الختم/التوقيع قبل الحفظ (أقصى عرض ٥٠٠ بكسل، PNG يحافظ على الشفافية)
+const tkImg = f => new Promise((ok, no) => { const r = new FileReader(); r.onerror = no; r.onload = () => { const im = new Image(); im.onerror = no; im.onload = () => { const k = Math.min(1, 500 / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/png")); }; im.src = r.result; }; r.readAsDataURL(f); });
 export function ActAssign({ api, canEdit = true, lead, principal }) {
   const [staff, setStaff] = useState([]); const [classes, setClasses] = useState([]); const [list, setList] = useState(null);
   const [cfg, setCfg] = useState({}); const [t, setT] = useState(blank()); const [pick, setPick] = useState(""); const [pad, setPad] = useState(false); const [msg, setMsg] = useState(""); const [pv, setPv] = useState(0);
   useEffect(() => { (async () => {
     const [st, cl, L, c, mg, SG] = await Promise.all([api.loadStaff ? api.loadStaff().catch(() => []) : [], api.classes ? api.classes().catch(() => []) : [], api.maGet(N.TK), api.maGet(N.CFG), api.mgrSig ? api.mgrSig().catch(() => "") : "", api.maGet(N.SIG)]);
-    setStaff(arr(st)); setClasses(arr(cl)); setList(Object.values(obj(L)).map(x => ({ ...x, sg: obj(obj(SG)[x.id]) })).sort((a, b) => (b.at || 0) - (a.at || 0))); setCfg({ lead: lead || ACT_INFO.lead, principal: principal || ACT_INFO.principal, ...obj(c), mgrSig: mg || "" });
+    setStaff(arr(st)); setClasses(arr(cl)); setList(Object.values(obj(L)).map(x => ({ ...x, sg: obj(obj(SG)[x.id]) })).sort((a, b) => (b.at || 0) - (a.at || 0))); const g = obj(api.signs ? await api.signs().catch(() => null) : null); const C0 = obj(c); setCfg({ lead: lead || ACT_INFO.lead, principal: principal || ACT_INFO.principal, ...C0, leadSig: C0.leadSig || g.lead || "", stamp: C0.stamp || g.stamp || "", mgrSig: mg || g.mgr || "" });
   })(); }, []);
   const flash = x => { setMsg(x); setTimeout(() => setMsg(""), 2000); };
   const set = (k, v) => setT(o => ({ ...o, [k]: v }));
@@ -146,8 +151,11 @@ export function ActAssign({ api, canEdit = true, lead, principal }) {
           <div className="tk-sig">{cfg.leadSig ? <img src={cfg.leadSig} alt="" /> : <small style={{ color: "#94a3b8", fontWeight: 800 }}>لا يوجد توقيع محفوظ لرائد النشاط</small>}<span style={{ marginRight: "auto", display: "flex", gap: 6 }}>{SigPad && canEdit && <button className="tk-b" onClick={() => setPad(true)}>✍️ {cfg.leadSig ? "تغيير" : "إضافة"} التوقيع</button>}{cfg.leadSig && canEdit && <button className="tk-b r" onClick={() => saveCfg({ leadSig: "" })}>حذف</button>}</span></div>
           <div className="tk-row"><b style={{ minWidth: 110 }}>مدير المدرسة</b><input className="tk-sel" style={{ flex: 1 }} value={cfg.principal || ""} disabled={!canEdit} onChange={e => setCfg(c => ({ ...c, principal: e.target.value }))} onBlur={() => saveCfg({})} /></div>
           <div className="tk-sig">{cfg.mgrSig ? <img src={cfg.mgrSig} alt="" /> : <small style={{ color: "#94a3b8", fontWeight: 800 }}>توقيع المدير غير محفوظ في الموقع بعد</small>}{cfg.mgrSig && <label style={{ marginRight: "auto", display: "flex", gap: 6, alignItems: "center", fontWeight: 800, fontSize: 12.5 }}><input type="checkbox" checked={cfg.useMgr !== false} onChange={e => saveCfg({ useMgr: e.target.checked })} /> إظهار توقيع المدير المحفوظ</label>}</div>
+          <div className="tk-row"><b style={{ minWidth: 110 }}>ختم المدرسة</b></div>
+          <div className="tk-sig">{cfg.stamp ? <img src={cfg.stamp} alt="" style={{ height: 64 }} /> : <small style={{ color: "#94a3b8", fontWeight: 800 }}>لا يوجد ختم محفوظ — ارفع صورة الختم (PNG بخلفية شفافة أفضل)</small>}{canEdit && <span style={{ marginRight: "auto", display: "flex", gap: 6 }}><label className="tk-b" style={{ cursor: "pointer" }}>🏷️ {cfg.stamp ? "تغيير" : "رفع"} الختم<input type="file" accept="image/*" style={{ display: "none" }} onChange={e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; tkImg(f).then(d => saveCfg({ stamp: d })).catch(() => alert("تعذّر قراءة الصورة")); }} /></label>{cfg.stamp && <button className="tk-b r" onClick={() => saveCfg({ stamp: "" })}>حذف</button>}</span>}</div>
+          <div style={{ fontSize: 12, color: "#64748b", fontWeight: 700 }}>🔒 التوقيع والختم يُحفظان في بيانات الموقع ويظهران في القرارات المطبوعة وملفات PDF فقط.</div>
         </div>
-        {canEdit && <div className="tk-row"><button className="tk-b d" onClick={save}>💾 حفظ القرار</button><button className="tk-b g" onClick={async () => { const x = await save(); if (x) printTk(api, cfg, [x]); }}>🖨 حفظ وطباعة</button><button className="tk-b" onClick={() => { setT(blank()); setPv(0); }}>➕ قرار جديد</button></div>}
+        {canEdit && <div className="tk-row"><button className="tk-b d" onClick={save}>💾 حفظ القرار</button><button className="tk-b g" onClick={async () => { const w = tkWin(); const x = await save(); if (x) printTk(api, cfg, [x], w); else if (w) w.close(); }}>🖨 حفظ وطباعة</button><button className="tk-b" onClick={() => { setT(blank()); setPv(0); }}>➕ قرار جديد</button></div>}
       </div>
       <div className="tk-prev"><div style={{ fontWeight: 900, color: "#0b3a4a", marginBottom: 8, display: "flex", justifyContent: "space-between" }}><span>👁️ معاينة القرار</span>{prevName && <span style={{ color: "#64748b", fontSize: 13 }}>{prevName}</span>}</div><div className="tk-paper" dangerouslySetInnerHTML={{ __html: html }} /></div>
     </div>
