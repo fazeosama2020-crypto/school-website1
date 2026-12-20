@@ -194,6 +194,89 @@ function VarQ({ q, onDone }) {
 }
 
 // ══════════ صفحة الطالب ══════════
+
+// ══════════ 📊 إحصاءات التدرّب على الاختبارات المركزية (للطالب وللإدارة) ══════════
+const CXS_CSS = `
+.cxs-hero{position:relative;overflow:hidden;border-radius:24px;padding:20px;color:#fff;background:radial-gradient(70% 120% at 100% 0%,#3b82f6aa,transparent 60%),radial-gradient(60% 100% at 0% 100%,#14b8a666,transparent 60%),linear-gradient(135deg,#0b2545,#13315c 55%,#1e4b8f);box-shadow:0 22px 44px -28px #0b2545}
+.cxs-hero h2{margin:0;font-size:21px;font-weight:900;line-height:1.5}.cxs-hero p{margin:6px 0 0;color:#dbe4f3;font-weight:700;font-size:14px;line-height:1.9}
+.cxs-goals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.cxs-goals div{background:#ffffff14;border:1px solid #ffffff26;border-radius:16px;padding:10px;text-align:center;font-size:12.5px;font-weight:800;line-height:1.6}.cxs-goals b{display:block;font-size:22px}
+.cxs-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:14px;counter-reset:s}
+.cxs-steps div{position:relative;text-align:center;padding:0 4px;font-size:12px;font-weight:800;color:#e2e8f0;line-height:1.6}
+.cxs-steps div:before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:34px;height:34px;margin:0 auto 6px;border-radius:50%;background:linear-gradient(135deg,#fde68a,#c9a227);color:#0b2545;font-weight:900;font-size:15px;position:relative;z-index:1}
+.cxs-steps div:after{content:"";position:absolute;top:16px;right:50%;width:100%;height:2px;background:#ffffff33}.cxs-steps div:first-child:after{display:none}
+.cxs-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cxs-c{background:#fff;border:1px solid #e6edf5;border-radius:20px;padding:16px;box-shadow:0 12px 26px -22px #0b2545;min-width:0}
+.cxs-c h3{margin:0 0 12px;font-size:15.5px;font-weight:900;color:#0b2545;display:flex;gap:8px;align-items:center}.cxs-c h3 small{margin-inline-start:auto;color:#94a3b8;font-size:11.5px;font-weight:700}
+.cxs-me{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.cxs-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cxs-k div{background:#f8fafc;border-radius:14px;padding:8px;text-align:center}.cxs-k b{display:block;font-size:20px;font-weight:900;color:#0b2545}.cxs-k small{font-size:11.5px;font-weight:800;color:#64748b}
+.cxs-bar{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) 56px;gap:10px;align-items:center;font-size:13px;font-weight:800;margin-bottom:9px}
+.cxs-trk{height:12px;border-radius:99px;background:#eef2f7;overflow:hidden;display:flex;flex-direction:row-reverse}.cxs-trk i{display:block;height:100%}
+.cxs-tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:900}
+@media(max-width:720px){.cxs-goals{grid-template-columns:repeat(2,minmax(0,1fr))}.cxs-steps{grid-template-columns:minmax(0,1fr);gap:8px}.cxs-steps div{display:flex;gap:8px;align-items:center;text-align:right}.cxs-steps div:before{margin:0;flex:none}.cxs-steps div:after{display:none}.cxs-g2{grid-template-columns:minmax(0,1fr)}.cxs-me{grid-template-columns:minmax(0,1fr);justify-items:center}}
+`;
+const cxCol = p => p >= 90 ? "#15803d" : p >= 75 ? "#2563eb" : p >= 50 ? "#d97706" : "#dc2626";
+const cxLvl = p => p >= 90 ? "متميز 🌟" : p >= 75 ? "متقدم 👏" : p >= 50 ? "متوسط 💪" : "يحتاج دعماً 📚";
+function CxRing({ v, size = 118, sub }) { const sw = 12, R = (size - sw) / 2, C = 2 * Math.PI * R, p = Math.max(0, Math.min(100, v || 0)), c = cxCol(p);
+  return <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flex: "none" }}><circle cx={size / 2} cy={size / 2} r={R} fill="none" stroke="#eef2f7" strokeWidth={sw} /><circle cx={size / 2} cy={size / 2} r={R} fill="none" stroke={c} strokeWidth={sw} strokeLinecap="round" strokeDasharray={`${C * p / 100} ${C}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} /><text x="50%" y="50%" textAnchor="middle" fontSize={size * .22} fontWeight="900" fill="#0b2545">{ar(Math.round(p))}٪</text><text x="50%" y="67%" textAnchor="middle" fontSize="11" fontWeight="800" fill="#64748b">{sub}</text></svg>; }
+// تحميل كل النتائج وطلاب الثالث متوسط (مرة كل ١٠ دقائق)
+let _cxS = null;
+async function cxStats(api, force) {
+  if (!force && _cxS && Date.now() - _cxS.t < 6e5) return _cxS.v;
+  const [R, ros] = await Promise.all([api.maGet(RES).catch(() => null), api.maGet("school-mroster").catch(() => null)]);
+  const roster = []; Object.entries(obj(ros)).filter(([k]) => /^3-/.test(k)).forEach(([ck, r]) => (Array.isArray(r && r.students) ? r.students : Object.values(obj(r && r.students))).forEach(s => s && s.name && roster.push({ sid: String(s.id), name: s.name, ck })));
+  const S = {}; const valid = new Set(CX_MODELS.map(m => m.id)); const subjOf = Object.fromEntries(CX_MODELS.map(m => [m.id, m.subj]));
+  Object.entries(obj(R)).forEach(([mid, byS]) => { if (!valid.has(mid)) return; Object.entries(obj(byS)).forEach(([sid, x]) => { if (!x || !x.of) return; const o = S[sid] = S[sid] || { sid, n: x.n, ck: x.ck, m: {}, last: 0 }; o.m[mid] = { p: x.sc / x.of * 100, at: x.at || 0, sj: subjOf[mid] }; if ((x.at || 0) > o.last) o.last = x.at || 0; }); });
+  Object.values(S).forEach(o => { const L = Object.values(o.m); o.cnt = L.length; o.avg = L.reduce((a, x) => a + x.p, 0) / L.length; o.sj = {}; L.forEach(x => { const q = o.sj[x.sj] = o.sj[x.sj] || { t: 0, n: 0 }; q.t += x.p; q.n++; }); });
+  const v = { S, roster, t: Date.now() }; _cxS = { t: Date.now(), v }; return v;
+}
+const CXS_SJ = [...new Set(CX_MODELS.map(m => m.subj))];
+function CxGuide({ open, setOpen }) {
+  return <div className="cxs-hero"><div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}><div style={{ flex: 1, minWidth: 0 }}><h2>🎯 صفحتك للاستعداد للاختبارات المركزية — ثالث متوسط</h2><p>هنا نماذج الاختبارات المركزية في <b style={{ color: "#fde68a" }}>الرياضيات والعلوم واللغة الإنجليزية</b> بأسئلتها الحقيقية. تحلّ وتُصحَّح فوراً، وتفهم سبب خطئك، ثم تتدرب على سؤال مشابه حتى تتقن المهارة.</p></div><button className="cx-btn" style={{ background: "#ffffff1f", color: "#fff", border: "1px solid #ffffff40", padding: "6px 12px", fontSize: 13, flex: "none" }} onClick={() => setOpen(!open)}>{open ? "▲ إخفاء الشرح" : "▼ كيف أستخدمها؟"}</button></div>
+    {open && <><div className="cxs-goals">{[["🎯", "التعرّف على شكل الاختبار المركزي وأسئلته"], ["⚡", "تصحيح فوري مع الشرح خطوة بخطوة"], ["🔁", "علاج الخطأ بسؤال مشابه بأرقام جديدة"], ["📈", "متابعة مستواك ومقارنته بزملائك"]].map(([i, t]) => <div key={t}><b>{i}</b>{t}</div>)}</div>
+      <div style={{ fontWeight: 900, marginTop: 16, color: "#fde68a" }}>📘 خطوات الاستخدام</div>
+      <div className="cxs-steps">{["ادخل برقم هويتك", "اختر المادة ثم النموذج", "أجب عن الأسئلة — يظهر الصح والخطأ فوراً", "اضغط «تسليم وتصحيح» لترى درجتك", "راجع أخطاءك وحلّ السؤال المشابه، ثم أعد النموذج"].map(t => <div key={t}>{t}</div>)}</div>
+      <div style={{ marginTop: 12, fontSize: 12.5, fontWeight: 800, color: "#cbd5e1" }}>💡 نصيحة: حلّ نموذجاً واحداً على الأقل في كل مادة أسبوعياً، وهدفك ٨٠٪ فأكثر في كل نموذج.</div></>}
+  </div>;
+}
+function CxMyLevel({ api, me }) {
+  const [D, setD] = useState(null); useEffect(() => { cxStats(api).then(setD).catch(() => setD({ S: {}, roster: [] })); }, [me && me.sid]);
+  if (!D) return <div className="cx-card" style={{ textAlign: "center", color: "#94a3b8", fontWeight: 800 }}>⏳ جارٍ حساب مستواك…</div>;
+  const my = D.S[String(me.sid)]; const tr = Object.values(D.S).filter(o => /^3-/.test(o.ck || "")); const N = D.roster.length || tr.length;
+  const allAvg = tr.length ? tr.reduce((a, o) => a + o.avg, 0) / tr.length : 0; const better = my && tr.length > 1 ? Math.round(tr.filter(o => o.avg < my.avg).length / (tr.length - 1) * 100) : null;
+  const sjAll = sj => { const L = tr.filter(o => o.sj[sj]); return L.length ? L.reduce((a, o) => a + o.sj[sj].t / o.sj[sj].n, 0) / L.length : null; };
+  const cls = [...new Set(D.roster.map(r => r.ck))].sort((a, b) => a.localeCompare(b, "en", { numeric: true })).map(ck => { const n = D.roster.filter(r => r.ck === ck).length, d = tr.filter(o => o.ck === ck).length; return { ck, n, d }; });
+  return <div className="cxs-g2"><style>{CXS_CSS}</style>
+    <div className="cxs-c"><h3>👤 مستواي<small>{my && my.last ? "آخر تدريب: " + new Date(my.last).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { day: "numeric", month: "long" }) : ""}</small></h3>
+      {!my ? <div style={{ textAlign: "center", padding: "16px 0", fontWeight: 800, color: "#64748b", lineHeight: 2 }}>لم تتدرّب بعد 👀<br /><span style={{ color: "#2563eb" }}>اختر مادة ونموذجاً بالأسفل وابدأ الآن — زملاؤك سبقوك!</span></div> : <div className="cxs-me"><CxRing v={my.avg} sub={cxLvl(my.avg)} /><div style={{ display: "grid", gap: 10, width: "100%" }}><div className="cxs-k"><div><b>{ar(my.cnt)}<small style={{ fontSize: 12 }}>/{ar(CX_MODELS.length)}</small></b><small>نماذج حللتها</small></div><div><b style={{ color: cxCol(my.avg) }}>{ar(Math.round(my.avg))}٪</b><small>متوسطك</small></div><div><b style={{ color: "#7c3aed" }}>{better == null ? "—" : ar(better) + "٪"}</b><small>تفوّقت على زملائك</small></div></div>
+        {CXS_SJ.map(sj => { const x = my.sj[sj]; const v = x ? x.t / x.n : null; return <div key={sj} className="cxs-bar"><span>{sj}</span><div className="cxs-trk"><i style={{ width: `${v || 0}%`, background: v == null ? "transparent" : cxCol(v), borderRadius: 99 }} /></div><b style={{ textAlign: "center", color: v == null ? "#94a3b8" : cxCol(v) }}>{v == null ? "لم تبدأ" : ar(Math.round(v)) + "٪"}</b></div>; })}</div></div>}</div>
+    <div className="cxs-c"><h3>👥 مستوى طلاب الثالث متوسط<small>بدون أسماء</small></h3>
+      <div className="cxs-k" style={{ marginBottom: 12 }}><div><b>{ar(tr.length)}<small style={{ fontSize: 12 }}>/{ar(N)}</small></b><small>تدرّبوا</small></div><div><b style={{ color: "#dc2626" }}>{ar(Math.max(0, N - tr.length))}</b><small>لم يدخلوا بعد</small></div><div><b style={{ color: cxCol(allAvg) }}>{ar(Math.round(allAvg))}٪</b><small>متوسط الجميع</small></div></div>
+      {CXS_SJ.map(sj => { const v = sjAll(sj); return <div key={sj} className="cxs-bar"><span>{sj}</span><div className="cxs-trk"><i style={{ width: `${v || 0}%`, background: v == null ? "transparent" : cxCol(v), borderRadius: 99 }} /></div><b style={{ textAlign: "center", color: v == null ? "#94a3b8" : cxCol(v) }}>{v == null ? "—" : ar(Math.round(v)) + "٪"}</b></div>; })}
+      <div style={{ fontSize: 12.5, fontWeight: 900, color: "#0b2545", margin: "10px 0 6px" }}>نسبة من تدرّب في كل فصل</div>
+      {cls.map(c => <div key={c.ck} className="cxs-bar"><span>{api.className(c.ck)}{c.ck === me.ck ? " ⭐" : ""}</span><div className="cxs-trk"><i style={{ width: `${c.n ? c.d / c.n * 100 : 0}%`, background: "linear-gradient(270deg,#0e7490,#22d3ee)", borderRadius: 99 }} /></div><b style={{ textAlign: "center" }}>{ar(c.d)}/{ar(c.n)}</b></div>)}</div>
+  </div>;
+}
+function CxPart({ api }) {
+  const [D, setD] = useState(null); const [ck, setCk] = useState(""); const [f, setF] = useState("all");
+  const ld = force => { setD(null); cxStats(api, force).then(setD).catch(() => setD({ S: {}, roster: [] })); }; useEffect(() => ld(true), []);
+  if (!D) return <div className="cx-card" style={{ textAlign: "center" }}>⏳</div>;
+  const rows = D.roster.map(r => { const o = D.S[r.sid]; return { ...r, o }; }); const cks = [...new Set(rows.map(r => r.ck))].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+  const L = rows.filter(r => (!ck || r.ck === ck) && (f === "all" || (f === "no" ? !r.o : f === "low" ? r.o && r.o.avg < 50 : !!r.o))).sort((a, b) => (b.o ? b.o.avg : -1) - (a.o ? a.o.avg : -1) || a.name.localeCompare(b.name, "ar"));
+  const d = rows.filter(r => r.o), avg = d.length ? d.reduce((a, r) => a + r.o.avg, 0) / d.length : 0;
+  const wa = () => { const no = rows.filter(r => !r.o && (!ck || r.ck === ck)); return `https://wa.me/?text=${encodeURIComponent(`🎯 تذكير — التدرّب على الاختبارات المركزية (ثالث متوسط)\nلم يبدأ التدريب بعد ${no.length} طالباً${ck ? " في " + api.className(ck) : ""}.\nادخل برقم هويتك وابدأ:\n${api.origin}#central`)}`; };
+  return <div style={{ display: "grid", gap: 12 }}><style>{CXS_CSS}</style>
+    <div className="cxs-g2" style={{ gridTemplateColumns: "repeat(4,minmax(0,1fr))" }}>{[["👥 تدرّبوا", `${ar(d.length)} / ${ar(rows.length)}`, "#0b2545"], ["🚫 لم يدخلوا", ar(rows.length - d.length), "#dc2626"], ["📈 متوسط الأداء", ar(Math.round(avg)) + "٪", cxCol(avg)], ["📚 نماذج محلولة", ar(d.reduce((a, r) => a + r.o.cnt, 0)), "#7c3aed"]].map(([l, v, c]) => <div key={l} className="cxs-c" style={{ textAlign: "center", padding: 12 }}><div style={{ fontWeight: 800, color: "#64748b", fontSize: 12.5 }}>{l}</div><b style={{ fontSize: 24, color: c }}>{v}</b></div>)}</div>
+    <div className="cxs-c"><h3>🏫 المشاركة حسب الفصل</h3>{cks.map(c => { const n = rows.filter(r => r.ck === c).length, dn = rows.filter(r => r.ck === c && r.o).length, a = rows.filter(r => r.ck === c && r.o); const av = a.length ? a.reduce((s, r) => s + r.o.avg, 0) / a.length : null; return <div key={c} className="cxs-bar" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,2fr) 64px 56px" }}><span>{api.className(c)}</span><div className="cxs-trk"><i style={{ width: `${n ? dn / n * 100 : 0}%`, background: "linear-gradient(270deg,#0e7490,#22d3ee)", borderRadius: 99 }} /></div><b style={{ textAlign: "center" }}>{ar(dn)}/{ar(n)}</b><b style={{ textAlign: "center", color: av == null ? "#94a3b8" : cxCol(av) }}>{av == null ? "—" : ar(Math.round(av)) + "٪"}</b></div>; })}</div>
+    <div className="cxs-c"><div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}><select className="cx-in" style={{ width: "auto", fontSize: 13.5 }} value={ck} onChange={e => setCk(e.target.value)}><option value="">كل فصول الثالث</option>{cks.map(c => <option key={c} value={c}>{api.className(c)}</option>)}</select>{[["all", "الكل"], ["yes", "✅ تدرّبوا"], ["no", "🚫 لم يدخلوا"], ["low", "⚠️ أقل من ٥٠٪"]].map(([k, l]) => <button key={k} className={`cx-btn ${f === k ? "nv" : "sec"}`} style={{ padding: "6px 12px", fontSize: 13 }} onClick={() => setF(k)}>{l}</button>)}<a className="cx-btn" style={{ background: "#25d366", color: "#fff", padding: "6px 12px", fontSize: 13, textDecoration: "none", marginInlineStart: "auto" }} href={wa()} target="_blank" rel="noreferrer">💬 تذكير من لم يدخل</a><button className="cx-btn sec" style={{ padding: "6px 12px", fontSize: 13 }} onClick={() => ld(true)}>🔄</button></div>
+      <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5 }}><thead><tr>{["#", "الطالب", "الفصل", "الحالة", ...CXS_SJ, "المتوسط", "آخر تدريب"].map(h => <th key={h} style={{ background: NV, color: "#fff", padding: 7, whiteSpace: "nowrap" }}>{h}</th>)}</tr></thead><tbody>
+        {L.map((r, i) => <tr key={r.sid} style={{ background: i % 2 ? "#f8fafc" : "#fff" }}><td style={{ textAlign: "center", color: "#94a3b8" }}>{ar(i + 1)}</td><td style={{ padding: 7, fontWeight: 800 }}>{r.name}</td><td style={{ textAlign: "center", whiteSpace: "nowrap" }}>{api.className(r.ck)}</td><td style={{ textAlign: "center" }}>{r.o ? <span className="cxs-tag" style={{ background: "#dcfce7", color: "#166534" }}>✅ {ar(r.o.cnt)} نموذج</span> : <span className="cxs-tag" style={{ background: "#fee2e2", color: "#b91c1c" }}>🚫 لم يدخل</span>}</td>
+          {CXS_SJ.map(sj => { const x = r.o && r.o.sj[sj]; const v = x ? x.t / x.n : null; return <td key={sj} style={{ textAlign: "center", fontWeight: 900, color: v == null ? "#cbd5e1" : cxCol(v) }}>{v == null ? "—" : ar(Math.round(v)) + "٪"}</td>; })}
+          <td style={{ textAlign: "center", fontWeight: 900, color: r.o ? cxCol(r.o.avg) : "#cbd5e1" }}>{r.o ? ar(Math.round(r.o.avg)) + "٪" : "—"}</td><td style={{ textAlign: "center", fontSize: 12, color: "#64748b", whiteSpace: "nowrap" }}>{r.o && r.o.last ? new Date(r.o.last).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { day: "numeric", month: "short" }) : "—"}</td></tr>)}
+        {!L.length && <tr><td colSpan={8} style={{ textAlign: "center", padding: 16, color: "#94a3b8", fontWeight: 800 }}>لا يوجد طلاب في هذا التصنيف</td></tr>}</tbody></table></div></div>
+  </div>;
+}
+
 export function CxStudent({ api, me: me0 }) {
   const [me, setMe] = useState(me0 || null); const [nid, setNid] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [M, setM] = useState(null); const [sj, setSj] = useState(() => { try { return localStorage.getItem("cx-sj") || "الرياضيات"; } catch { return "الرياضيات"; } }); useEffect(() => { try { localStorage.setItem("cx-sj", sj); } catch {} }, [sj]); const [A, setA] = useState({}); const [CK, setCK] = useState({}); const [done, setDone] = useState(null); const [prev, setPrev] = useState({}); const [vars, setVars] = useState({}); const [onlyWrong, setOnlyWrong] = useState(false);
@@ -202,13 +285,15 @@ export function CxStudent({ api, me: me0 }) {
   const find = async () => { setErr(""); const n = String(nid).replace(/[٠-٩]/g, d => AD.indexOf(d)).replace(/\D/g, ""); if (n.length !== 10) { setErr("أدخل رقم هويتك كاملاً (١٠ أرقام)"); return; } setBusy(true); const x = await api.findNid(n).catch(() => null); setBusy(false); if (!x) { setErr("لم يُعثر عليك — تأكد من رقم الهوية"); return; } setMe({ sid: String(x.sid), name: x.name, ck: x.ck }); };
   const submit = async () => { const a = {}; M.qs.forEach((q, i) => { a[q.id] = check(Bs[i], A[q.id]); }); const sc = Object.values(a).filter(x => x === 1).length; const r = { n: me.name, ck: me.ck, sc, of: M.qs.length, a, at: Date.now() }; setDone(r); setOnlyWrong(false); window.scrollTo({ top: 0, behavior: "smooth" }); await api.maPut(`${RES}/${M.id}/${me.sid}`, r).catch(() => {}); setPrev(p => ({ ...p, [M.id]: r })); };
   const answered = M ? M.qs.filter(q => A[q.id] != null && A[q.id] !== "").length : 0;
-  const [qb, setQb] = useState(() => /qbank/.test(String(window.location.hash)));
+  const [qb, setQb] = useState(() => /qbank/.test(String(window.location.hash))); const [gOpen, setGOpen] = useState(() => { try { return localStorage.getItem("cx-guide") !== "0"; } catch { return true; } }); useEffect(() => { try { localStorage.setItem("cx-guide", gOpen ? "1" : "0"); } catch {} }, [gOpen]);
   if (qb) return <div style={{ minHeight: "100vh", background: "#eef6f7" }}><React.Suspense fallback={<div style={{ padding: 40, textAlign: "center", fontWeight: 800 }}>⏳</div>}><QBank onClose={() => setQb(false)} /></React.Suspense></div>;
-  return <div className="cx cx-pg"><style>{CSS}</style><div className="cx-w">
+  return <div className="cx cx-pg"><style>{CSS + CXS_CSS}</style><div className="cx-w">
+    {!M && <CxGuide open={gOpen} setOpen={setGOpen} />}
     <div className="cx-hero"><div style={{ fontWeight: 800, color: "#cbd5e1", fontSize: 13 }}>{api.school}</div><h1>🎯 <em>الاختبارات المركزية</em></h1><div style={{ fontWeight: 700, color: "#dbe4f3" }}>تدرّب على نماذج الاختبارات المركزية: حل ← تصحيح فوري ← افهم خطأك ← تدرّب على مثله بأرقام جديدة</div><button className="cx-btn" style={{ marginTop: 10, background: "linear-gradient(135deg,#14b8a6,#0e7490)", color: "#fff", fontSize: 16 }} onClick={() => setQb(true)}>📚 بنك الاختبارات المركزية — الأسئلة بإجاباتها وشروحها (رياضيات • علوم • إنجليزي)</button></div>
     {!me && <div className="cx-card" style={{ display: "grid", gap: 10 }}><b style={{ fontSize: 17, color: NV }}>🪪 أدخل رقم هويتك</b><div style={{ display: "flex", gap: 8 }}><input className="cx-in" inputMode="numeric" maxLength={10} value={nid} onChange={e => setNid(e.target.value)} onKeyDown={e => e.key === "Enter" && find()} placeholder="١٠ أرقام" /><button className="cx-btn" disabled={busy} onClick={find}>{busy ? "⏳" : "دخول"}</button></div>{err && <b style={{ color: "#b91c1c" }}>⚠️ {err}</b>}</div>}
     {me && !M && <>
       <div className="cx-card" style={{ display: "flex", gap: 10, alignItems: "center" }}><span className="cx-qn" style={{ width: 44, height: 44, fontSize: 19, background: "#15803d", color: "#fff" }}>{String(me.name).trim()[0]}</span><div style={{ flex: 1 }}><b style={{ color: NV, fontSize: 16 }}>{me.name}</b><div style={{ fontWeight: 700, color: "#64748b", fontSize: 13 }}>{api.className(me.ck)}</div></div>{!me0 && <button className="cx-btn sec" onClick={() => setMe(null)}>خروج</button>}</div>
+      <CxMyLevel api={api} me={me} />
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{[...new Set(CX_MODELS.map(m => m.subj))].map(x => { const m0 = CX_MODELS.find(m => m.subj === x); const n = CX_MODELS.filter(m => m.subj === x).length; return <button key={x} className={`cx-btn ${sj === x ? "nv" : "sec"}`} style={{ flex: 1, minWidth: 110, fontSize: 15.5 }} onClick={() => setSj(x)}>{m0.ic || "📐"} {x} <small style={{ opacity: .75 }}>({ar(n)})</small></button>; })}</div>
       {CX_MODELS.filter(m => m.subj === sj).map(m => { const p = prev[m.id]; return <div key={m.id} className="cx-card" style={{ borderRight: `6px solid ${m.color}`, display: "grid", gap: 8 }}>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><span style={{ background: "#eff6ff", color: m.color, borderRadius: 99, padding: "2px 10px", fontWeight: 900, fontSize: 12.5 }}>{m.ic || "📐"} {m.subj}</span><span style={{ background: "#f1f5f9", borderRadius: 99, padding: "2px 10px", fontWeight: 800, fontSize: 12.5 }}>{m.unit}</span></div>
@@ -228,6 +313,22 @@ export function CxStudent({ api, me: me0 }) {
 }
 
 // ══════════ صفحة المعلم والإدارة ══════════
+
+function CxLinks({ api }) {
+  const base = String(api.origin || "").replace(/#.*$/, ""); const [cp, setCp] = useState(""); const [qr, setQr] = useState(false);
+  const L = [["stu", "🎓 رابط الطلاب المباشر", base + "#central", "يُرسل لطلاب ثالث متوسط — يدخل الطالب برقم هويته ويبدأ التدريب فوراً", `🎯 الاختبارات المركزية — ثالث متوسط\nتدرّب على نماذج الرياضيات والعلوم والإنجليزي، وصحّح فوراً، واعرف مستواك.\nادخل برقم هويتك:\n`], ["adm", "🏫 رابط الإدارة والمعلمين", base + "#cxadm", "يفتح هذه الصفحة (النتائج والمشاركة) مباشرة بعد تسجيل دخول الإدارة", "🎯 متابعة الاختبارات المركزية — النتائج ومن تدرّب ومن لم يدخل:\n"]];
+  const copy = (k, u) => { try { navigator.clipboard.writeText(u); } catch {} setCp(k); setTimeout(() => setCp(""), 1800); };
+  return <div className="cxs-c" style={{ background: "linear-gradient(135deg,#fffbeb,#fff)", border: "2px solid #fde68a" }}><h3>🔗 الروابط المباشرة<small>انسخ أو أرسل عبر واتساب</small></h3>
+    <div style={{ display: "grid", gap: 10 }}>{L.map(([k, t, u, d, msg]) => <div key={k} style={{ display: "grid", gap: 6, background: "#fff", border: "1px solid #f1e3b0", borderRadius: 16, padding: 10 }}>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><b style={{ color: NV }}>{t}</b><span style={{ fontSize: 12, color: "#64748b", fontWeight: 700 }}>{d}</span></div>
+      <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><code dir="ltr" style={{ flex: "1 1 220px", minWidth: 0, background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: 10, padding: "7px 10px", fontSize: 13, fontWeight: 800, color: "#1e3a8a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{u}</code>
+        <button className="cx-btn nv" style={{ padding: "6px 12px", fontSize: 13 }} onClick={() => copy(k, u)}>{cp === k ? "✅ نُسخ" : "📋 نسخ"}</button>
+        <a className="cx-btn" style={{ background: "#25d366", color: "#fff", padding: "6px 12px", fontSize: 13, textDecoration: "none" }} href={`https://wa.me/?text=${encodeURIComponent(msg + u)}`} target="_blank" rel="noreferrer">💬 واتساب</a>
+        <a className="cx-btn sec" style={{ padding: "6px 12px", fontSize: 13, textDecoration: "none" }} href={u} target="_blank" rel="noreferrer">↗️ فتح</a>
+        {k === "stu" && <button className="cx-btn sec" style={{ padding: "6px 12px", fontSize: 13 }} onClick={() => setQr(!qr)}>▦ باركود</button>}</div>
+      {k === "stu" && qr && <div style={{ textAlign: "center" }}><img alt="QR" width="170" height="170" src={`https://api.qrserver.com/v1/create-qr-code/?size=340x340&data=${encodeURIComponent(u)}&color=0b2545`} style={{ borderRadius: 12, border: "1px solid #e2e8f0", padding: 6, background: "#fff" }} /><div style={{ fontSize: 12, fontWeight: 800, color: "#64748b" }}>اطبعه أو اعرضه في الفصل ليمسحه الطلاب بالجوال</div></div>}
+    </div>)}</div></div>;
+}
 export function CxStaff({ api }) {
   const [KV, setKV] = useState({}); const [KC, setKC] = useState({}); const [all, setAll] = useState(false); const [mid, setMid] = useState(CX_MODELS[0].id); const [tab, setTab] = useState("res"); const [R, setR] = useState(null); const [ck, setCk] = useState(""); const [open, setOpen] = useState(null); const [vq, setVq] = useState({});
   const M = CX_MODELS.find(m => m.id === mid); const Bs = useMemo(() => M.qs.map(q => build(q)), [mid]);
@@ -235,11 +336,13 @@ export function CxStaff({ api }) {
   const L = Object.entries(R || {}).map(([sid, x]) => ({ sid, ...x })).filter(x => x && x.at && (!ck || x.ck === ck)); const cks = [...new Set(Object.values(R || {}).map(x => x && x.ck).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), "en", { numeric: true }));
   const avg = L.length ? Math.round(L.reduce((s, x) => s + x.sc / x.of, 0) / L.length * 100) : 0;
   const qa = M.qs.map(q => { const n = L.filter(x => x.a && x.a[q.id] != null).length, ok = L.filter(x => x.a && x.a[q.id] === 1).length; return n ? Math.round(ok / n * 100) : null; });
-  return <div className="cx" style={{ display: "grid", gap: 12, maxWidth: 1000, margin: "0 auto" }}><style>{CSS}</style>
+  return <div className="cx" style={{ display: "grid", gap: 12, maxWidth: 1000, margin: "0 auto" }}><style>{CSS + CXS_CSS}</style>
     <div className="cx-hero" style={{ background: `linear-gradient(135deg,${NV},#1e4b8f)` }}><h1>🎯 <em>الاختبارات المركزية</em> — المعلمون والإدارة</h1><div style={{ fontWeight: 700, color: "#dbe4f3" }}>نماذج تفاعلية بإجاباتها، ونتائج الطلاب وتحليل كل سؤال. رابط الطلاب: <b style={{ color: "#fde68a", direction: "ltr", unicodeBidi: "embed" }}>{api.origin}#central</b></div></div>
+    <CxLinks api={api} />
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><select className="cx-in" style={{ width: "auto", fontSize: 14 }} value={mid} onChange={e => setMid(e.target.value)}>{[...new Set(CX_MODELS.map(m => m.subj))].map(sj => <optgroup key={sj} label={sj}>{CX_MODELS.filter(m => m.subj === sj).map(m => <option key={m.id} value={m.id}>{m.subj} — {m.t}</option>)}</optgroup>)}</select>
-      <button className={`cx-btn ${tab === "res" ? "nv" : "sec"}`} onClick={() => setTab("res")}>📊 النتائج والتحليل</button><button className={`cx-btn ${tab === "key" ? "nv" : "sec"}`} onClick={() => setTab("key")}>🧪 جرّب النموذج</button><button className={`cx-btn ${tab === "bank" ? "nv" : "sec"}`} onClick={() => setTab("bank")}>📚 بنك الأسئلة بالإجابات</button>
+      <button className={`cx-btn ${tab === "part" ? "nv" : "sec"}`} onClick={() => setTab("part")}>👥 المشاركة والمستوى</button><button className={`cx-btn ${tab === "res" ? "nv" : "sec"}`} onClick={() => setTab("res")}>📊 النتائج والتحليل</button><button className={`cx-btn ${tab === "key" ? "nv" : "sec"}`} onClick={() => setTab("key")}>🧪 جرّب النموذج</button><button className={`cx-btn ${tab === "bank" ? "nv" : "sec"}`} onClick={() => setTab("bank")}>📚 بنك الأسئلة بالإجابات</button>
       <button className="cx-btn sec" onClick={() => { try { navigator.clipboard.writeText(api.origin + "#central"); } catch {} }}>📋 نسخ رابط الطلاب</button></div>
+    {tab === "part" && <CxPart api={api} />}
     {tab === "bank" && <React.Suspense fallback={<div className="cx-card" style={{ textAlign: "center" }}>⏳</div>}><QBank /></React.Suspense>}
     {tab === "key" && <><div className="cx-card" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}><b style={{ flex: 1, color: NV }}>اختر الإجابة فيظهر فوراً هل هي صحيحة أم خاطئة مع التعليل — كما يراها الطالب</b><button className={`cx-btn ${all ? "nv" : "sec"}`} onClick={() => setAll(!all)}>{all ? "🙈 إخفاء الإجابات" : "🔑 إظهار كل الإجابات"}</button><button className="cx-btn sec" onClick={() => { setKV({}); setKC({}); }}>↺ إعادة</button></div>
       {M.qs.map((q, i) => { const B = Bs[i]; const key = B.kind === "mcq" ? B.opts.findIndex(o => o.ok) : B.kind === "tf" ? (B.ans ? 1 : 0) : B.kind === "num" ? String(B.ans) : B.ans.map(String); const sh = all || !!KC[q.id];
