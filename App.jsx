@@ -4523,11 +4523,11 @@ const ROS_LEFT = "school-mroster-left", ROS_LOG = "school-mroster-log";
 const rosNN = v => String(v || "").replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();
 const rosAllOf = ros => { const all = []; Object.entries(ptObj(ros)).forEach(([ck, r]) => maArr(r && r.students).forEach(s => { if (s && s.id && s.name) all.push({ ck, s }); })); return all; };
 // items: [{ck, list:[{name, nh?, n4?}]}] ← يعيد الكشوف الجديدة لكل فصل متأثر + تقرير بالتغييرات (لا يُكتب شيء هنا)
-function rosImport(ros, items, dk, left) {
+function rosImport(ros, items, dk, left, opt = {}) { const keep = opt.keep !== false; // افتراضياً: لا يُحذف أحد من الكشوف
   const R = ptObj(ros); const all = rosAllOf(R); const base = all.length > 0; // أول رفع للمدرسة: لا يُعدّ أحد «مضافاً جديداً»
   const L = Object.values(ptObj(left)).filter(x => x && x.id && x.name && !x.back).map(s => ({ ck: "_left", s }));
   const byNh = {}, byNm = {}; [...all, ...L].forEach(x => { if (x.s.nh && !byNh[x.s.nh]) byNh[x.s.nh] = x; const k = rosNN(x.s.name); (byNm[k] = byNm[k] || []).push(x); });
-  const used = new Set(); const rep = { neu: [], moved: [], ren: [], back: [], gone: [], same: 0 }; const next = {};
+  const used = new Set(); const rep = { neu: [], moved: [], ren: [], back: [], gone: [], kept: [], idfix: [], same: 0 }; const next = {};
   const imported = new Set(items.map(x => x.ck));
   items.forEach(({ ck, list }) => {
     next[ck] = (list || []).map(x => {
@@ -4535,9 +4535,13 @@ function rosImport(ros, items, dk, left) {
       if (x.nh && byNh[x.nh] && !used.has(byNh[x.nh].s.id)) e = byNh[x.nh];
       if (!e) e = (byNm[k] || []).find(y => y.ck === ck && !used.has(y.s.id) && (!x.nh || !y.s.nh || y.s.nh === x.nh)) || null;
       if (!e) { const c = (byNm[k] || []).filter(y => !used.has(y.s.id) && (!x.nh || !y.s.nh || y.s.nh === x.nh)); if (c.length === 1) e = c[0]; }
+      // نفس الاسم الكامل لكن رقم الهوية المحفوظ مختلف (هوية خاطئة سابقاً): نُبقي الطالب ونصحّح هويته من كشف نور
+      if (!e && x.nh) { e = (byNm[k] || []).find(y => y.ck === ck && !used.has(y.s.id)) || null; if (!e) { const c = (byNm[k] || []).filter(y => !used.has(y.s.id)); if (c.length === 1) e = c[0]; } if (e) rep.idfix.push({ ck, s: { ...e.s, name: x.name } }); }
+      // اسم مختلف الكتابة (ثلاثي/رباعي): نفس الاسم الأول والعائلة في الفصل نفسه، ومرشح واحد فقط لم يُطابَق
+      if (!e) { const t = k.split(" "); if (t.length >= 2) { const c = all.filter(y => y.ck === ck && !used.has(y.s.id) && (() => { const u = rosNN(y.s.name).split(" "); return u[0] === t[0] && u[u.length - 1] === t[t.length - 1] && !items.some(it => it.ck === ck && (it.list || []).some(z => rosNN(z.name) === rosNN(y.s.name))); })()); if (c.length === 1 && !(x.nh && byNh[x.nh])) { e = c[0]; if (x.nh && e.s.nh && e.s.nh !== x.nh) rep.idfix.push({ ck, s: { ...e.s, name: x.name } }); } } }
       if (!e) { const st = { id: maId(), name: x.name, ...(x.nh ? { nh: x.nh, n4: x.n4 } : {}), ...(base ? { add: dk } : {}) }; if (base) rep.neu.push({ ck, s: st }); return st; }
       used.add(e.s.id);
-      const { ck: _c, left: _l, by: _b, back: _k, why: _w, ...old } = e.s;
+      const { ck: _c, left: _l, by: _b, back: _k, why: _w, nf: _nf, ...old } = e.s;
       const st = { ...old, name: x.name, ...(x.nh ? { nh: x.nh, n4: x.n4 } : {}) };
       if (old.name !== x.name && rosNN(old.name) !== k) st.on = [...maArr(old.on), old.name];
       if (e.ck === "_left") { st.mv = [...maArr(old.mv), { f: e.s.ck || "", t: ck, d: dk, r: 1 }]; rep.back.push({ ck, s: st, from: e.s.ck || "" }); }
@@ -4550,14 +4554,14 @@ function rosImport(ros, items, dk, left) {
   const movedIds = new Set(rep.moved.map(m => m.s.id));
   Object.entries(R).forEach(([ck, r]) => {
     const Ls = maArr(r && r.students).filter(s => s && s.id);
-    if (imported.has(ck)) { Ls.forEach(s => { if (!used.has(s.id)) rep.gone.push({ ck, s }); }); return; }
+    if (imported.has(ck)) { Ls.forEach(s => { if (used.has(s.id)) return; if (keep) { const k2 = { ...s, nf: dk }; next[ck].push(k2); rep.kept.push({ ck, s: k2 }); } else rep.gone.push({ ck, s }); }); return; }
     if (Ls.some(s => movedIds.has(s.id))) next[ck] = Ls.filter(s => !movedIds.has(s.id)); // من نُقل يُزال من فصله القديم وإن لم يُرفع كشفه
   });
   return { next, rep, dk };
 }
 const rosItems = imp => { const byC = {}; (imp || []).filter(x => x && x.ck && x.names && x.names.length).forEach(x => { const L = x.list && x.list.length ? x.list : x.names.map(n => ({ name: n })); const g = byC[x.ck] = byC[x.ck] || []; L.forEach(st => { if (!g.some(y => (st.nh && y.nh === st.nh) || rosNN(y.name) === rosNN(st.name))) g.push(st); }); }); return Object.entries(byC).map(([ck, list]) => ({ ck, list })); };
-const rosSum = rep => [rep.neu.length && `🆕 ${maAr(rep.neu.length)} جديد`, rep.moved.length && `🔀 ${maAr(rep.moved.length)} منقول`, rep.back.length && `↩️ ${maAr(rep.back.length)} عائد`, rep.gone.length && `📤 ${maAr(rep.gone.length)} خرج من الكشف`, rep.ren.length && `✏️ ${maAr(rep.ren.length)} تعديل اسم`].filter(Boolean).join(" • ") || "لا تغييرات في الأسماء";
-async function rosPlan(ros, items, dk = maKey(new Date())) { return rosImport(ros, items, dk, await maGet(ROS_LEFT)); }
+const rosSum = rep => [rep.neu.length && `🆕 ${maAr(rep.neu.length)} جديد`, rep.moved.length && `🔀 ${maAr(rep.moved.length)} منقول`, rep.back.length && `↩️ ${maAr(rep.back.length)} عائد`, rep.gone.length && `📤 ${maAr(rep.gone.length)} خرج من الكشف`, rep.ren.length && `✏️ ${maAr(rep.ren.length)} تعديل اسم`, maArr(rep.idfix).length && `🪪 ${maAr(rep.idfix.length)} تصحيح هوية`, maArr(rep.kept).length && `📌 ${maAr(rep.kept.length)} أُبقي دون حذف`].filter(Boolean).join(" • ") || "لا تغييرات في الأسماء";
+async function rosPlan(ros, items, dk = maKey(new Date()), opt) { return rosImport(ros, items, dk, await maGet(ROS_LEFT), opt); }
 // كتابة نتيجة الاستيراد: الفصول المتأثرة + أرشيف من خرج من الكشوف + سجل التحديث
 async function rosApply(ros, plan, by = "الإدارة") {
   const R = ptObj(ros), now = Date.now(), done = {}; let ok = true;
@@ -4565,8 +4569,16 @@ async function rosApply(ros, plan, by = "الإدارة") {
   const o = {}; const { rep } = plan;
   rep.gone.forEach(g => { o[`${ROS_LEFT}/${g.s.id}`] = { ...g.s, ck: g.ck, left: plan.dk, by, why: "لم يرد في كشف نور" }; });
   rep.back.forEach(b => { o[`${ROS_LEFT}/${b.s.id}/back`] = plan.dk; });
-  o[`${ROS_LOG}/${now}`] = { at: now, dk: plan.dk, by, src: "نور", neu: rep.neu.map(x => `${x.s.name} ← ${maClassName(x.ck)}`).slice(0, 80), moved: rep.moved.map(x => `${x.s.name}: ${maClassName(x.from)} ← ${maClassName(x.ck)}`).slice(0, 80), gone: rep.gone.map(x => `${x.s.name} (${maClassName(x.ck)})`).slice(0, 80), back: rep.back.map(x => x.s.name).slice(0, 80), ren: rep.ren.length, cls: Object.keys(plan.next).length };
+  o[`${ROS_LOG}/${now}`] = { at: now, dk: plan.dk, by, idfix: maArr(rep.idfix).map(x => `${x.s.name} (${maClassName(x.ck)})`).slice(0, 80), kept: maArr(rep.kept).map(x => `${x.s.name} (${maClassName(x.ck)})`).slice(0, 80), src: "نور", neu: rep.neu.map(x => `${x.s.name} ← ${maClassName(x.ck)}`).slice(0, 80), moved: rep.moved.map(x => `${x.s.name}: ${maClassName(x.from)} ← ${maClassName(x.ck)}`).slice(0, 80), gone: rep.gone.map(x => `${x.s.name} (${maClassName(x.ck)})`).slice(0, 80), back: rep.back.map(x => x.s.name).slice(0, 80), ren: rep.ren.length, cls: Object.keys(plan.next).length };
   await fbPatch(o);
+  // مزامنة قائمة طلاب الاختبارات التدريبية المعتمدة (برقم الهوية) مع الكشوف الجديدة: تحديث وإضافة فقط — لا حذف ولا مساس بالنتائج
+  try { const g = await maGet(NQ_STU); const L = maArr(g && g.list ? g.list : g).filter(a => a && a.nh);
+    if (L.length) { const lv = new Set(L.map(a => String(a.ck || "").split("-")[0])); const byNh = new Map(L.map((a, i) => [a.nh, i])), bySid = new Map(), byNm = new Map(); L.forEach((a, i) => { if (a.sid) bySid.set(String(a.sid), i); byNm.set(rosNN(a.name) + "|" + a.ck, i); });
+      const old = new Map(); Object.values(ptObj(R)).forEach(r => maArr(r && r.students).forEach(x => { if (x && x.id) old.set(String(x.id), x); }));
+      let add = 0, upd = 0; Object.entries(plan.next).forEach(([ck, st]) => { if (!lv.has(ck.split("-")[0])) return; maArr(st).forEach(x => { if (!x || !x.nh || x.nf) return; const ox = old.get(String(x.id)); let i = byNh.get(x.nh); if (i == null) i = bySid.get(String(x.id)); if (i == null && ox && ox.nh) i = byNh.get(ox.nh); if (i == null && ox) i = byNm.get(rosNN(ox.name) + "|" + ck); if (i == null) i = byNm.get(rosNN(x.name) + "|" + ck);
+        const e = { nh: x.nh, name: x.name, ck, sid: x.id, ...(x.n4 ? { n4: x.n4 } : {}) };
+        if (i == null) { L.push(e); byNh.set(x.nh, L.length - 1); add++; } else { const a = L[i]; if (a.nh !== x.nh || a.name !== x.name || a.ck !== ck || a.sid !== x.id) { L[i] = { ...a, ...e, ...(a.ck && a.ck !== ck ? { ck0: a.ck0 || a.ck } : {}) }; byNh.set(x.nh, i); upd++; } } }); });
+      if (add || upd) await maPut(NQ_STU, { list: L, at: Date.now() }); plan.nq = { add, upd }; } } catch {}
   return { ok, done };
 }
 // تعديل يدوي واحد يُسجَّل في السجل
