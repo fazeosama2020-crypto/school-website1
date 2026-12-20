@@ -136,6 +136,7 @@ function GuardianPortal({ onBack }) {
   useEffect(() => { if (!d || !me) return; const ids = fresh.map(e => e.id).join(","); if (!ids || notified.current === ids) return; const first = notified.current === "" && !localStorage.getItem(gdSeenK(me.sid)); notified.current = ids;
     if (first) { const keep = EV.slice(3).map(e => e.id); setSeen(keep); try { localStorage.setItem(gdSeenK(me.sid), JSON.stringify(keep)); } catch {} notified.current = EV.slice(0, 3).map(e => e.id).join(","); }
     gdBeep(); try { if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification(`🔔 ${me.name}`, { body: fresh.slice(0, 3).map(e => `${e.ic} ${e.t} — ${maDay(maDate(e.k))}`).join("\n"), icon: SCHOOL_LOGO, tag: "pam-gd" }); } catch {} }, [d]);
+  const [meAdd, setMeAdd] = useState(""); useEffect(() => { if (!me || !me.ck) return; maGet(`${MA_ROSTER}/${me.ck}`).then(r => { const s = maArr(r && r.students).find(x => x && String(x.id) === String(me.sid)); setMeAdd((s && s.add) || ""); }).catch(() => {}); }, [me && me.sid]);
   const markSeen = () => { const v = EV.map(e => e.id); setSeen(v); try { localStorage.setItem(gdSeenK(me.sid), JSON.stringify(v)); } catch {} };
   if (!me) return <PtLoginCard title="بوابة الطالب وولي الأمر" sub="الملف الشامل • نسب الحضور والتأخر • تقييم المعلمين • الملاحظات • الاستدعاءات" icon="👪" grad={grad} onLogin={login} onBack={onBack} hint="أدخل رقم السجل المدني (الهوية) للطالب" placeholder="رقم هوية الطالب (١٠ أرقام)" />;
   const logout = () => { setMe(null); setD(null); try { localStorage.removeItem("pam-parent"); } catch {} };
@@ -193,7 +194,7 @@ function GuardianPortal({ onBack }) {
             <div className="gd-av">{String(me.name || "؟").trim()[0]}</div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="gd-eyebrow"><GdIco n="users" s={14} /> بوابة الطالب وولي الأمر</div>
-              <div className="gd-name">{me.name}</div>
+              <div className="gd-name">{me.name}{meAdd && <span style={{ marginInlineStart: 8, fontSize: 12, fontWeight: 900, color: "#0e7490", background: "#cffafe", borderRadius: 999, padding: "2px 10px", verticalAlign: "middle", whiteSpace: "nowrap" }}>🆕 طالب جديد — أُضيف {(() => { try { return maHijri(maDate(meAdd)); } catch { return meAdd; } })()}</span>}</div>
               <div className="gd-sub">{maClassName(me.ck)} • {SP.name}</div>
             </div>
           </div>

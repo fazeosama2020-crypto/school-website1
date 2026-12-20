@@ -2991,12 +2991,12 @@ function MorningAttendancePage({ mode = "admin", onBack, section = "take", initT
   const doImport = async () => {
     const bad = imp.filter(x => x.names.length && !x.ck);
     if (bad.length) { alert("حدّد الفصل لكل ملف قبل التثبيت"); return; }
-    setBusy(true); const plan = await rosPlan(rosters, rosItems(imp), impDk || maKey(new Date())); setBusy(false); setImpPlan(plan); // معاينة التغييرات أولاً
+    setBusy(true); const plan = await rosPlan(rosters, rosItems(imp), impDk || maKey(new Date()), { keep: impKeep }); setBusy(false); setImpPlan(plan); // معاينة التغييرات أولاً
   };
-  const [impPlan, setImpPlan] = useState(null); const [impDk, setImpDk] = useState("");
+  const [impPlan, setImpPlan] = useState(null); const [impDk, setImpDk] = useState(""); const [impKeep, setImpKeep] = useState(true);
   const applyImport = async () => {
     setBusy(true); const { done, ok } = await rosApply(rosters, impPlan, trWho() || teacher || "الإدارة"); setRosters(p => ({ ...p, ...done })); setBusy(false);
-    toast(ok ? `✅ تم تحديث السجل — ${rosSum(impPlan.rep)}` : "⚠️ تعذّر حفظ بعض الفصول"); setImpPlan(null); setImp(null); loadRosLeft();
+    toast(ok ? `✅ تم تحديث السجل — ${rosSum(impPlan.rep)}${impPlan.nq && (impPlan.nq.add || impPlan.nq.upd) ? ` • قائمة الاختبارات: +${maAr(impPlan.nq.add)} وتحديث ${maAr(impPlan.nq.upd)}` : ""}` : "⚠️ تعذّر حفظ بعض الفصول"); setImpPlan(null); setImp(null); loadRosLeft();
   };
   // ── السجل الموحّد: الخارجون من الكشوف + سجل التحديثات
   const [rosLeft, setRosLeft] = useState({}); const [rosHist, setRosHist] = useState(null); const [gq, setGq] = useState(""); const [addF, setAddF] = useState(null);
@@ -3805,12 +3805,15 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{background:#0f766e
         return <div style={{ position: "fixed", inset: 0, zIndex: 410, background: "rgba(15,23,42,.55)", display: "grid", placeItems: "center", padding: 16 }} onClick={() => !busy && setImpPlan(null)}>
           <div className="ma-card grid gap-2" style={{ width: "min(680px,100%)", maxHeight: "88vh", overflow: "auto", padding: 20 }} onClick={e => e.stopPropagation()}>
             <h3 style={{ fontWeight: 900, fontSize: 18 }}>🔎 التغييرات قبل التحديث</h3>
-            <div className="flex gap-2 flex-wrap">{[["✓", "بلا تغيير", R.same, "#15803d", "#dcfce7"], ["🆕", "جديد", R.neu.length, "#0e7490", "#cffafe"], ["🔀", "منقول", R.moved.length, "#6d28d9", "#ede9fe"], ["↩️", "عائد", R.back.length, "#0369a1", "#e0f2fe"], ["✏️", "تعديل اسم", R.ren.length, "#92400e", "#fef3c7"], ["📤", "خرج من الكشف", R.gone.length, "#b91c1c", "#fee2e2"]].map(([ic, l, n, c, bg]) => <span key={l} style={{ background: bg, color: c, borderRadius: 14, padding: "6px 12px", fontWeight: 900, fontSize: 13 }}>{ic} {l}: {maAr(n)}</span>)}</div>
+            <div className="flex gap-2 flex-wrap">{[["✓", "بلا تغيير", R.same, "#15803d", "#dcfce7"], ["🆕", "جديد", R.neu.length, "#0e7490", "#cffafe"], ["🔀", "منقول", R.moved.length, "#6d28d9", "#ede9fe"], ["↩️", "عائد", R.back.length, "#0369a1", "#e0f2fe"], ["✏️", "تعديل اسم", R.ren.length, "#92400e", "#fef3c7"], ["🪪", "تصحيح هوية", R.idfix.length, "#0f766e", "#ccfbf1"], ["📌", "أُبقي (غير وارد بالكشف)", R.kept.length, "#475569", "#f1f5f9"], ["📤", "خرج من الكشف", R.gone.length, "#b91c1c", "#fee2e2"]].map(([ic, l, n, c, bg]) => <span key={l} style={{ background: bg, color: c, borderRadius: 14, padding: "6px 12px", fontWeight: 900, fontSize: 13 }}>{ic} {l}: {maAr(n)}</span>)}</div>
             <div style={{ fontSize: 12.5, fontWeight: 800, color: "#475569" }}>كل طالب سابق يحتفظ بمعرّفه وسجل غيابه وتأخره كاملاً — حتى المنقول بين الفصول.</div>
             <Sec ic="🆕" t={`طلاب جدد — يُحتسبون من ${maHijri(maDate(impPlan.dk))}`} c="#0e7490" bg="#ecfeff" L={R.neu} f={x => `${x.s.name} ← ${maClassName(x.ck)}`} />
             <Sec ic="🔀" t="منقولون بين الفصول (بسجلهم)" c="#6d28d9" bg="#f5f3ff" L={R.moved} f={x => `${x.s.name}: ${maClassName(x.from)} ← ${maClassName(x.ck)}`} />
             <Sec ic="↩️" t="عائدون (استُعيد سجلهم)" c="#0369a1" bg="#f0f9ff" L={R.back} f={x => `${x.s.name} ← ${maClassName(x.ck)}`} />
             <Sec ic="✏️" t="تعديل أسماء" c="#92400e" bg="#fffbeb" L={R.ren} f={x => `${x.old} ← ${x.s.name}`} />
+            <Sec ic="🪪" t="تصحيح رقم الهوية من كشف نور (يحلّ مشكلة عدم قبول الهوية)" c="#0f766e" bg="#f0fdfa" L={R.idfix} f={x => `${x.s.name} (${maClassName(x.ck)})`} />
+            <Sec ic="📌" t="لم يرد في الكشف الجديد — أُبقي في فصله دون حذف" c="#475569" bg="#f8fafc" L={R.kept} f={x => `${x.s.name} (${maClassName(x.ck)})`} />
+            <label className="flex items-center gap-2" style={{ fontSize: 13, fontWeight: 800, color: "#334155", background: "#f8fafc", borderRadius: 12, padding: "8px 12px" }}><input type="checkbox" checked={!impKeep} onChange={async e => { const k = !e.target.checked; setImpKeep(k); setBusy(true); setImpPlan(await rosPlan(rosters, rosItems(imp), impPlan.dk, { keep: k })); setBusy(false); }} /> نقل من لم يرد في الكشف إلى «خارج الكشوف» (يبقى سجله محفوظاً)</label>
             <Sec ic="📤" t="لم يرد في الكشف الجديد — يُنقل إلى «خارج الكشوف» ويبقى سجله" c="#b91c1c" bg="#fef2f2" L={R.gone} f={x => `${x.s.name} (${maClassName(x.ck)})`} />
             <div className="flex gap-2 justify-end mt-2"><button className="ma-btn" disabled={busy} onClick={() => setImpPlan(null)}>→ رجوع</button><button className="ma-btn pri" disabled={busy} onClick={applyImport}>{busy ? "⏳ جاري الحفظ…" : "✅ اعتماد التحديث"}</button></div>
           </div></div>; })()}
