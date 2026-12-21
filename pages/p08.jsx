@@ -298,7 +298,9 @@ h3{font-size:13px;margin:10px 0 6px;color:#9a3412}
     if (ok.some(x => !x.ck)) { alert("حدّد الفصل لكل كشف"); return; }
     const items = rosItems(ok); setImpCk("");
     setBusy(true);
-    const plan = await rosPlan(rosters, items); const { done } = await rosApply(rosters, plan, by || "الإدارة"); setRosters(p => ({ ...p, ...done }));
+    const plan = await rosPlan(rosters, items); const R = plan.rep; const ls = (t, L, f) => L.length ? `\n\n${t} (${maAr(L.length)}):\n` + L.slice(0, 12).map(f).join("\n") + (L.length > 12 ? `\n… و${maAr(L.length - 12)} غيرهم` : "") : "";
+    if (!window.confirm(`🔎 التغييرات قبل التحديث:\n✓ بلا تغيير: ${maAr(R.same)} • ${rosSum(R)}${ls("🆕 طلاب جدد", R.neu, x => `• ${x.s.name} ← ${maClassName(x.ck)}`)}${ls("🪪 تصحيح رقم الهوية", maArr(R.idfix), x => `• ${x.s.name}`)}${ls("📌 لم يرد في الكشف — يبقى دون حذف", maArr(R.kept), x => `• ${x.s.name} (${maClassName(x.ck)})`)}\n\nكل طالب سابق يحتفظ بنتائجه وغيابه وتأخره ودخوله. اعتماد التحديث؟`)) { setBusy(false); return; }
+    const { done } = await rosApply(rosters, plan, by || "الإدارة"); setRosters(p => ({ ...p, ...done }));
     setBusy(false); setImp(null); toast(`📌 تم تثبيت ${maAr(items.length)} فصل — ${rosSum(plan.rep)}`);
   };
   const cur = ck ? studentsOf(ck).filter(s => !q || s.name.includes(q)) : [];
