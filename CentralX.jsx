@@ -206,6 +206,7 @@ const CXS_CSS = `
 .cxs-steps div:before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:34px;height:34px;margin:0 auto 6px;border-radius:50%;background:linear-gradient(135deg,#fde68a,#c9a227);color:#0b2545;font-weight:900;font-size:15px;position:relative;z-index:1}
 .cxs-steps div:after{content:"";position:absolute;top:16px;right:50%;width:100%;height:2px;background:#ffffff33}.cxs-steps div:first-child:after{display:none}
 .cxs-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cxs-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media(max-width:820px){.cxs-g3{grid-template-columns:minmax(0,1fr)}}
 .cxs-c{background:#fff;border:1px solid #e6edf5;border-radius:20px;padding:16px;box-shadow:0 12px 26px -22px #0b2545;min-width:0}
 .cxs-c h3{margin:0 0 12px;font-size:15.5px;font-weight:900;color:#0b2545;display:flex;gap:8px;align-items:center}.cxs-c h3 small{margin-inline-start:auto;color:#94a3b8;font-size:11.5px;font-weight:700}
 .cxs-me{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
@@ -233,28 +234,55 @@ async function cxStats(api, force) {
 const CXS_SJ = [...new Set(CX_MODELS.map(m => m.subj))];
 function CxGuide({ open, setOpen }) {
   return <div className="cxs-hero"><div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}><div style={{ flex: 1, minWidth: 0 }}><h2>🎯 صفحتك للاستعداد للاختبارات المركزية — ثالث متوسط</h2><p>هنا نماذج الاختبارات المركزية في <b style={{ color: "#fde68a" }}>الرياضيات والعلوم واللغة الإنجليزية</b> بأسئلتها الحقيقية. تحلّ وتُصحَّح فوراً، وتفهم سبب خطئك، ثم تتدرب على سؤال مشابه حتى تتقن المهارة.</p></div><button className="cx-btn" style={{ background: "#ffffff1f", color: "#fff", border: "1px solid #ffffff40", padding: "6px 12px", fontSize: 13, flex: "none" }} onClick={() => setOpen(!open)}>{open ? "▲ إخفاء الشرح" : "▼ كيف أستخدمها؟"}</button></div>
-    {open && <><div className="cxs-goals">{[["🎯", "التعرّف على شكل الاختبار المركزي وأسئلته"], ["⚡", "تصحيح فوري مع الشرح خطوة بخطوة"], ["🔁", "علاج الخطأ بسؤال مشابه بأرقام جديدة"], ["📈", "متابعة مستواك ومقارنته بزملائك"]].map(([i, t]) => <div key={t}><b>{i}</b>{t}</div>)}</div>
+    {open && <><div className="cxs-goals">{[["🎯", "التعرّف على شكل الاختبار المركزي وأسئلته"], ["⚡", "تصحيح فوري مع الشرح خطوة بخطوة"], ["🔁", "علاج الخطأ بسؤال مشابه بأرقام جديدة"], ["📈", "تقرير بمستواك ومهاراتك وما تحتاجه"]].map(([i, t]) => <div key={t}><b>{i}</b>{t}</div>)}</div>
       <div style={{ fontWeight: 900, marginTop: 16, color: "#fde68a" }}>📘 خطوات الاستخدام</div>
       <div className="cxs-steps">{["ادخل برقم هويتك", "اختر المادة ثم النموذج", "أجب عن الأسئلة — يظهر الصح والخطأ فوراً", "اضغط «تسليم وتصحيح» لترى درجتك", "راجع أخطاءك وحلّ السؤال المشابه، ثم أعد النموذج"].map(t => <div key={t}>{t}</div>)}</div>
       <div style={{ marginTop: 12, fontSize: 12.5, fontWeight: 800, color: "#cbd5e1" }}>💡 نصيحة: حلّ نموذجاً واحداً على الأقل في كل مادة أسبوعياً، وهدفك ٨٠٪ فأكثر في كل نموذج.</div></>}
   </div>;
 }
+// اسم المهارة لكل سؤال: الرياضيات حسب نوع السؤال، العلوم حسب الوحدة، الإنجليزي حسب القسم
+const CX_MSK = { g_roots: "الحلول من التمثيل البياني", g_range: "المدى", g_yint: "المقطع الصادي", g_vertex: "رأس القطع", g_axis: "محور التماثل", disc: "المميز", dval: "المميز", dcount: "عدد الحلول", open: "اتجاه الفتحة", psq: "المربع الكامل", n_psq: "المربع الكامل", axisf: "محور التماثل", w_cs: "إكمال المربع", w_qf: "القانون العام", n_min: "القيمة الصغرى/العظمى", s_min: "القيمة الصغرى/العظمى", n_yint: "المقطع الصادي", n_axis: "محور التماثل", n_rng: "المدى", rect: "تطبيقات الدوال التربيعية", consec: "تطبيقات الدوال التربيعية", domain: "المجال", w_sq: "حل المعادلات بالجذر التربيعي" };
+const cxSkill = (M, q) => { if (M.subj === "الرياضيات") return CX_MSK[q.t] || (q.t.startsWith("tf_") ? "صواب وخطأ في الدوال التربيعية" : "الدوال التربيعية"); if (M.subj === "العلوم") return M.unit; const t = String((M.secs || {})[q.sec] || ""); return /Compreh|Reading/i.test(t) ? "الفهم القرائي (Reading)" : /Grammar/i.test(t) ? "القواعد (Grammar)" : /Vocab/i.test(t) ? "المفردات (Vocabulary)" : /Orthog|spell/i.test(t) ? "الإملاء (Spelling)" : "مهارات متنوعة"; };
+const CX_SUBJ_IC = { "الرياضيات": "📐", "العلوم": "🔬", "الإنجليزي": "🔤" };
+const cxMN = m => m.subj === "الإنجليزي" ? String(m.unit || m.t).replace(/\s*•.*$/, "") : m.t; const cxNM = n => n === 1 ? "نموذج واحد" : n === 2 ? "نموذجان" : n <= 10 ? `${ar(n)} نماذج` : `${ar(n)} نموذجاً`;
+const cxDays = d => { if (!d) return null; const t = new Date(d + "T00:00:00").getTime(); if (!t) return null; return Math.ceil((t - Date.now()) / 864e5); };
 function CxMyLevel({ api, me }) {
-  const [D, setD] = useState(null); useEffect(() => { cxStats(api).then(setD).catch(() => setD({ S: {}, roster: [] })); }, [me && me.sid]);
-  if (!D) return <div className="cx-card" style={{ textAlign: "center", color: "#94a3b8", fontWeight: 800 }}>⏳ جارٍ حساب مستواك…</div>;
-  const my = D.S[String(me.sid)]; const tr = Object.values(D.S).filter(o => /^3-/.test(o.ck || "")); const N = D.roster.length || tr.length;
-  const allAvg = tr.length ? tr.reduce((a, o) => a + o.avg, 0) / tr.length : 0; const better = my && tr.length > 1 ? Math.round(tr.filter(o => o.avg < my.avg).length / (tr.length - 1) * 100) : null;
-  const sjAll = sj => { const L = tr.filter(o => o.sj[sj]); return L.length ? L.reduce((a, o) => a + o.sj[sj].t / o.sj[sj].n, 0) / L.length : null; };
-  const cls = [...new Set(D.roster.map(r => r.ck))].sort((a, b) => a.localeCompare(b, "en", { numeric: true })).map(ck => { const n = D.roster.filter(r => r.ck === ck).length, d = tr.filter(o => o.ck === ck).length; return { ck, n, d }; });
-  return <div className="cxs-g2"><style>{CXS_CSS}</style>
-    <div className="cxs-c"><h3>👤 مستواي<small>{my && my.last ? "آخر تدريب: " + new Date(my.last).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { day: "numeric", month: "long" }) : ""}</small></h3>
-      {!my ? <div style={{ textAlign: "center", padding: "16px 0", fontWeight: 800, color: "#64748b", lineHeight: 2 }}>لم تتدرّب بعد 👀<br /><span style={{ color: "#2563eb" }}>اختر مادة ونموذجاً بالأسفل وابدأ الآن — زملاؤك سبقوك!</span></div> : <div className="cxs-me"><CxRing v={my.avg} sub={cxLvl(my.avg)} /><div style={{ display: "grid", gap: 10, width: "100%" }}><div className="cxs-k"><div><b>{ar(my.cnt)}<small style={{ fontSize: 12 }}>/{ar(CX_MODELS.length)}</small></b><small>نماذج حللتها</small></div><div><b style={{ color: cxCol(my.avg) }}>{ar(Math.round(my.avg))}٪</b><small>متوسطك</small></div><div><b style={{ color: "#7c3aed" }}>{better == null ? "—" : ar(better) + "٪"}</b><small>تفوّقت على زملائك</small></div></div>
-        {CXS_SJ.map(sj => { const x = my.sj[sj]; const v = x ? x.t / x.n : null; return <div key={sj} className="cxs-bar"><span>{sj}</span><div className="cxs-trk"><i style={{ width: `${v || 0}%`, background: v == null ? "transparent" : cxCol(v), borderRadius: 99 }} /></div><b style={{ textAlign: "center", color: v == null ? "#94a3b8" : cxCol(v) }}>{v == null ? "لم تبدأ" : ar(Math.round(v)) + "٪"}</b></div>; })}</div></div>}</div>
-    <div className="cxs-c"><h3>👥 مستوى طلاب الثالث متوسط<small>بدون أسماء</small></h3>
-      <div className="cxs-k" style={{ marginBottom: 12 }}><div><b>{ar(tr.length)}<small style={{ fontSize: 12 }}>/{ar(N)}</small></b><small>تدرّبوا</small></div><div><b style={{ color: "#dc2626" }}>{ar(Math.max(0, N - tr.length))}</b><small>لم يدخلوا بعد</small></div><div><b style={{ color: cxCol(allAvg) }}>{ar(Math.round(allAvg))}٪</b><small>متوسط الجميع</small></div></div>
-      {CXS_SJ.map(sj => { const v = sjAll(sj); return <div key={sj} className="cxs-bar"><span>{sj}</span><div className="cxs-trk"><i style={{ width: `${v || 0}%`, background: v == null ? "transparent" : cxCol(v), borderRadius: 99 }} /></div><b style={{ textAlign: "center", color: v == null ? "#94a3b8" : cxCol(v) }}>{v == null ? "—" : ar(Math.round(v)) + "٪"}</b></div>; })}
-      <div style={{ fontSize: 12.5, fontWeight: 900, color: "#0b2545", margin: "10px 0 6px" }}>نسبة من تدرّب في كل فصل</div>
-      {cls.map(c => <div key={c.ck} className="cxs-bar"><span>{api.className(c.ck)}{c.ck === me.ck ? " ⭐" : ""}</span><div className="cxs-trk"><i style={{ width: `${c.n ? c.d / c.n * 100 : 0}%`, background: "linear-gradient(270deg,#0e7490,#22d3ee)", borderRadius: 99 }} /></div><b style={{ textAlign: "center" }}>{ar(c.d)}/{ar(c.n)}</b></div>)}</div>
+  const [R, setR] = useState(null); const [cfg, setCfg] = useState({});
+  useEffect(() => { let on = true; setR(null); Promise.all(CX_MODELS.map(m => api.maGet(`${RES}/${m.id}/${me.sid}`).catch(() => null))).then(L => { if (!on) return; const o = {}; L.forEach((x, k) => { if (x && x.of) o[CX_MODELS[k].id] = x; }); setR(o); }); api.maGet("school-cx-cfg").then(c => on && setCfg(obj(c))).catch(() => {}); return () => { on = false; }; }, [me && me.sid]);
+  if (!R) return <div className="cx-card" style={{ textAlign: "center", color: "#94a3b8", fontWeight: 800 }}>⏳ جارٍ إعداد تقريرك…</div>;
+  const done = CX_MODELS.filter(m => R[m.id]); const pct = m => R[m.id].sc / R[m.id].of * 100;
+  const avg = done.length ? done.reduce((a, m) => a + pct(m), 0) / done.length : null;
+  let ok = 0, ans = 0; const SK = {};
+  done.forEach(m => { const A = obj(R[m.id].a); m.qs.forEach(q => { const v = A[q.id]; if (v == null) return; const k = m.subj + "|" + cxSkill(m, q); const o = SK[k] = SK[k] || { sj: m.subj, n: cxSkill(m, q), t: 0, c: 0 }; o.t++; if (v === 1) { o.c++; ok++; } if (v !== -1) ans++; }); });
+  const skills = Object.values(SK).filter(o => o.t >= 2).map(o => ({ ...o, p: o.c / o.t * 100 }));
+  const weak = skills.filter(o => o.p < 70).sort((a, b) => a.p - b.p).slice(0, 6), strong = skills.filter(o => o.p >= 85).sort((a, b) => b.p - a.p).slice(0, 4);
+  const SJ = CXS_SJ.map(sj => { const all = CX_MODELS.filter(m => m.subj === sj), d = all.filter(m => R[m.id]); const av = d.length ? d.reduce((a, m) => a + pct(m), 0) / d.length : null; return { sj, all, d, av, left: all.filter(m => !R[m.id]), redo: d.filter(m => pct(m) < 80).sort((a, b) => pct(a) - pct(b)), days: cxDays(obj(cfg.date)[sj]) }; });
+  const plan = []; SJ.forEach(x => { if (!x.d.length) plan.push(["🚀", `ابدأ في ${x.sj}: لم تحلّ أي نموذج بعد — ابدأ بـ«${cxMN(x.all[0])}».`, "#dc2626"]); else if (x.av < 60) plan.push(["⚠️", `${x.sj} تحتاج تركيزاً (${ar(Math.round(x.av))}٪): راجع الأخطاء في «${cxMN(x.redo[0])}» وحلّ الأسئلة المشابهة ثم أعده.`, "#ea580c"]); else if (x.redo.length) plan.push(["🔁", `أعد «${cxMN(x.redo[0])}» في ${x.sj} (${ar(Math.round(pct(x.redo[0])))}٪) حتى تتجاوز ٨٠٪.`, "#ca8a04"]); if (x.left.length && x.d.length) plan.push(["📘", `بقي لك ${cxNM(x.left.length)} في ${x.sj} — حلّ نموذجاً واحداً على الأقل هذا الأسبوع.`, "#2563eb"]); });
+  weak.slice(0, 2).forEach(w => plan.push(["🎯", `تدرّب على مهارة «${w.n}» (${w.sj}) — نسبتك فيها ${ar(Math.round(w.p))}٪، راجع شرح الأسئلة التي أخطأت فيها.`, "#7c3aed"]));
+  if (avg != null && avg >= 85 && !SJ.some(x => x.left.length)) plan.push(["🏆", "أداء ممتاز! حافظ عليه بإعادة النماذج قبل الاختبار بأسبوع.", "#15803d"]);
+  const totalLeft = SJ.reduce((a, x) => a + x.left.length, 0);
+  const Bar = ({ v, c }) => <div className="cxs-trk"><i style={{ width: `${v || 0}%`, background: c || (v == null ? "transparent" : cxCol(v)), borderRadius: 99 }} /></div>;
+  return <div style={{ display: "grid", gap: 12 }}><style>{CXS_CSS}</style>
+    <div className="cxs-c"><h3>📊 تقريري الشخصي<small>خاص بك وحدك</small></h3>
+      {!done.length ? <div style={{ textAlign: "center", padding: "10px 0 4px", fontWeight: 800, color: "#64748b", lineHeight: 2 }}>لم تبدأ التدريب بعد 👀<br /><span style={{ color: "#2563eb" }}>اختر مادة ونموذجاً بالأسفل وابدأ الآن — تقريرك يظهر هنا بعد أول نموذج.</span></div>
+        : <div className="cxs-me"><CxRing v={avg} sub={cxLvl(avg)} /><div style={{ display: "grid", gap: 10, width: "100%" }}><div className="cxs-k" style={{ gridTemplateColumns: "repeat(4,minmax(0,1fr))" }}><div><b>{ar(done.length)}<small style={{ fontSize: 12 }}>/{ar(CX_MODELS.length)}</small></b><small>نماذج حللتها</small></div><div><b style={{ color: cxCol(avg) }}>{ar(Math.round(avg))}٪</b><small>متوسطك</small></div><div><b style={{ color: "#15803d" }}>{ar(ok)}<small style={{ fontSize: 12 }}>/{ar(ans)}</small></b><small>إجابات صحيحة</small></div><div><b style={{ color: totalLeft ? "#dc2626" : "#15803d" }}>{ar(totalLeft)}</b><small>نماذج متبقية</small></div></div>
+          <div style={{ fontSize: 13.5, fontWeight: 800, color: "#334155", lineHeight: 1.9, background: "#f8fafc", borderRadius: 14, padding: "8px 12px" }}>{avg >= 90 ? "🌟 مستواك متميز — أنت جاهز، حافظ على تدريبك المنتظم." : avg >= 75 ? "👏 مستواك متقدم — بقي القليل: عالج المهارات الضعيفة لتصل إلى التميز." : avg >= 50 ? "💪 مستواك متوسط — التدريب المنتظم على المهارات المحددة بالأسفل سيرفع درجتك بوضوح." : "📚 تحتاج دعماً — ابدأ بمراجعة الشرح لكل سؤال أخطأت فيه، وأعد النماذج حتى تتجاوز ٨٠٪."}</div></div></div>}
+    </div>
+    <div className="cxs-g3">{SJ.map(x => <div key={x.sj} className="cxs-c" style={{ display: "grid", gap: 8, alignContent: "start" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}><span style={{ fontSize: 22 }}>{CX_SUBJ_IC[x.sj] || "📘"}</span><b style={{ fontSize: 16, color: NV, flex: 1 }}>{x.sj}</b><b style={{ fontSize: 20, color: x.av == null ? "#94a3b8" : cxCol(x.av) }}>{x.av == null ? "—" : ar(Math.round(x.av)) + "٪"}</b></div>
+      <Bar v={x.all.length ? x.d.length / x.all.length * 100 : 0} c="linear-gradient(270deg,#0e7490,#22d3ee)" />
+      <div style={{ fontSize: 12.5, fontWeight: 800, color: "#475569" }}>حللت {ar(x.d.length)} من {ar(x.all.length)} {x.all.length > 2 ? "نماذج" : "نموذج"}{x.av != null ? ` • ${cxLvl(x.av)}` : ""}</div>
+      {x.days != null && <div className="cxs-tag" style={{ background: x.days <= 7 ? "#fee2e2" : "#fef3c7", color: x.days <= 7 ? "#b91c1c" : "#92400e", justifySelf: "start" }}>⏳ {x.days > 0 ? `بقي ${ar(x.days)} ${x.days > 10 ? "يوماً" : "أيام"} على الاختبار` : x.days === 0 ? "الاختبار اليوم — بالتوفيق!" : "انتهى الاختبار"}</div>}
+      {x.left.length > 0 && <div style={{ fontSize: 12.5, fontWeight: 800, color: "#b91c1c", lineHeight: 1.8 }}>📌 المتبقي: {x.left.slice(0, 3).map(cxMN).join("، ")}{x.left.length > 3 ? ` و${ar(x.left.length - 3)} غيرها` : ""}</div>}
+      {!x.left.length && <div style={{ fontSize: 12.5, fontWeight: 800, color: "#15803d" }}>✅ أنهيت كل نماذج المادة</div>}
+    </div>)}</div>
+    {done.length > 0 && <div className="cxs-g2">
+      <div className="cxs-c"><h3>🎯 مهارات تحتاج تدريباً</h3>{weak.length ? weak.map(w => <div key={w.sj + w.n} className="cxs-bar" style={{ gridTemplateColumns: "minmax(0,1.6fr) minmax(0,1fr) 52px" }}><span style={{ fontSize: 12.5 }}>{w.n} <small style={{ color: "#94a3b8" }}>• {w.sj}</small></span><Bar v={w.p} /><b style={{ textAlign: "center", color: cxCol(w.p) }}>{ar(Math.round(w.p))}٪</b></div>) : <div style={{ fontWeight: 800, color: "#15803d", fontSize: 13.5 }}>👏 لا توجد مهارة ضعيفة فيما تدرّبت عليه — واصل!</div>}</div>
+      <div className="cxs-c"><h3>💪 نقاط قوتك</h3>{strong.length ? strong.map(w => <div key={w.sj + w.n} className="cxs-bar" style={{ gridTemplateColumns: "minmax(0,1.6fr) minmax(0,1fr) 52px" }}><span style={{ fontSize: 12.5 }}>{w.n} <small style={{ color: "#94a3b8" }}>• {w.sj}</small></span><Bar v={w.p} /><b style={{ textAlign: "center", color: cxCol(w.p) }}>{ar(Math.round(w.p))}٪</b></div>) : <div style={{ fontWeight: 800, color: "#64748b", fontSize: 13.5 }}>تظهر هنا المهارات التي تتقنها (٨٥٪ فأكثر) بعد مزيد من التدريب.</div>}</div>
+    </div>}
+    <div className="cxs-c" style={{ background: "linear-gradient(135deg,#fffbeb,#fff)", border: "2px solid #fde68a" }}><h3>📋 ماذا تفعل الآن؟<small>خطتك المقترحة</small></h3>
+      <div style={{ display: "grid", gap: 8 }}>{plan.slice(0, 7).map(([ic, t, c], k) => <div key={k} style={{ display: "flex", gap: 10, alignItems: "flex-start", background: "#fff", borderRadius: 14, padding: "9px 12px", borderInlineStart: `4px solid ${c}`, fontSize: 13.5, fontWeight: 800, color: "#1e293b", lineHeight: 1.8 }}><span style={{ fontSize: 18 }}>{ic}</span><span>{t}</span></div>)}
+        <div style={{ fontSize: 12.5, fontWeight: 800, color: "#92400e" }}>💡 هدفك: ٨٠٪ فأكثر في كل نموذج — راجع شرح كل خطأ، وحلّ السؤال المشابه، ثم أعد النموذج.</div></div></div>
   </div>;
 }
 function CxPart({ api }) {
@@ -314,6 +342,15 @@ export function CxStudent({ api, me: me0 }) {
 
 // ══════════ صفحة المعلم والإدارة ══════════
 
+function CxDates({ api }) {
+  const [D, setD] = useState(null); const [msg, setMsg] = useState("");
+  useEffect(() => { api.maGet("school-cx-cfg").then(c => setD(obj(obj(c).date))).catch(() => setD({})); }, []);
+  if (!D) return null;
+  const save = async (sj, v) => { const n = { ...D, [sj]: v }; setD(n); const ok = await api.maPut("school-cx-cfg/date", n); setMsg(ok ? "✅ حُفظ — يظهر للطلاب عدّاد الأيام المتبقية" : "⚠️ تعذّر الحفظ"); setTimeout(() => setMsg(""), 2500); };
+  return <div className="cxs-c"><h3>📅 مواعيد الاختبارات المركزية<small>يظهر للطالب عدّاد الأيام المتبقية لكل مادة</small></h3>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10 }}>{CXS_SJ.map(sj => <label key={sj} style={{ fontWeight: 800, fontSize: 13.5, color: NV }}>{CX_SUBJ_IC[sj] || "📘"} {sj}<input type="date" className="cx-in" value={D[sj] || ""} onChange={e => save(sj, e.target.value)} style={{ display: "block", width: "100%", marginTop: 4 }} /></label>)}</div>
+    {msg && <div style={{ marginTop: 8, fontWeight: 800, fontSize: 13, color: msg[0] === "✅" ? "#15803d" : "#b91c1c" }}>{msg}</div>}</div>;
+}
 function CxLinks({ api }) {
   const base = String(api.origin || "").replace(/#.*$/, ""); const [cp, setCp] = useState(""); const [qr, setQr] = useState(false);
   const L = [["stu", "🎓 رابط الطلاب المباشر", base + "#central", "يُرسل لطلاب ثالث متوسط — يدخل الطالب برقم هويته ويبدأ التدريب فوراً", `🎯 الاختبارات المركزية — ثالث متوسط\nتدرّب على نماذج الرياضيات والعلوم والإنجليزي، وصحّح فوراً، واعرف مستواك.\nادخل برقم هويتك:\n`], ["adm", "🏫 رابط الإدارة والمعلمين", base + "#cxadm", "يفتح هذه الصفحة (النتائج والمشاركة) مباشرة بعد تسجيل دخول الإدارة", "🎯 متابعة الاختبارات المركزية — النتائج ومن تدرّب ومن لم يدخل:\n"]];
@@ -339,6 +376,7 @@ export function CxStaff({ api }) {
   return <div className="cx" style={{ display: "grid", gap: 12, maxWidth: 1000, margin: "0 auto" }}><style>{CSS + CXS_CSS}</style>
     <div className="cx-hero" style={{ background: `linear-gradient(135deg,${NV},#1e4b8f)` }}><h1>🎯 <em>الاختبارات المركزية</em> — المعلمون والإدارة</h1><div style={{ fontWeight: 700, color: "#dbe4f3" }}>نماذج تفاعلية بإجاباتها، ونتائج الطلاب وتحليل كل سؤال. رابط الطلاب: <b style={{ color: "#fde68a", direction: "ltr", unicodeBidi: "embed" }}>{api.origin}#central</b></div></div>
     <CxLinks api={api} />
+    <CxDates api={api} />
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><select className="cx-in" style={{ width: "auto", fontSize: 14 }} value={mid} onChange={e => setMid(e.target.value)}>{[...new Set(CX_MODELS.map(m => m.subj))].map(sj => <optgroup key={sj} label={sj}>{CX_MODELS.filter(m => m.subj === sj).map(m => <option key={m.id} value={m.id}>{m.subj} — {m.t}</option>)}</optgroup>)}</select>
       <button className={`cx-btn ${tab === "part" ? "nv" : "sec"}`} onClick={() => setTab("part")}>👥 المشاركة والمستوى</button><button className={`cx-btn ${tab === "res" ? "nv" : "sec"}`} onClick={() => setTab("res")}>📊 النتائج والتحليل</button><button className={`cx-btn ${tab === "key" ? "nv" : "sec"}`} onClick={() => setTab("key")}>🧪 جرّب النموذج</button><button className={`cx-btn ${tab === "bank" ? "nv" : "sec"}`} onClick={() => setTab("bank")}>📚 بنك الأسئلة بالإجابات</button>
       <button className="cx-btn sec" onClick={() => { try { navigator.clipboard.writeText(api.origin + "#central"); } catch {} }}>📋 نسخ رابط الطلاب</button></div>
