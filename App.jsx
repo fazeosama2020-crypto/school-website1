@@ -12110,7 +12110,7 @@ function SchoolWebsiteInner() {
     { id: "uniform",        label: "متابعة الزي المدرسي", icon: "👔" },
     { id: "execweek",       label: "التقرير التنفيذي الأسبوعي", icon: "📊" },
     { id: "rmtadm",         label: "الدراسة عن بعد (تحويل اليوم)", icon: "🏠" },
-    { id: "hdisc",          label: "سجل الانضباط اليومي (حضوري)", icon: "📈" },
+    { id: "hdisc",          label: "حضوري — الانضباط اليومي وتحليل حضوري", icon: "🧭" },
     { id: "trepadm",        label: "التقارير الدورية للمعلمين", icon: "📑" },
     { id: "eesup",          label: "الإشراف التربوي — جاهزية التقويم الخارجي", icon: "🎓" },
     { id: "quickadd",       label: "إضافة طالب أو معلم بسرعة", icon: "⚡" },
@@ -12145,13 +12145,13 @@ function SchoolWebsiteInner() {
   const extraPages = [...classToolPages, ...reportPages];
   const pageById = Object.fromEntries([...pages, ...classToolPages, ...reportPages].map(p => [p.id, p]));
   const navGroupsAll = [
-    { title:"البحث والإحصائيات", icon:"🔎", color:"#0ea5e9", ids:["brief","statshub","quickadd","attendstats","stusearch","command","pulse","period","studentperf","absxadm","absref","hdisc","staffdisc","tchreport","monthlyreport","qiyas","datahealth"], feat:1 },
+    { title:"البحث والإحصائيات", icon:"🔎", color:"#0ea5e9", ids:["brief","statshub","quickadd","attendstats","stusearch","command","pulse","period","studentperf","absxadm","absref","staffdisc","tchreport","monthlyreport","qiyas","datahealth"], feat:1 },
     { title:"التميز", icon:"🏆", color:"#d4a017", ids:["excel","poll","honorboard","certificates","perfect"], feat:1 },
     { title:"التقويم الخارجي والتشغيلية والتحسين", icon:"🎯", color:"#c9a227", ids:["exteval","opplan","ipadmin","eesup","supeval","initiatives"], feat:1 },
     { title:"الاختبارات والتدريبات ونتائج الطلاب", icon:"📝", color:"#e11d48", ids:["central","stdtests","nafes","nafsbooks","treasureadm","diag","assessment","quiz","dailyquiz","readlab","readweak","remedial","gradebook","formative","moesheet","gradeanalysis","stulevels"] },
     { title:"الخطط", icon:"📘", color:"#16a34a", ids:["weeklyplan","termplan","dplan","lessonrecommend"] },
     { title:"السجلات", icon:"🗂️", color:"#9333ea", ids:["tchnotes","stlogins","achrec","comreg","pgrec","pfadm","teacherreports","trepadm","audit"] },
-    { title:"الحضور والدوام", icon:"🗓️", color:"#0d9488", ids:["quickadd","liveops","holidays","morningboard","morningattend","attendstats","morninglate","asmfollow","admtasks","duty","periodfollow","periodnotes","attendance","student-absence","absfix","absaction","studentexcuses"] },
+    { title:"الحضور والدوام", icon:"🗓️", color:"#0d9488", ids:["hdisc","quickadd","liveops","holidays","morningboard","morningattend","attendstats","morninglate","asmfollow","admtasks","duty","periodfollow","periodnotes","attendance","student-absence","absfix","absaction","studentexcuses"] },
     { title:"الطلاب", icon:"🎓", color:"#2563eb", ids:["forms","stunotes","uniform","quran","notices","ualerts","behavior","conduct","students","studentclassify","raffle","luckywheel"] },
     { title:"المعلمون", icon:"👨‍🏫", color:"#7c3aed", ids:["tvoice","plcr","classvisits","peerx","prepadm","teacherperfeval","perfresults","teachereval","prolicense","aiteacher","lessonprep","strategies"] },
     { title:"التواصل والإعلام", icon:"📣", color:"#db2777", ids:["meet","parentinbox","portals","announcements","messages","sms","broadcast","suggestions"] },
