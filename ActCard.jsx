@@ -4,6 +4,7 @@
 //  school-actcards/{id} = البيانات   •   school-actimg/{id} = صور الشواهد (تُحمَّل عند الحاجة)
 // ═══════════════════════════════════════════════════════════════════════════════
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { TkLink } from "./ActAssign.jsx";
 export const NCARD = "school-actcards", NIMG = "school-actimg", NCFG = "school-actcards-cfg";
 const AC_FONT = "https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap";
 const CDN = "https://cdnjs.cloudflare.com/ajax/libs/";
@@ -300,6 +301,7 @@ export function ActCards({ api, me = {}, admin }) {
     <div className="hero"><div className="strip" /><div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}><img src={A_LOGO} alt="" style={{ height: 54, opacity: .95 }} /><div style={{ flex: 1, minWidth: 220 }}><h2>🏆 بطاقات تنفيذ المسابقات والبرامج — النشاط الطلابي</h2><p>نماذج الإدارة العامة للتعليم بمحافظة جدة — تعبئة إلكترونية • معاينة طبق الأصل • طباعة و PDF لبطاقة أو لمجموعة في ملف واحد • بطاقة أو بطاقتان في الصفحة</p></div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button className="b y" onClick={() => setEd({ c: blank("comp"), I: [] })} style={{ padding: "12px 16px", fontSize: 14.5 }}>🏆 ➕ بطاقة مسابقة</button><button className="b bl" onClick={() => setEd({ c: blank("prog"), I: [] })} style={{ padding: "12px 16px", fontSize: 14.5, border: "1.5px solid rgba(255,255,255,.35)" }}>🎯 ➕ بطاقة برنامج</button></div></div>
       <div className="kp"><div><b>{ar(L.filter(c => tyOf(c) === "comp").length)}</b><small>🏆 مسابقة</small></div><div><b>{ar(L.filter(c => tyOf(c) === "prog").length)}</b><small>🎯 برنامج</small></div><div><b>{ar(sum("nPart"))}</b><small>طالب مشارك</small></div><div><b>{ar(sum("nWin"))}</b><small>فائز</small></div><div><b>{ar(sum("nQual"))}</b><small>متأهل</small></div><div><b>{ar(sum("nPrize"))}</b><small>جائزة</small></div><div><b>{ar(sum("nComm"))}</b><small>شراكة مجتمعية</small></div></div></div>
+    {boss && <div style={{ marginTop: 10 }}><TkLink style={{ margin: 0 }} /></div>}
     <div className="bar"><input className="in" style={{ flex: "1 1 220px" }} placeholder="🔎 بحث: اسم المسابقة، المجال، المعلم، الصف…" value={q} onChange={e => setQ(e.target.value)} />
       <select className="in" value={ft} onChange={e => setFt(e.target.value)}><option value="">كل الفصول الدراسية</option>{TERMS.map(t => <option key={t}>{t}</option>)}</select>
       <button className="b g" disabled={!V.length} onClick={() => setSel(allOn ? sel.filter(i => !V.some(c => c.id === i)) : [...new Set([...sel, ...V.map(c => c.id)])])}>{allOn ? "☐ إلغاء التحديد" : "☑ تحديد الكل"}</button></div>
@@ -315,5 +317,35 @@ export function ActCards({ api, me = {}, admin }) {
     {ed && <Editor api={api} me={me} card={ed.c} imgs0={ed.I} mgr={mgr} sg={sg} onClose={() => setEd(null)} onSave={save} onPrint={(c, I) => doPrint([[c, I]])} onPdf={(c, I) => doPdf([[c, I]])} />}
     {busy && <div className="busy"><div>{busy.t}{busy.of ? <><div style={{ fontSize: 13, color: "#64748b", marginTop: 6 }}>{ar(busy.n)} من {ar(busy.of)}</div><i><s style={{ width: `${Math.round(100 * busy.n / busy.of)}%` }} /></i></> : null}</div></div>}
     {msg && <div className="toast">{msg}</div>}
+  </div>;
+}
+
+// ═══ بطاقاتي — للمعلم بعد دخوله برقم الهوية (رابط ‎#teacher:actmy‎): يرى البطاقات المسجّلة باسمه ويوقّع عليها
+const nmN = s => String(s || "").replace(/^(أ\.|ا\.|الأستاذ|الاستاذ|أ\/|المعلم|المعلمة)\s*/, "").replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();
+export const acMine = (c, name) => { const me = nmN(name); if (!me) return false; const mt = me.split(" "); const f = obj(c && c.f);
+  return String(f.tName || f.teacher || "").split(/[،,\/+]| و(?=\S)/).map(nmN).filter(Boolean).some(x => { const a = x.replace(/ /g, ""), b = me.replace(/ /g, ""); if (a === b) return true; const xt = x.split(" ").filter(t => t.length > 1); return xt.length >= 2 && xt[0] === mt[0] && xt[xt.length - 1] === mt[mt.length - 1]; }); };
+export function ActMyCards({ api, me = {} }) {
+  const [L, setL] = useState(null); const [pad, setPad] = useState(null); const [sg, setSg] = useState({}); const [busy, setBusy] = useState(""); const SigPad = api.SigPad;
+  useEffect(() => { api.maGet(NCARD).then(a => setL(Object.values(obj(a)).filter(c => c && c.id && acMine(c, me.name)).sort((a, b) => (b.at || 0) - (a.at || 0)))).catch(() => setL([]));
+    if (api.signs) api.signs().then(x => setSg(obj(x))).catch(() => {}); }, [me.name]);
+  if (!L || !L.length) return null;
+  const view = async c => { setBusy(c.id); try { const I = c.nImg ? arr(await api.maGet(`${NIMG}/${c.id}`)).filter(Boolean) : []; let mg = sg.mgr; if (!mg && api.mgrSig) mg = await api.mgrSig().catch(() => ""); api.print(acDoc(acPages(c, I, { mgr: mg, lead: sg.lead, stamp: sg.stamp }), fileName(c), false)); } finally { setBusy(""); } };
+  const sign = async (c, img) => { const ok = await api.maPut(`${NCARD}/${c.id}/f/sigT`, img); if (ok === false) { alert("⚠️ تعذّر حفظ التوقيع — تحقق من الاتصال"); return; }
+    await api.maPut(`${NCARD}/${c.id}/f/sigTAt`, Date.now()); if (!obj(c.f).tName) await api.maPut(`${NCARD}/${c.id}/f/tName`, me.name);
+    setL(x => x.map(y => y.id === c.id ? { ...y, f: { ...obj(y.f), sigT: img, sigTAt: Date.now(), tName: obj(y.f).tName || me.name } } : y));
+    if (api.push) api.push({ to: { roles: ["a"], names: [obj(c.f).leader].filter(Boolean) }, title: "✍️ توقيع على بطاقة نشاط", body: `${me.name} وقّع على بطاقة «${c.title || obj(c.f).field || "النشاط"}»`, url: "/", tag: "act-card-sig" }); };
+  const need = L.filter(c => !obj(c.f).sigT).length;
+  return <div className="acw" style={{ marginTop: 14 }}><style>{UI_CSS}</style>
+    <div style={{ background: "#fff", border: `2px solid ${need ? "#fde68a" : "#bbf7d0"}`, borderRadius: 18, padding: 14, display: "grid", gap: 10 }}>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><span style={{ fontSize: 28 }}>🏆</span><b style={{ fontSize: 17, color: "#0b3a4a", flex: 1 }}>بطاقات تنفيذ النشاط الخاصة بي</b>
+        <span style={{ fontWeight: 900, fontSize: 13, padding: "4px 10px", borderRadius: 99, background: need ? "#fef3c7" : "#dcfce7", color: need ? "#92400e" : "#166534" }}>{need ? `${ar(need)} بانتظار توقيعك` : "✔ وقّعت على جميعها"}</span></div>
+      {L.map(c => { const f = obj(c.f); const s = f.sigT; return <div key={c.id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", border: `1.5px solid ${s ? "#bbf7d0" : "#fde68a"}`, background: s ? "#f0fdf4" : "#fffbeb", borderRadius: 14, padding: "10px 12px" }}>
+        <span style={{ fontSize: 24 }}>{tyOf(c) === "prog" ? "🎯" : "🏆"}</span>
+        <div style={{ flex: 1, minWidth: 190 }}><b>{c.title || f.field || TYPES[tyOf(c)].s}</b><div style={{ fontSize: 12.5, color: "#64748b", fontWeight: 700 }}>{TYPES[tyOf(c)].s}{f.sDate ? ` • ${hijShort(f.sDate)}` : ""}{f.grade ? ` • ${f.grade}` : ""}</div></div>
+        {s && <img src={s} alt="توقيعي" style={{ height: 42, maxWidth: 140, objectFit: "contain", background: "#fff", border: "1px solid #bbf7d0", borderRadius: 10, padding: 3 }} />}
+        <button className="b g" disabled={busy === c.id} onClick={() => view(c)}>{busy === c.id ? "⏳" : "👁️ عرض البطاقة"}</button>
+        {SigPad && <button className={`b ${s ? "g" : "y"}`} onClick={() => setPad(c)}>{s ? "↻ إعادة التوقيع" : "✍️ توقيع المعلم المنفذ"}</button>}</div>; })}
+    </div>
+    {pad && SigPad && <SigPad title={`توقيعك على بطاقة «${pad.title || obj(pad.f).field || "النشاط"}»`} onCancel={() => setPad(null)} onDone={img => { const c = pad; setPad(null); sign(c, img); }} />}
   </div>;
 }

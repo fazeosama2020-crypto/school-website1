@@ -96,6 +96,14 @@ export function printTk(api, cfg, list, w0) {
 
 // تصغير صورة الختم/التوقيع قبل الحفظ (أقصى عرض ٥٠٠ بكسل، PNG يحافظ على الشفافية)
 const tkImg = (f, mx = 500) => new Promise((ok, no) => { const r = new FileReader(); r.onerror = no; r.onload = () => { const im = new Image(); im.onerror = no; im.onload = () => { const k = Math.min(1, mx / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/png")); }; im.src = r.result; }; r.readAsDataURL(f); });
+// رابط مباشر للمعلم: يدخل برقم هويته فيرى قرار تكليفه وبطاقات النشاط الخاصة به ويوقّع عليها
+export const TK_LINK = () => `${location.origin}/#teacher:actmy`;
+export function TkLink({ style }) { const [cp, setCp] = useState(false); const u = TK_LINK(); const msg = `السلام عليكم ورحمة الله\nنأمل الاطلاع على قرار تكليفكم في النشاط الطلابي وما يخصكم في خطة النشاط وبطاقات تنفيذ النشاط والتوقيع عليها — بالدخول برقم الهوية من الرابط:\n${u}`;
+  return <div style={{ border: "1.5px solid #bae6fd", background: "#f0f9ff", borderRadius: 14, padding: "10px 12px", margin: "0 0 10px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", ...style }}>
+    <b style={{ color: "#0b3a4a" }}>🔗 رابط توقيع المعلمين</b><code dir="ltr" style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: "4px 8px", fontSize: 12.5, flex: "1 1 200px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{u}</code>
+    <button style={{ fontFamily: "inherit", cursor: "pointer", borderRadius: 12, padding: "8px 14px", fontWeight: 900, fontSize: 13, border: "1.5px solid #cbd5e1", background: "#fff", color: "#0b3a4a" }} onClick={() => { try { navigator.clipboard.writeText(msg); setCp(true); setTimeout(() => setCp(false), 1800); } catch { prompt("انسخ الرسالة:", msg); } }}>{cp ? "✅ نُسخت" : "📋 نسخ الرسالة"}</button>
+    <a style={{ ...{ fontFamily: "inherit", cursor: "pointer", borderRadius: 12, padding: "8px 14px", fontWeight: 900, fontSize: 13, border: "1.5px solid #cbd5e1", background: "#fff", color: "#0b3a4a" }, textDecoration: "none", background: "#16a34a", borderColor: "#16a34a", color: "#fff" }} href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer">🟢 واتساب</a>
+    <small style={{ width: "100%", color: "#475569", fontWeight: 700 }}>يدخل المعلم برقم هويته فيرى في صفحة واحدة: قرار تكليفه، وما يخصه من خطة النشاط وملفاته، وبطاقات النشاط المسجّلة باسمه — ويوقّع عليها — ويصلك إشعار بكل توقيع.</small></div>; }
 export function ActAssign({ api, canEdit = true, lead, principal }) {
   const [staff, setStaff] = useState([]); const [classes, setClasses] = useState([]); const [list, setList] = useState(null);
   const [cfg, setCfg] = useState({}); const [t, setT] = useState(blank()); const [pick, setPick] = useState(""); const [pad, setPad] = useState(false); const [msg, setMsg] = useState(""); const [pv, setPv] = useState(0);
@@ -108,6 +116,16 @@ export function ActAssign({ api, canEdit = true, lead, principal }) {
   const [vis, setVis] = useState({}); useEffect(() => { const icl = api.clean || (x => Promise.resolve(x)); let a = true; Promise.all([icl(cfg.leadSig || ""), icl(cfg.stamp || "", { deskew: 1, rot: cfg.stampRot }), icl(cfg.mgrSig || "")]).then(([l, st, m]) => a && setVis({ leadSig: l, stamp: st, mgrSig: m })); return () => { a = false; }; }, [cfg.leadSig, cfg.stamp, cfg.stampRot, cfg.mgrSig]);
   const cfgV = { ...cfg, ...Object.fromEntries(Object.entries(vis).filter(([, v]) => v)) };
   const flash = x => { setMsg(x); setTimeout(() => setMsg(""), 2000); };
+  const [bd, setBd] = useState(""); const [bRe, setBRe] = useState(true); const [bBusy, setBBusy] = useState(false);
+  // تغيير تاريخ جميع القرارات دفعة واحدة + إعادة طلب توقيع المعلمين وإشعارهم
+  const bulkDate = async () => { const L = arr(list); if (!bd || !L.length) return; if (bd > tdy()) { alert("لا يمكن اختيار تاريخ مستقبلي"); return; }
+    if (!window.confirm(`تغيير تاريخ ${L.length} قرار تكليف إلى ${hij(new Date(bd + "T12:00:00"))}${bRe ? "\nوسيُطلب من جميع المعلمين التوقيع من جديد ويصلهم إشعار." : ""}؟`)) return;
+    setBBusy(true); let ok = 0; const nm = new Set();
+    for (const x of L) { const { sg, ...rec } = x; const r = await api.maPut(`${N.TK}/${x.id}`, { ...rec, dd: bd, upd: Date.now() }); if (r === false) continue; ok++;
+      if (bRe) { await api.maPut(`${N.SIG}/${x.id}`, null); arr(x.names).forEach(n => nm.add(n)); } }
+    setList(L2 => arr(L2).map(x => ({ ...x, dd: bd, ...(bRe ? { sg: {} } : {}) }))); if (t.id) setT(o => ({ ...o, dd: bd, ...(bRe ? { sg: {} } : {}) }));
+    if (bRe && nm.size && api.push) { try { await api.push({ to: { names: [...nm] }, title: "✍️ قرار تكليفك في النشاط الطلابي", body: `صدر قرار التكليف بتاريخ ${hij(new Date(bd + "T12:00:00"))} — نأمل الاطلاع والتوقيع بالعلم من «مهامي في النشاط الطلابي».`, url: "/#teacher:actmy", tag: "act-sig-rem" }); } catch {} }
+    setBBusy(false); flash(`✅ حُدّث تاريخ ${ok} قرار${bRe ? ` وأُرسل لـ ${nm.size} معلم للتوقيع` : ""}`); };
   const set = (k, v) => setT(o => ({ ...o, [k]: v }));
   const tog = (k, v) => setT(o => ({ ...o, [k]: arr(o[k]).includes(v) ? arr(o[k]).filter(x => x !== v) : [...arr(o[k]), v] }));
   const addName = n => { n = (n || "").trim(); if (n && !t.names.includes(n)) set("names", [...t.names, n]); setPick(""); };
@@ -166,6 +184,13 @@ export function ActAssign({ api, canEdit = true, lead, principal }) {
       <div className="tk-prev"><div style={{ fontWeight: 900, color: "#0b3a4a", marginBottom: 8, display: "flex", justifyContent: "space-between" }}><span>👁️ معاينة القرار</span>{prevName && <span style={{ color: "#64748b", fontSize: 13 }}>{prevName}</span>}</div><div className="tk-paper" dangerouslySetInnerHTML={{ __html: html }} /></div>
     </div>
     <div className="tk-card"><div className="tk-h"><i>📂</i>القرارات المحفوظة</div>
+      {canEdit && arr(list).length > 0 && <div style={{ border: "1.5px dashed #c9a227", background: "#fffbeb", borderRadius: 14, padding: "10px 12px", margin: "4px 0 10px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        <b style={{ color: "#0b3a4a" }}>🗓️ تغيير تاريخ جميع القرارات دفعة واحدة</b>
+        <input type="date" className="tk-sel" max={tdy()} value={bd} onChange={e => setBd(e.target.value)} style={{ width: "auto" }} />
+        {bd && <span style={{ color: "#64748b", fontSize: 13, fontWeight: 800 }}>{hij(new Date(bd + "T12:00:00"))}</span>}
+        <label style={{ display: "flex", gap: 5, alignItems: "center", fontWeight: 800, fontSize: 13.5, cursor: "pointer" }}><input type="checkbox" checked={bRe} onChange={e => setBRe(e.target.checked)} />إرسالها للمعلمين للتوقيع من جديد</label>
+        <button className="tk-b g" disabled={!bd || bBusy} onClick={bulkDate}>{bBusy ? "⏳ جارٍ التحديث…" : `✅ تطبيق على ${arr(list).length} قرار`}</button></div>}
+      {canEdit && <TkLink />}
       <div className="tk-list">{list.map(x => <div key={x.id} className="tk-it"><span style={{ fontSize: 24 }}>📄</span><div style={{ flex: 1, minWidth: 200 }}><b>{x.names.join("، ")}</b><span style={{ display: "flex", gap: 5, flexWrap: "wrap", margin: "3px 0" }}>{x.names.map(n => obj(obj(x.sg)[tidOf(n)]).img ? <span key={n} style={{ fontSize: 11.5, fontWeight: 900, color: "#15803d", background: "#dcfce7", borderRadius: 8, padding: "1px 8px" }}>✍️ وقّع {x.names.length > 1 ? n.split(" ")[0] : "المعلم"} بالعلم</span> : <span key={n} style={{ fontSize: 11.5, fontWeight: 900, color: "#b45309", background: "#fef3c7", borderRadius: 8, padding: "1px 8px" }}>⏳ لم يوقّع {x.names.length > 1 ? n.split(" ")[0] : "المعلم"} بعد</span>)}</span><small>رقم {ar(x.no)} • {hij(tkDate(x))} • {arr(x.cls).length ? arr(x.cls).map(api.className || (y => y)).join("، ") : "بدون فصول"} • {ar(arr(x.occ).length)} مناسبات</small></div>
         <button className="tk-b" onClick={() => { setT({ ...blank(), ...x }); setPv(0); window.scrollTo({ top: 0, behavior: "smooth" }); }}>✏️ فتح</button><button className="tk-b g" onClick={() => printTk(api, cfgV, [x])}>🖨 طباعة</button>{canEdit && <button className="tk-b r" onClick={() => del(x)}>🗑</button>}</div>)}
         {!list.length && <div style={{ color: "#94a3b8", fontWeight: 800, textAlign: "center", padding: 14 }}>لا توجد قرارات محفوظة بعد — اختر المعلم واحفظ أول قرار</div>}</div></div>

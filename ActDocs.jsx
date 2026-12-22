@@ -5,6 +5,7 @@
 //   البيانات: school-actdocs/{doc} • الشواهد: school-actdocs-ev/{doc}/{id} • التواقيع: school-actdocs-sig/{doc}/{k} • الإرسال: school-actdocs-req/{doc}/{k} • الإعداد: school-actdocs-cfg
 // ════════════════════════════════════════════════════════════════
 import React, { useEffect, useMemo, useState } from "react";
+import { TkLink } from "./ActAssign.jsx";
 const NODE = "school-actdocs", EV = "school-actdocs-ev", SIG = "school-actdocs-sig", REQ = "school-actdocs-req", CFG = "school-actdocs-cfg";
 const TEAL = "#1f4a55", TEAL2 = "#2c6b73", GD = "#c9a227", NV = "#0b2545";
 const AD = "٠١٢٣٤٥٦٧٨٩"; const ar = n => String(n ?? "").replace(/\d/g, d => AD[d]);
@@ -59,7 +60,7 @@ const CSS = `.ad{direction:rtl;font-family:Tajawal,Cairo,system-ui,sans-serif;co
 .ad-box{border:2px solid ${TEAL2};border-radius:10px;padding:8px 10px;background:#fff}.ad-box b{display:block;color:${TEAL};font-size:13px;margin-bottom:4px}
 .ad-ov{position:fixed;inset:0;z-index:9500;background:rgba(8,20,40,.6);display:flex;align-items:center;justify-content:center;padding:10px}.ad-md{background:#fff;border-radius:20px;width:min(760px,100%);max-height:94vh;overflow:auto}
 .ad-sig{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.ad-sig div{border:1.5px solid #e2e8f0;border-radius:14px;padding:8px 10px;display:grid;gap:4px}
-.ad-foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px;font-weight:900;color:${NV};gap:10px}.ad-foot div{text-align:center;min-width:150px}.ad-foot img{height:54px;display:block;margin:2px auto}.ad-foot img.stp{height:96px;opacity:.92;transform:rotate(-6deg)}
+.ad-foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px;font-weight:900;color:${NV};gap:10px}.ad-foot div{text-align:center;min-width:150px}.ad-foot img{height:54px;display:block;margin:2px auto}.ad-foot img{mix-blend-mode:multiply}.ad-foot img.stp{height:104px;width:auto;opacity:.93;margin:-14px auto -6px}
 @keyframes adIn{from{opacity:0;transform:translateY(8px)}}.ad-card,.ad-doc{animation:adIn .3s both}`;
 
 // ── أدوات تحرير عامة ──
@@ -80,7 +81,7 @@ function Band({ api, cfg, title }) { const H = arr(cfg.hdr).length ? arr(cfg.hdr
 // إزالة الخلفية البيضاء وتصغير الصورة (للتواقيع والختم)
 const clearBg = f => new Promise(res => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const W = Math.min(600, im.width), H = Math.round(im.height * W / im.width); const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.drawImage(im, 0, 0, W, H);
   try { const d = x.getImageData(0, 0, W, H), p = d.data; for (let i = 0; i < p.length; i += 4) { const m = Math.min(p[i], p[i + 1], p[i + 2]); if (m > 215) p[i + 3] = 0; else if (m > 170) p[i + 3] = Math.round(p[i + 3] * (215 - m) / 45); } x.putImageData(d, 0, 0); res(c.toDataURL("image/png")); } catch { res(r.result); } }; im.onerror = () => res(r.result); im.src = r.result; }; r.readAsDataURL(f); });
-function Foot({ cfg, mgrSig }) { return <div className="ad-foot"><div>رائد النشاط /<br />{cfg.lead || "يحيى الزبيدي"}{cfg.leadSig && <img src={cfg.leadSig} alt="" />}</div><div style={{ color: "#94a3b8" }}>الختم{cfg.stamp && <img className="stp" src={cfg.stamp} alt="" />}</div><div>مدير المدرسة /<br />{cfg.mgr || "فازع القرني"}{mgrSig && <img src={mgrSig} alt="" />}</div></div>; }
+function Foot({ cfg, mgrSig }) { return <div className="ad-foot"><div>رائد النشاط /<br />{cfg.lead || "يحيى الزبيدي"}{cfg.leadSig && <img src={cfg.leadSig} alt="" />}</div><div style={{ color: "#94a3b8" }}>{cfg.stamp ? <img className="stp" src={cfg.stamp} alt="ختم المدرسة" /> : "الختم"}</div><div>مدير المدرسة /<br />{cfg.mgr || "فازع القرني"}{mgrSig && <img src={mgrSig} alt="" />}</div></div>; }
 
 // ══════════ محررات الملفات ══════════
 function SchedEd({ D, set, ed }) {
@@ -164,7 +165,7 @@ const PCSS = `@page{size:A4;margin:8mm}*{box-sizing:border-box}body{font-family:
 .bd{display:flex;align-items:center;gap:14px;background:${TEAL};border-radius:8px;padding:10px 14px;color:#fff;border-bottom:5px solid #3fa7a0;margin-bottom:10px}.bd img{height:62px;filter:brightness(0) invert(1)}.bd .tx{font-weight:700;font-size:11px;line-height:1.5;text-align:center}.bd .ti{flex:1;display:flex;justify-content:center}.bd .ti span{border:2.5px solid #fff;padding:8px 16px;font-weight:700;font-size:16px;text-align:center}
 table{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:8px}th{background:#dbeafe;border:1px solid #64748b;padding:4px 3px;font-weight:700}td{border:1px solid #64748b;padding:3px;text-align:center;font-weight:700}
 .cy{background:#00b0f0!important;color:#002b49;font-weight:700;font-size:12.5px}.ye{background:#ffff00!important;font-weight:700;font-size:12px}
-.ft{display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto;padding-top:14px;font-weight:700;color:${NV};font-size:13px}.ft div{text-align:center;min-width:150px}.ft img{height:50px;display:block;margin:2px auto}.ft img.stp{height:92px;opacity:.92;transform:rotate(-6deg)}
+.ft{display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto;padding-top:14px;font-weight:700;color:${NV};font-size:13px}.ft div{text-align:center;min-width:150px}.ft img{height:50px;display:block;margin:2px auto}.ft img{mix-blend-mode:multiply}.ft img.stp{height:100px;width:auto;opacity:.93;margin:-14px auto -6px}
 .bx{border:2px solid ${TEAL2};border-radius:8px;padding:6px 9px;margin-bottom:7px}.bx b{display:block;color:${TEAL};font-size:12.5px;margin-bottom:3px}.bx div,.bx li{font-size:11.5px;font-weight:700;line-height:1.75}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:7px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .cov{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}.cov h1{font-size:34px;color:${TEAL};margin:0;line-height:1.5}
@@ -172,7 +173,7 @@ table{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:8px}th{
 .wk{font-size:8.6px;margin:0}.wk td,.wk th{padding:1px 2px;line-height:1.25}.pr{font-size:9.5px}.pr td,.pr th{padding:2px}
 .sh{background:${TEAL};color:#fff;font-weight:700;padding:5px 10px;border-radius:6px;margin:6px 0;font-size:13px}`;
 const band = (api, cfg, t) => `<div class="bd"><div class="tx">${(arr(cfg.hdr).length ? arr(cfg.hdr) : HDR_DEF).map(esc).join("<br>")}</div><div class="ti"><span>${esc(t)}</span></div>${api.moeLogo ? `<img src="${api.moeLogo}">` : ""}</div>`;
-const foot = (cfg, mgrSig, lbl = "مدير المدرسة") => `<div class="ft"><div>رائد النشاط /<br>${esc(cfg.lead || "يحيى الزبيدي")}${cfg.leadSig ? `<img src="${cfg.leadSig}">` : "<br><br>"}</div><div style="color:#64748b">الختم${cfg.stamp ? `<img class="stp" src="${cfg.stamp}">` : ""}</div><div>${lbl} /<br>${esc(cfg.mgr || "فازع القرني")}${mgrSig ? `<img src="${mgrSig}">` : "<br><br>"}</div></div>`;
+const foot = (cfg, mgrSig, lbl = "مدير المدرسة") => `<div class="ft"><div>رائد النشاط /<br>${esc(cfg.lead || "يحيى الزبيدي")}${cfg.leadSig ? `<img src="${cfg.leadSig}">` : "<br><br>"}</div><div style="color:#64748b">${cfg.stamp ? `<img class="stp" src="${cfg.stamp}" alt="ختم المدرسة">` : "الختم"}</div><div>${lbl} /<br>${esc(cfg.mgr || "فازع القرني")}${mgrSig ? `<img src="${mgrSig}">` : "<br><br>"}</div></div>`;
 const page = (api, cfg, t, body, ft) => `<section class="pg">${band(api, cfg, t)}${body}${ft || ""}</section>`;
 const tbl = (cols, rows, opt = {}) => `<table>${opt.head || ""}<tr>${opt.num ? "<th>م</th>" : ""}${cols.map(c => `<th>${esc(c[1])}</th>`).join("")}</tr>${rows.map((r, i) => `<tr>${opt.num ? `<td>${ar(i + 1)}</td>` : ""}${cols.map(c => `<td${c[3] ? ' style="text-align:right"' : ""}>${esc(r[c[0]] || "")}</td>`).join("")}</tr>`).join("")}${Array.from({ length: Math.max(0, (opt.min || 0) - rows.length) }, (_, i) => `<tr>${opt.num ? `<td>${ar(rows.length + i + 1)}</td>` : ""}${cols.map(() => "<td>&nbsp;</td>").join("")}</tr>`).join("")}</table>`;
 const ol = L => `<ol style="margin:0;padding-right:18px">${arr(L).map(x => `<li>${esc(x)}</li>`).join("")}</ol>`;
@@ -206,7 +207,9 @@ function sigPage(api, cfg, id, D, S) { const TT = teachersOf(id, D); const N = O
 
 // ══════════ الصفحة الرئيسية ══════════
 export function ActDocs({ api, me, canEdit }) {
-  const [seed, setSeed] = useState(null); const [DB, setDB] = useState({}); const [cfg, setCfg] = useState(null); const [mgrSig, setMgrSig] = useState("");
+  const [seed, setSeed] = useState(null); const [DB, setDB] = useState({}); const [cfg, setCfg] = useState(null); const [mgrSig, setMgrSig] = useState(""); const [cl, setCl] = useState(null); // نسخ مفرّغة وموزونة من التوقيعات والختم (نفس بطاقات النشاط)
+  const ldCl = () => { if (api.signs) api.signs().then(x => setCl(x || null)).catch(() => {}); };
+  useEffect(() => { ldCl(); }, []);
   const [open, setOpen] = useState(null); const [ed, setEd] = useState(false); const [draft, setDraft] = useState(null); const [sec, setSec] = useState("cover"); const [busy, setBusy] = useState(false);
   const [E, setE] = useState({}); const [S, setS] = useState({}); const [R, setR] = useState({}); const [pr, setPr] = useState(false); const [stats, setStats] = useState({});
   const by = (me && me.name) || "رائد النشاط";
@@ -215,7 +218,8 @@ export function ActDocs({ api, me, canEdit }) {
   const dataOf = id => (DB[id] && Object.keys(DB[id]).length ? DB[id] : seed && seed[id]) || {};
   const openDoc = async id => { setOpen(id); setEd(false); setDraft(null); setSec("cover"); setE({}); setS({}); setR({}); window.scrollTo({ top: 0, behavior: "smooth" }); const [e, s, r] = await Promise.all([api.maGet(`${EV}/${id}`), api.maGet(`${SIG}/${id}`), api.maGet(`${REQ}/${id}`)]); setE(obj(e)); setS(obj(s)); setR(obj(r)); };
   const save = async () => { setBusy(true); const ok = await api.maPut(`${NODE}/${open}`, { ...draft, _at: Date.now(), _by: by }); setBusy(false); if (!ok) { alert("⚠️ تعذّر الحفظ — قد يكون الملف كبيراً أو الاتصال ضعيفاً"); return; } setDB(o => ({ ...o, [open]: draft })); setEd(false); setDraft(null); };
-  const setCfgK = async (k, v) => { const n = { ...cfg, [k]: v }; setCfg(n); if (k === "mgrSig") setMgrSig(v); await api.maPut(CFG, n); };
+  const setCfgK = async (k, v) => { const n = { ...cfg, [k]: v }; setCfg(n); if (k === "mgrSig") setMgrSig(v); await api.maPut(CFG, n); if (/Sig$|^stamp/.test(k)) ldCl(); };
+  const cfgS = cfg ? { ...cfg, ...(cl && cl.lead ? { leadSig: cl.lead } : {}), ...(cl && cl.stamp ? { stamp: cl.stamp } : {}) } : cfg; const mgrS = (cl && cl.mgr) || mgrSig;
   if (!seed || !cfg) return <div className="ad"><style>{CSS}</style><div className="ad-card" style={{ textAlign: "center", fontWeight: 800, color: "#64748b" }}>⏳ جارٍ تحميل ملفات النشاط…</div></div>;
   const D = draft || dataOf(open); const set = v => setDraft(v);
 
@@ -227,16 +231,17 @@ export function ActDocs({ api, me, canEdit }) {
         {canEdit && !ed && <button className="ad-btn nv" onClick={() => { setDraft(clone(dataOf(open))); setEd(true); }}>✏️ تحرير</button>}
         {ed && <><button className="ad-btn" disabled={busy} onClick={save}>{busy ? "⏳" : "💾 حفظ"}</button><button className="ad-btn sec" onClick={() => { setEd(false); setDraft(null); }}>إلغاء</button></>}
         {canEdit && !ed && DB[open] && <button className="ad-btn sec" title="استرجاع البيانات كما في الملف الأصلي" onClick={async () => { if (!window.confirm("استرجاع بيانات الملف الأصلية وحذف تعديلاتك؟")) return; await api.maPut(`${NODE}/${open}`, null); setDB(o => { const n = { ...o }; delete n[open]; return n; }); }}>↺ الأصل</button>}
-        <button className="ad-btn" onClick={() => api.print(`<html dir="rtl"><head><meta charset="utf-8"><title>${esc(d.t)}</title><style>${PCSS}</style></head><body>${[...docPages(api, cfg, open, D, mgrSig), ...evPages(api, cfg, open, E), ...sigPage(api, cfg, open, D, S)].join("")}</body></html>`)}>🖨️ طباعة</button></div>
+        <button className="ad-btn" onClick={() => api.print(`<html dir="rtl"><head><meta charset="utf-8"><title>${esc(d.t)}</title><style>${PCSS}</style></head><body>${[...docPages(api, cfgS, open, D, mgrS), ...evPages(api, cfg, open, E), ...sigPage(api, cfg, open, D, S)].join("")}</body></html>`)}>🖨️ طباعة</button></div>
       <div className="ad-paper"><Band api={api} cfg={cfg} title={title} /><div style={{ marginTop: 12 }}>
         {open === "sched" && <SchedEd D={D} set={set} ed={ed} />}{open === "align" && <AlignEd D={D} set={set} ed={ed} />}{open === "stu" && <StuEd D={D} set={set} ed={ed} />}{open === "tch" && <TchEd D={D} set={set} ed={ed} />}
         {open === "adamni" && <AdamniEd D={D} set={set} ed={ed} />}{open === "nafs" && <NafsEd D={D} set={set} ed={ed} />}{open === "plan" && <PlanEd D={D} set={set} ed={ed} sec={sec} setSec={setSec} />}</div>
-        <Foot cfg={cfg} mgrSig={mgrSig} /></div>
+        <Foot cfg={cfgS} mgrSig={mgrS} /></div>
       <Signers api={api} doc={open} D={D} by={by} S={S} setS={setS} R={R} setR={setR} />
       <Evidence api={api} doc={open} ed={canEdit} E={E} setE={setE} by={by} />
     </div>; }
 
   return <div className="ad"><style>{CSS}</style>
+    {canEdit && <TkLink style={{ marginBottom: 12 }} />}
     <div className="ad-hero"><div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}><span style={{ fontSize: 44 }}>🗂️</span><div style={{ flex: 1, minWidth: 240 }}><h1>ملفات <em>النشاط الطلابي</em> الإبداعية</h1><div style={{ fontWeight: 700, color: "#dbe4f3", fontSize: 14, lineHeight: 1.8 }}>الخطط والسجلات الرسمية للفصل الدراسي الأول ١٤٤٨هـ بترويستها ونسق طباعتها • تحرير وإضافة • شواهد مصورة • توقيع المعلمين المعنيين • طباعة سجل مختار الصفحات</div></div>
       <button className="ad-btn" style={{ fontSize: 15.5, padding: "12px 18px" }} onClick={() => setPr(true)}>🖨️ طباعة السجل</button></div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{[["📄", "ملفات", AD_DOCS.length], ["📸", "شواهد", Object.values(stats).reduce((a, x) => a + x.ev, 0)], ["✍️", "تواقيع المعلمين", Object.values(stats).reduce((a, x) => a + x.sig, 0)]].map(([ic, l, n]) => <span key={l} className="ad-ch" style={{ background: "rgba(255,255,255,.14)", color: "#fff", fontSize: 13.5, padding: "6px 14px" }}>{ic} {l}: <b style={{ color: "#fde68a" }}>{ar(n)}</b></span>)}</div></div>
@@ -249,7 +254,7 @@ export function ActDocs({ api, me, canEdit }) {
         {[["leadSig", "توقيع رائد النشاط", cfg.lead || "يحيى الزبيدي"], ["mgrSig", "توقيع مدير المدرسة", cfg.mgr || "فازع القرني"], ["stamp", "ختم المدرسة", "يظهر في وسط التذييل"]].map(([k, l, n]) => <div key={k} className="ad-box" style={{ display: "grid", gap: 6 }}><b>{l} — {n}</b>{(k === "mgrSig" ? mgrSig : cfg[k]) ? <div className="flex gap-2 items-center"><img src={k === "mgrSig" ? mgrSig : cfg[k]} alt="" style={{ height: k === "stamp" ? 90 : 60, justifySelf: "start" }} /><button className="ad-btn sec" style={{ fontSize: 12, color: "#b91c1c" }} onClick={() => setCfgK(k, "")}>✕ حذف</button></div> : <small style={{ color: "#94a3b8", fontWeight: 800 }}>{k === "stamp" ? "لا يوجد ختم محفوظ" : "لا يوجد توقيع محفوظ"}</small>}
           <label className="ad-btn sec" style={{ justifySelf: "start", cursor: "pointer", fontSize: 13 }}>📤 {k === "stamp" ? "رفع صورة الختم" : "رفع صورة التوقيع"} (تُزال الخلفية البيضاء تلقائياً)<input type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; setCfgK(k, await clearBg(f)); }} /></label></div>)}
         <div className="ad-box" style={{ display: "grid", gap: 6 }}><b>نص الترويسة (سطر لكل بند)</b><textarea className="ad-in b" rows={7} defaultValue={(arr(cfg.hdr).length ? arr(cfg.hdr) : HDR_DEF).join("\n")} onBlur={e => setCfgK("hdr", e.target.value.split("\n").map(x => x.trim()).filter(Boolean))} /></div></div></div>}
-    {pr && <PrintPick api={api} cfg={cfg} mgrSig={mgrSig} dataOf={dataOf} onClose={() => setPr(false)} />}
+    {pr && <PrintPick api={api} cfg={cfgS} mgrSig={mgrS} dataOf={dataOf} onClose={() => setPr(false)} />}
   </div>;
 }
 
