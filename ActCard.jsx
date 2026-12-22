@@ -57,7 +57,7 @@ export const AC_CSS = `.acp{width:210mm;height:297mm;position:relative;overflow:
 .acp .sg img{position:absolute;right:20mm;top:-2.5mm;height:10mm;max-width:38mm;object-fit:contain}
 .acp .t td.pr{height:13.2mm;padding:0 3mm}.acp .pr .w{display:flex;align-items:center;gap:4mm;font-size:11.2pt;position:relative}
 .acp .pr .st{margin-right:auto;width:25mm;height:11mm;border:1.2px dashed #7b97a3;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8.5pt;color:#7b97a3;font-weight:600}
-.acp .pr img{height:10mm;max-width:34mm;object-fit:contain;margin:-2mm 0}
+.acp .pr img{height:10mm;max-width:34mm;object-fit:contain;margin:-2mm 0}.pr img.ms{height:12mm;max-width:40mm;margin:-3mm 0 -3mm 2mm}.sg img.gs{height:11mm;top:-3.2mm}.pr .st.hasst{border-color:transparent;color:transparent;position:relative}.pr .st .stp{position:absolute;left:50%;top:50%;height:25mm;width:auto;max-width:none;margin:0;transform:translate(-50%,-50%);opacity:.93;mix-blend-mode:multiply;pointer-events:none;z-index:2}
 .acp .t td.at{height:auto;padding:1.4mm 3mm;font-size:11.2pt}.acp .at .w{display:flex;align-items:center;gap:3mm}.acp .at .q{width:17mm;height:17mm;display:block;flex:none}
 .acp .at .i{font-size:8.6pt;font-weight:600;color:#0a3d4f;line-height:1.6;margin-top:.6mm;word-break:break-all}.acp .at .ok{display:inline-block;background:#e6f4f1;border:1px solid #9cc9bf;border-radius:3mm;padding:0 2mm;margin-left:1.5mm;color:#0f5f52}
 .acp .ev{position:absolute;top:35.5mm;left:10.2mm;right:10.2mm;bottom:16mm;display:flex;flex-direction:column;gap:3mm}
@@ -74,11 +74,15 @@ const ftr = () => `<div class="ft"><img class="bg" src="${A_FTR}" alt=""><div cl
 const hdr = () => `<div class="hd"><img class="bg" src="${A_HDR}" alt=""><img class="lg" src="${A_LOGO}" alt=""><div class="tx">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة</div></div>`;
 export const qrUrl = (link, n = 240) => `https://api.qrserver.com/v1/create-qr-code/?size=${n}x${n}&margin=0&data=${encodeURIComponent(link)}`;
 // c = البطاقة • imgs = صور الشواهد • o.qr = صورة الباركود (dataURL أو رابط) • o.mgr = توقيع المدير
+// التوقيعات والختم: مفرّغة من الخلفية (inkClean) وتُوضع بمقاسات موزونة على كل بطاقة
+const stampHtml = o => o && o.stamp ? `<span class="st hasst"><img class="stp" src="${o.stamp}" alt="ختم المدرسة"></span>` : '<span class="st">الختم</span>';
+const leadImg = (f, sk, o) => f[sk] ? `<img src="${f[sk]}" alt="">` : sk === "sigL" && o && o.lead ? `<img class="gs" src="${o.lead}" alt="توقيع رائد النشاط">` : "";
+const mgrImg = (f, o) => o && o.mgr ? `<img class="ms" src="${o.mgr}" alt="توقيع المدير">` : "";
 export function acPages(c, imgs = [], o = {}) { if (tyOf(c) === "prog") return progPages(c, imgs, o); const f = obj(c && c.f); const I = arr(imgs).filter(Boolean); const v = (k, cls = "v") => `<span class="${cls}" data-k="${k}">${esc(f[k] ?? "")}</span>`;
   const td = (k, cs, extra = "") => `<td class="v" colspan="${cs}" data-k="${k}"${extra}>${esc(f[k] ?? "")}</td>`;
   const num = k => `<td class="n" data-k="${k}">${f[k] === 0 || f[k] ? esc(f[k]) : ""}</td>`;
   const when = (p, z) => `<tr${z ? ' class="z"' : ""}><td colspan="2">${p === "s" ? "بداية التنفيذ" : "نهاية التنفيذ"}</td><td class="s" data-k="${p}Date">اليوم: <span class="v">${esc(dayN(f[p + "Date"]))}</span></td><td class="s" colspan="2" data-k="${p}Week">الأسبوع: <span class="v">${esc(f[p + "Week"] || "")}</span></td><td class="s" data-k="${p}Date">التاريخ: ${f[p + "Date"] ? `<span class="v">${esc(hijTxt(f[p + "Date"]))}</span>` : "&nbsp;&nbsp;&nbsp; / &nbsp;&nbsp;&nbsp; / 1448هـ"}</td></tr>`;
-  const sig = (t, nk, sk) => `<div class="h">${t}</div><div class="r" data-k="${nk}">الاسم&nbsp; : ${f[nk] ? `<span class="v">${esc(f[nk])}</span>` : '<span class="dots"></span>'}</div><div class="r" data-k="${sk}">التوقيع&nbsp; : <span class="dots"></span>${f[sk] ? `<img src="${f[sk]}" alt="">` : ""}</div>`;
+  const sig = (t, nk, sk) => `<div class="h">${t}</div><div class="r" data-k="${nk}">الاسم&nbsp; : ${f[nk] ? `<span class="v">${esc(f[nk])}</span>` : '<span class="dots"></span>'}</div><div class="r" data-k="${sk}">التوقيع&nbsp; : <span class="dots"></span>${leadImg(f, sk, o)}</div>`;
   const qr = f.link ? (o.qr === undefined ? qrUrl(f.link) : o.qr) : "";
   const p1 = `<div class="acp">${hdr()}<table class="t"><colgroup><col style="width:49.5mm"><col style="width:24.4mm"><col style="width:24.5mm"><col style="width:5.4mm"><col style="width:28.7mm"><col style="width:57.1mm"></colgroup>
 <tr><td class="ttl" colspan="6">بطاقة تنفيذ مسابقة نشاط طلابي</td></tr>
@@ -98,12 +102,12 @@ ${when("s", 0)}${when("e", 1)}
 <tr><td colspan="2" class="big">نواتج المسابقة</td><td colspan="4" class="big tx" data-k="outcomes"><div>${esc(f.outcomes || "")}</div></td></tr>
 <tr><td colspan="2" class="big">ملاحظات</td><td colspan="4" class="big tx" data-k="notes"><div>${esc(f.notes || "")}</div></td></tr>
 <tr><td colspan="3" class="sg">${sig("المعلم/ة المنفذ/ة", f.tName ? "tName" : "teacher", "sigT")}</td><td colspan="3" class="sg">${sig("رائد/ة النشاط", "leader", "sigL")}</td></tr>
-<tr><td colspan="6" class="pr"><div class="w"><span data-k="principal">اسم مدير المدرسة : ${f.principal ? `<span class="v">${esc(f.principal)}</span>` : ""}</span><span style="margin-right:14mm">التوقيع: </span>${f.mSig && o.mgr ? `<img src="${o.mgr}" alt="">` : ""}<span class="st">الختم</span></div></td></tr>
+<tr><td colspan="6" class="pr"><div class="w"><span data-k="principal">اسم مدير المدرسة : ${f.principal ? `<span class="v">${esc(f.principal)}</span>` : ""}</span><span style="margin-right:14mm">التوقيع: </span>${mgrImg(f, o)}${stampHtml(o)}</div></td></tr>
 <tr><td colspan="6" class="at" data-k="link"><div class="w"><div style="flex:1">إرفاق ( صور / رابط التنفيذ / باركود ) للشواهد على تنفيذ المسابقة${I.length || f.link ? `<div class="i">${I.length ? `<span class="ok">✓ ${I.length} ${I.length > 2 ? "صور" : "صورة"} — مرفقة في الصفحة التالية</span>` : ""}${f.link ? `<span class="ok">✓ رابط التنفيذ</span> ${esc(f.link)}` : ""}</div>` : ""}</div>${qr ? `<img class="q" src="${qr}" alt="">` : ""}</div></td></tr>
 </table>${ftr()}</div>`;
   return [p1, ...evPages(c, I, qr)]; }
-const sigBlk = (f, t, nk, sk) => `<div class="h">${t}</div><div class="r" data-k="${nk}">الاسم&nbsp; : ${f[nk] ? `<span class="v">${esc(f[nk])}</span>` : '<span class="dots"></span>'}</div><div class="r" data-k="${sk}">التوقيع&nbsp; : <span class="dots"></span>${f[sk] ? `<img src="${f[sk]}" alt="">` : ""}</div>`;
-const prRow = (f, o) => `<tr><td colspan="9" class="pr"><div class="w"><span data-k="principal">اسم مدير المدرسة : ${f.principal ? `<span class="v">${esc(f.principal)}</span>` : ""}</span><span style="margin-right:14mm">التوقيع: </span>${f.mSig && o.mgr ? `<img src="${o.mgr}" alt="">` : ""}<span class="st">الختم</span></div></td></tr>`;
+const sigBlk = (f, t, nk, sk, o) => `<div class="h">${t}</div><div class="r" data-k="${nk}">الاسم&nbsp; : ${f[nk] ? `<span class="v">${esc(f[nk])}</span>` : '<span class="dots"></span>'}</div><div class="r" data-k="${sk}">التوقيع&nbsp; : <span class="dots"></span>${leadImg(f, sk, o)}</div>`;
+const prRow = (f, o) => `<tr><td colspan="9" class="pr"><div class="w"><span data-k="principal">اسم مدير المدرسة : ${f.principal ? `<span class="v">${esc(f.principal)}</span>` : ""}</span><span style="margin-right:14mm">التوقيع: </span>${mgrImg(f, o)}${stampHtml(o)}</div></td></tr>`;
 const atRow = (f, I, qr, w) => `<tr><td colspan="9" class="at" data-k="link"><div class="w"><div style="flex:1">إرفاق ( صور / رابط التنفيذ / باركود ) للشواهد على تنفيذ ${w}${I.length || f.link ? `<div class="i">${I.length ? `<span class="ok">✓ ${I.length} ${I.length > 2 ? "صور" : "صورة"} — مرفقة في الصفحة التالية</span>` : ""}${f.link ? `<span class="ok">✓ رابط التنفيذ</span> ${esc(f.link)}` : ""}</div>` : ""}</div>${qr ? `<img class="q" src="${qr}" alt="">` : ""}</div></td></tr>`;
 function progPages(c, imgs = [], o = {}) { const f = obj(c && c.f); const I = arr(imgs).filter(Boolean); const qr = f.link ? (o.qr === undefined ? qrUrl(f.link) : o.qr) : "";
   const td = (k, cs, st = "") => `<td class="v" colspan="${cs}" data-k="${k}"${st ? ` style="${st}"` : ""}>${esc(f[k] ?? "")}</td>`; const num = k => `<td class="n" data-k="${k}">${f[k] === 0 || f[k] ? esc(f[k]) : ""}</td>`;
@@ -121,7 +125,7 @@ ${L("عدد الطلبة المشاركين من ذوي الإعاقة", "nDis",
 <tr><td>عدد أولياء الأمور المشاركين في البرنامج</td>${num("nPar")}<td colspan="2" style="font-size:10.4pt;line-height:1.45">عند تنفيذ المشاركة عبر منصة مدرستي ماهي أيقونة التنفيذ:</td><td class="ico" data-k="icons">${ICONS.map(x => `<div><span>${x}</span><i>${IC.includes(x) ? "✓" : ""}</i></div>`).join("")}</td></tr>
 <tr class="z"><td>عدد الشراكات المجتمعية</td>${num("nComm")}<td colspan="2">أسماء الشراكات المجتمعية</td>${td("commNames", 1, "font-size:9.6pt")}</tr>
 <tr><td class="big">ملاحظات</td><td colspan="4" class="big tx" data-k="notes"><div>${esc(f.notes || "")}</div></td></tr>
-<tr><td colspan="3" class="sg">${sigBlk(f, "المعلم/ة المنفذ/ة", f.tName ? "tName" : "teacher", "sigT")}</td><td colspan="2" class="sg">${sigBlk(f, "رائد/ة النشاط", "leader", "sigL")}</td></tr>
+<tr><td colspan="3" class="sg">${sigBlk(f, "المعلم/ة المنفذ/ة", f.tName ? "tName" : "teacher", "sigT", o)}</td><td colspan="2" class="sg">${sigBlk(f, "رائد/ة النشاط", "leader", "sigL", o)}</td></tr>
 ${prRow(f, o)}${atRow(f, I, qr, "البرنامج")}
 </table>${ftr()}</div>`;
   return [p1, ...evPages(c, I, qr)]; }
@@ -204,11 +208,11 @@ const Fld = ({ k, l, v, on, hot, onF, type = "text", list, ph, rows, hint, ...r 
 const Num = ({ k, l, v, on, hot, onF }) => <label className={`fl${hot ? " hot" : ""}`}>{l}<div className="num"><button type="button" onClick={() => on(Math.max(0, (+v || 0) - 1))}>−</button><input id={"acf-" + k} inputMode="numeric" value={v ?? ""} onFocus={() => onF(k)} onChange={e => on(e.target.value.replace(/[^\d٠-٩]/g, "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)))} /><button type="button" onClick={() => on((+v || 0) + 1)}>+</button></div></label>;
 const shrink = (file, max = 1280, q = .72) => new Promise((ok) => { const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", q)); }; im.onerror = () => ok(""); im.src = fr.result; }; fr.onerror = () => ok(""); fr.readAsDataURL(file); });
 
-function Editor({ api, me, card, imgs0, mgr, onClose, onSave, onPrint, onPdf }) {
+function Editor({ api, me, card, imgs0, mgr, sg = {}, onClose, onSave, onPrint, onPdf }) {
   const [c, setC] = useState(card); const [imgs, setImgs] = useState(imgs0 || []); const [dirty, setDirty] = useState(false); const [hot, setHot] = useState(""); const [pad, setPad] = useState(""); const [busy, setBusy] = useState(false);
   const fr = useRef(null); const wrap = useRef(null); const [w, setW] = useState(600); const f = c.f;
   const set = (k, v) => { setC(x => ({ ...x, f: { ...x.f, [k]: v } })); setDirty(true); };
-  const pages = useMemo(() => acPages(c, imgs, { mgr }), [c, imgs, mgr]);
+  const pages = useMemo(() => acPages(c, imgs, { mgr: sg.mgr || mgr, lead: sg.lead, stamp: sg.stamp }), [c, imgs, mgr, sg]);
   useEffect(() => { const el = wrap.current; if (!el) return; const fn = () => setW(Math.max(260, Math.min(820, el.clientWidth - 24))); fn(); const ro = window.ResizeObserver ? new ResizeObserver(fn) : null; ro && ro.observe(el); return () => ro && ro.disconnect(); }, []);
   const paint = () => { const d = fr.current && fr.current.contentDocument; const R = d && d.getElementById("root"); if (!R) return; R.innerHTML = pages.join(""); R.querySelectorAll("[data-k]").forEach(e => { if (hot && e.getAttribute("data-k") === hot) e.classList.add("on"); }); };
   useEffect(paint, [pages, hot]);
@@ -263,7 +267,7 @@ export function ActCards({ api, me = {}, admin }) {
   const toast = m => { setMsg(m); setTimeout(() => setMsg(""), 3600); };
   const by = me.name || "الإدارة"; const boss = admin || ["principal", "deputy"].includes(me.role);
   const load = async () => { const [a, b] = await Promise.all([api.maGet(NCARD), api.maGet(NCFG)]); setCards(obj(a)); setCfg(obj(b)); };
-  useEffect(() => { load(); (api.mgrSig ? api.mgrSig() : Promise.resolve("")).then(x => setMgr(x || "")).catch(() => {}); }, []);
+  const [sg, setSg] = useState({}); useEffect(() => { load(); (api.mgrSig ? api.mgrSig() : Promise.resolve("")).then(x => setMgr(x || "")).catch(() => {}); if (api.signs) api.signs().then(x => setSg({ lead: (x && x.lead) || "", mgr: (x && x.mgr) || "", stamp: (x && x.stamp) || "" })).catch(() => {}); }, []);
   const L = useMemo(() => Object.values(obj(cards)).filter(c => c && c.id).sort((a, b) => (obj(b.f).sDate || "").localeCompare(obj(a.f).sDate || "") || (b.at || 0) - (a.at || 0)), [cards]);
   const V = L.filter(c => { const f = obj(c.f); const t = `${c.title || ""} ${f.field || ""} ${f.teacher || ""} ${f.grade || ""} ${f.coord || ""}`; return (!q.trim() || t.includes(q.trim())) && (!fty || tyOf(c) === fty) && (!ft || f.term === ft) && (!fd || String(f.field || "").includes(fd)); });
   const sum = k => L.reduce((s, c) => s + (+obj(c.f)[k] || 0), 0);
@@ -279,7 +283,7 @@ export function ActCards({ api, me = {}, admin }) {
   const dup = async c => { const n = { ...JSON.parse(JSON.stringify(c)), id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: (c.title || "") + " (نسخة)", at: Date.now(), by, nImg: 0 }; await api.maPut(`${NCARD}/${n.id}`, n); setCards(x => ({ ...obj(x), [n.id]: n })); toast("⧉ أُنشئت نسخة — بدون الصور"); };
   // تجهيز صفحات مجموعة بطاقات (مع الصور والباركود)
   const build = async (list, forPdf, withImgs) => { const out = []; for (let i = 0; i < list.length; i++) { const [c, I0] = list[i]; setBusy({ t: forPdf ? "📄 تجهيز البطاقات…" : "🖨 تجهيز الطباعة…", n: i + 1, of: list.length });
-      const I = I0 || (c.nImg ? await imgsOf(c.id) : []); let qr; if (forPdf && obj(c.f).link) qr = await toData(qrUrl(c.f.link)) || null; out.push({ c, pages: acPages(c, withImgs === false ? [] : I, { qr, mgr }) }); } return out; };
+      const I = I0 || (c.nImg ? await imgsOf(c.id) : []); let qr; if (forPdf && obj(c.f).link) qr = await toData(qrUrl(c.f.link)) || null; out.push({ c, pages: acPages(c, withImgs === false ? [] : I, { qr, mgr: sg.mgr || mgr, lead: sg.lead, stamp: sg.stamp }) }); } return out; };
   const doPrint = async (list, tw = false) => { try { const B = await build(list, false); api.print(acDoc(B.flatMap(b => b.pages), B.length === 1 ? fileName(B[0].c) : `بطاقات تنفيذ النشاط الطلابي (${B.length})`, true, tw)); } finally { setBusy(null); } };
   const doPdf = async (list, mode = "one", tw = false) => { try { const B = await build(list, true);
       if (mode === "one" || B.length === 1) { const all = B.flatMap(b => b.pages); const pdf = await renderPdf(all, api.libBase, (i, n) => setBusy({ t: "📄 إنشاء ملف PDF…", n: i, of: n }), tw); saveBlob(pdf.output("blob"), (B.length === 1 ? fileName(B[0].c) : `بطاقات تنفيذ النشاط الطلابي - ${B.length} ${B.length >= 3 && B.length <= 10 ? "بطاقات" : "بطاقة"}`) + (tw ? " (بطاقتان في الصفحة)" : "") + ".pdf"); toast(`✅ حُفظ ملف PDF (${all.length} ${all.length > 2 ? "صفحات" : "صفحة"})`); }
@@ -308,7 +312,7 @@ export function ActCards({ api, me = {}, admin }) {
           <div className="mini"><span>👥 {ar(f.nPart || 0)} مشارك</span>{tyOf(c) === "prog" ? <><span>👪 {ar(f.nPar || 0)} ولي أمر</span>{arr(f.icons).length ? <span>💻 {arr(f.icons).join("، ")}</span> : null}</> : <><span>🏅 {ar(f.nWin || 0)} فائز</span><span>🎁 {ar(f.nPrize || 0)} جائزة</span></>}{c.nImg ? <span>📷 {ar(c.nImg)}</span> : null}{f.link ? <span>🔗 باركود</span> : null}</div></div>
         <div className="ac">{canEd(c) && <button className="b p" onClick={() => open(c)}>✏️ تعبئة/تعديل</button>}<button className="b g" onClick={() => doPrint([[c]])}>🖨</button><button className="b bl" onClick={() => doPdf([[c]])}>📄 PDF</button><button className="b g" title="نسخ البطاقة" onClick={() => dup(c)}>⧉</button>{canEd(c) && <button className="b r" title="حذف" onClick={() => del(c)}>🗑</button>}</div></div>; })}</div>}
     {selC.length > 0 && <div className="selbar">{selActs}</div>}
-    {ed && <Editor api={api} me={me} card={ed.c} imgs0={ed.I} mgr={mgr} onClose={() => setEd(null)} onSave={save} onPrint={(c, I) => doPrint([[c, I]])} onPdf={(c, I) => doPdf([[c, I]])} />}
+    {ed && <Editor api={api} me={me} card={ed.c} imgs0={ed.I} mgr={mgr} sg={sg} onClose={() => setEd(null)} onSave={save} onPrint={(c, I) => doPrint([[c, I]])} onPdf={(c, I) => doPdf([[c, I]])} />}
     {busy && <div className="busy"><div>{busy.t}{busy.of ? <><div style={{ fontSize: 13, color: "#64748b", marginTop: 6 }}>{ar(busy.n)} من {ar(busy.of)}</div><i><s style={{ width: `${Math.round(100 * busy.n / busy.of)}%` }} /></i></> : null}</div></div>}
     {msg && <div className="toast">{msg}</div>}
   </div>;
