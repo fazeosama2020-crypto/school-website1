@@ -1,6 +1,6 @@
 // ⚙️ صفحات مُستخرجة من App.jsx تُحمَّل عند فتحها فقط (تخفيف الموقع)
 import React, { useEffect, useRef, useState } from "react";
-import { ASM_CFG, ASM_NODE, ASM_ST, BK2_LBL, CR_NODE, CR_SIG, CV_ALERT_CSS, CV_CSS, CV_EVAL, CV_MSG, CV_MT, CV_PLAN, CV_SIG, CV_VN, CvImgs, CvQuick, CvThread, DB, DU_AT, EXR_CSS, FIREBASE_URL, HD_T, HFX_CFG, HFX_NODE, HFX_SCHOOL, HfxSigPad, IN_CSS, LIC_NODE, MA_CSS, MA_LV, MDR_KEY, MDR_NODE, MOE_LOGO, OB_CSS, OB_FORM, OB_GC, PNX_EV, PT_CSS, PX_NODE, SCHOOL_LOGO, SDX_DEF_CFG, SDX_NODE, SP, ST2, STT_CSS, STT_WK, TP_CSS, TP_NODE, TP_PG, TP_THEMES, TREP, TR_NODE, TTR_K, TT_ABS, TT_ACK, TT_CFG, TT_LOG, TT_LVC, TT_NODE, TT_OLD, TT_ORD, TT_PDF, TT_SO, TT_ST, TT_SUBC, TpPlanView, TrepView, UAL_COL, UAL_NODE, UalDefyAdmin, UalShow, WP_COV, WP_CSS, WP_NODE, WP_ORD, WP_PG, WP_THEMES, WpWeekPage, asmHij, asmK, cvAt, cvChime, cvCls, cvDayMap, cvDays, cvHij, cvLoad, cvMatch, cvMineT, cvMt, cvNorm, cvPatch, cvStatus, cvTeacherHtml, cvTeachers, cvTm, cvTotal, cx, dbFirebasePut, fbPatch, fbRange, hdK, hdRemDay, inPeriod, licCompressImage, maAr, maArr, maClassName, maDate, maDay, maGet, maHijri, maKey, maOff, maPut, maWorkDay, mdrVec, mlDur, mlFmtT, mlToMin, nqPdfLib, obEvOn, obFormOf, obIsS3, obIt, obItemsOf, obLvPill, obNo, obOverall, obPrintTeacher, obProg, pnxCompute, pnxLoad, printWindow, ptEsc, ptObj, ptVals, ptWhen, pushSend, pxOpen, pxRes, rrRange, sdx12, sdxClean, sdxCompute, sdxDate, sdxDayName, sdxDur, sdxGreg, sdxHij, sdxKey, sdxShort, spxRange, sttFindMe, sttPlan, sttWkLoad, tchScores, tpLink, tpPdfToImages, tpShare, tpTheme, tpWhen, trArrLike, trAuto, trHij, trHtml, trLv, trNorm, trOpen, trWho, ttAbsAt, ttAbsRng, ttAutoNote, ttBreak, ttClean, ttDayIdx, ttDetail, ttFixCfg, ttFixTimes, ttFresh, ttK, ttKindOf, ttLoadRows, ttNeedAck, ttPrintTeachers, ttRk, ttShort, ttSoTxt, ttStOf, ttStats, ttTKey, ttTimesOn, ualDay, ualLocal, ualNext, useCvFlush, wpDates, wpDrive, wpMode, wpPdfToImages, wpSort, wpTheme } from "../App.jsx";
+import { ASM_CFG, ASM_NODE, ASM_ST, BK2_LBL, CR_NODE, CR_SIG, CV_ALERT_CSS, CV_CSS, CV_EVAL, CV_MSG, CV_MT, CV_PLAN, CV_SIG, CV_VN, CvImgs, CvQuick, CvThread, DB, DU_AT, EXR_CSS, FIREBASE_URL, HD_T, HFX_CFG, HFX_NODE, HFX_SCHOOL, HfxSigPad, IN_CSS, LIC_NODE, MA_CSS, MA_LV, MDR_KEY, MDR_NODE, MOE_LOGO, OB_CSS, OB_FORM, OB_GC, PNX_EV, PT_CSS, PX_NODE, SCHOOL_LOGO, SDX_DEF_CFG, SDX_NODE, SP, ST2, STT_CSS, STT_WK, TP_CSS, TP_NODE, TP_PG, TP_THEMES, TREP, TR_NODE, TTR_K, TT_ABS, TT_ACK, TT_CFG, TT_LOG, TT_LVC, TT_NODE, TT_OLD, TT_ORD, TT_PDF, TT_SO, TT_ST, TT_SUBC, TpPlanView, TrepView, UAL_COL, UAL_NODE, UalDefyAdmin, UalShow, WP_COV, WP_CSS, WP_NODE, WP_ORD, WP_PG, WP_THEMES, WpWeekPage, asmHij, asmK, cvAt, cvChime, cvCls, cvDayMap, cvDays, cvHij, cvLoad, cvMatch, cvMineT, cvMt, cvNorm, cvPatch, cvStatus, cvTeacherHtml, cvTeachers, cvTm, cvTotal, cx, dbFirebasePut, fbPatch, fbRange, hdK, hdRemDay, inPeriod, licCompressImage, maAr, maArr, maClassName, maDate, maDay, maGet, maHijri, maKey, maOff, maPut, maWorkDay, mdrVec, mlDur, mlFmtT, mlToMin, nqPdfLib, obEvOn, obFormOf, obIsS3, obIt, obItemsOf, obLvPill, obNo, obOverall, obPrintTeacher, obProg, pnxCompute, pnxLoad, printWindow, ptEsc, ptObj, ptVals, ptWhen, pushSend, pxOpen, pxRes, rrRange, sdx12, sdxClean, sdxCompute, sdxDate, sdxDayName, sdxDur, sdxGreg, sdxHij, sdxKey, sdxShort, spxRange, sttFindMe, sttPlan, sttWkLoad, tchScores, tpLink, tpPdfToImages, tpShare, tpTheme, tpWhen, trArrLike, trAuto, trHij, trHtml, trLv, trNorm, trOpen, trWho, ttAbsAt, ttAbsRng, ttAutoNote, ttBreak, ttClean, ttDayIdx, ttDetail, ttFixCfg, ttFixTimes, ttFresh, ttK, ttKindOf, ttLoadRows, ttNeedAck, ttPrintTeachers, ttRk, ttShort, ttSoTxt, ttStOf, ttStats, ttTKey, ttTimesOn, ualDay, ualLocal, ualNext, useCvFlush, wpDates, wpDrive, wpMode, wpPdfToImages, wpSort, wpTheme , PlanViews, planHit} from "../App.jsx";
 
 const TRP_SRC = { asm: { l: "الطابور الصباحي", c: "#0e7490" }, cls: { l: "متابعة الحصص", c: "#7c3aed" }, fp: { l: "الحضور والانصراف", c: "#1e3a8a" }, abs: { l: "غياب جدول الحصص", c: "#b91c1c" } };
 
@@ -926,6 +926,7 @@ function TermPlanPage() {
   return (
     <div className="tp grid gap-4" dir="rtl" style={{ maxWidth: 1100, margin: "0 auto", padding: "12px 6px" }}>
       <style>{TP_CSS}</style>
+      <PlanViews k="t" />
       <div className="tp-hero" style={{ "--a": "#0f766e", "--b": "#0891b2" }}><div className="flex items-center gap-3 flex-wrap"><div style={{ fontSize: 40 }}>📚</div><div style={{ flex: "1 1 220px" }}><div style={{ fontSize: 23, fontWeight: 900 }}>الخطة الفصلية</div><div style={{ fontSize: 13, fontWeight: 700, opacity: .9 }}>ارفع ملف PDF، واكتب شرحاً وأهدافاً، ثم أرسل الرابط لأولياء الأمور — تُعرض الصفحات بحجم كبير صفحة تلو الأخرى</div></div><button className="tp-btn" style={{ background: "#fff", color: "#0f766e" }} onClick={newPlan}>➕ خطة جديدة</button></div></div>
       {busy && <div className="tp-desc text-center font-bold">{busy}</div>}
       {L === null ? <div className="tp-desc text-center" style={{ color: "#94a3b8", fontWeight: 800 }}>⏳</div> : !L.length ? <div className="tp-desc text-center" style={{ padding: 40 }}><div style={{ fontSize: 44 }}>📄</div><b>لا توجد خطط بعد — اضغط «خطة جديدة»</b></div> :
@@ -1720,6 +1721,7 @@ function WeeklyPlanPage() {
     <div className="ma wp px-3 md:px-6 py-4" dir="rtl">
       <style>{MA_CSS + WP_CSS}</style>
       <div className="grid gap-4" style={{ maxWidth: 1000, margin: "0 auto" }}>
+        <PlanViews k="w" />
         <div className="wp-top" style={{ borderRadius: 26, padding: "22px 22px" }}><div className="wp-in">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div><div style={{ fontSize: 24, fontWeight: 900 }}>🗓️ الخطة الأسبوعية</div><div style={{ fontSize: 13, fontWeight: 700, opacity: .85 }}>صفحة واحدة متسلسلة — كل أسبوع صفحة مستقلة، والرابط ثابت لا يتغير</div></div>
@@ -1839,7 +1841,8 @@ function WeeklyPreview({ ed, onClose }) {
 }
 
 
-function WeeklyPlanPublic({ onBack, embedded }) {
+function WeeklyPlanPublic({ onBack, embedded, who }) {
+  useEffect(() => { if (!embedded || who) planHit("w", who); }, []);
   const [list, setList] = useState(null); const [cur, setCur] = useState(null); const [meta, setMeta] = useState({});
   useEffect(() => { (async () => { const [d, m] = await Promise.all([maGet(WP_NODE), maGet(WP_NODE + "-meta")]); setMeta(m || {}); setList(wpSort(maArr(d).filter(x => x && x.id && !x.hidden))); })(); }, []);
   useEffect(() => {
@@ -1859,6 +1862,7 @@ function WeeklyPlanPublic({ onBack, embedded }) {
             <div style={{ fontSize: 26, fontWeight: 900 }}>🗓️ {meta.title || "الخطة الأسبوعية"}</div>
             <div style={{ fontSize: 13, fontWeight: 700, opacity: .85 }}>{meta.sub || "تُحدَّث كل أسبوع على نفس الرابط — احفظه في المفضلة"}</div>
           </div>
+          <PlanViews k="w" light />
           {onBack && <button onClick={onBack} style={{ background: "rgba(255,255,255,.16)", color: "#fff", border: "1px solid rgba(255,255,255,.3)", borderRadius: 999, padding: "8px 16px", fontFamily: "inherit", fontWeight: 800, cursor: "pointer" }}>{embedded ? "✕ إغلاق المعاينة" : "🏠 الرئيسية"}</button>}
         </div>
       </div></div>

@@ -1720,6 +1720,7 @@ function LoginPage({ users, onLogin, siteFont, onParentPortal, onTeacherPortal, 
           {card("parent", "👪", "أولياء الأمور", ["المستوى الدراسي والملاحظات", "الغياب والتأخر", "الإعلانات والتعليق عليها", "رفع الأعذار والملاحظات"], "#38bdf8", "#2563eb", "بوابة أولياء الأمور", "هوية الطالب", () => goHash("parent"))}
         </div>
         <div className="gt-more">
+          <button onClick={() => goHash("stats")} style={{ background: "linear-gradient(135deg,#7a5c12,#c9a227)", borderColor: "transparent" }}>📊 المدرسة في أرقام</button>
           <button onClick={() => goHash("jadwal")} style={{ background: "linear-gradient(135deg,#0b2545,#1e3a8a 60%,#c9a227)", borderColor: "transparent" }}>🗓️ جدول الحصص للطلاب</button>
           <button onClick={() => goHash("weekly")} style={{ background: "linear-gradient(135deg,#0f766e,#0e7490)", borderColor: "transparent" }}>🗓️ الخطة الأسبوعية</button>
           <button onClick={() => goHash("termplan")} style={{ background: "linear-gradient(135deg,#6d28d9,#0891b2)", borderColor: "transparent" }}>📚 الخطة الفصلية</button>
