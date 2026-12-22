@@ -934,13 +934,15 @@ function SettingsPage({ teachers, setTeachers, saveTeachers, week, setWeek, save
 }
 
 
-function SigReqs({ me }) {
+function SigReqs({ me, src, head }) {
   const tk = sigTk(me.name); const [L, setL] = React.useState(null), [open, setOpen] = React.useState(null), [note, setNote] = React.useState(""), [busy, setBusy] = React.useState(false), [msg, setMsg] = React.useState("");
-  const load = async () => setL(Object.entries(ptObj(await maGet(`${SIGREQ}/${tk}`))).map(([id, x]) => ({ ...x, id })).filter(x => x && x.title).sort((a, b) => (a.st === "pend" ? 0 : 1) - (b.st === "pend" ? 0 : 1) || (b.at || 0) - (a.at || 0)));
+  const load = async () => setL(Object.entries(ptObj(await maGet(`${SIGREQ}/${tk}`))).map(([id, x]) => ({ ...x, id })).filter(x => x && x.title && (!src || x.src === src)).sort((a, b) => (a.st === "pend" ? 0 : 1) - (b.st === "pend" ? 0 : 1) || (b.at || 0) - (a.at || 0)));
   React.useEffect(() => { load(); }, []);
   const sign = async (r, img) => { setBusy(true); const nt = note.trim(); const ok = await maPut(r.sigPath, { img, at: Date.now(), note: nt, n: me.name, r: r.role || "" }); if (ok) { const { id, ...rest } = r; await maPut(`${SIGREQ}/${tk}/${id}`, { ...rest, st: "done", done: Date.now(), note: nt }); setMsg("✓ سُجّل توقيعك وملاحظاتك، ويظهران الآن في السجل لدى الإدارة."); setOpen(null); setNote(""); load(); } else setMsg("تعذّر الحفظ — تحقق من الاتصال"); setBusy(false); };
-  if (!L) return <div style={{ padding: 20 }}>⏳</div>;
-  return <div style={{ direction: "rtl", display: "grid", gap: 10 }}>
+  if (!L) return src ? null : <div style={{ padding: 20 }}>⏳</div>;
+  if (src && !L.length) return null;
+  return <div style={{ direction: "rtl", display: "grid", gap: 10, ...(src ? { marginTop: 14 } : {}) }}>
+    {head && <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", background: "#0b3a4a", color: "#fff", borderRadius: 16, padding: "10px 14px" }}><b style={{ flex: 1, fontSize: 16 }}>{head}</b><span style={{ background: "#fde68a", color: "#78350f", borderRadius: 99, padding: "3px 10px", fontWeight: 900, fontSize: 12.5 }}>{L.filter(r => r.st === "pend").length ? `${L.filter(r => r.st === "pend").length} بانتظار توقيعك` : "✔ مكتمل"}</span></div>}
     {msg && <div style={{ background: "#ecfdf5", border: "1px solid #a7f3d0", color: "#065f46", borderRadius: 12, padding: "8px 12px", fontWeight: 800 }}>{msg}</div>}
     {!L.length && <div className="ma-card p-4" style={{ color: "#64748b" }}>لا توجد طلبات توقيع لك.</div>}
     {L.map(r => <div key={r.id} className="ma-card p-4" style={{ borderInlineStart: `5px solid ${r.st === "pend" ? "#c9a227" : "#16a34a"}` }}>
