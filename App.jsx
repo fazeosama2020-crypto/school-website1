@@ -493,7 +493,7 @@ const StudentMarks = React.lazy(() => import("./grades/GradeBook.jsx").then(m =>
 const SchoolStats = React.lazy(() => import("./SchoolStats.jsx").then(m => ({ default: m.SchoolStats })));
 const ExamPlan = React.lazy(() => import("./ExamPlan.jsx").then(m => ({ default: m.ExamPlan })));
 const ExamPlanMine = React.lazy(() => import("./ExamPlan.jsx").then(m => ({ default: m.ExamPlanMine })));
-const xpApi = () => ({ maGet, maPut, moeLogo: MOE_LOGO, SigPad: HfxSigPad, sigTk, tSigs: tSigsLoad, principal: SP.principal || "", print: h => printWindow(actPdfBar(h)), signs: () => actSignLoad(true), sigReqSend: (n, r) => sigReqSend(n, r), staffX: () => dpApi().loadStaffX() });
+const xpApi = () => ({ maGet, maPut, tt: async () => ttFresh(await maGet(TT_NODE)), roster: () => maGet(MA_ROSTER), className: maClassName, moeLogo: MOE_LOGO, SigPad: HfxSigPad, sigTk, tSigs: tSigsLoad, principal: SP.principal || "", print: h => printWindow(actPdfBar(h)), signs: () => actSignLoad(true), sigReqSend: (n, r) => sigReqSend(n, r), staffX: () => dpApi().loadStaffX() });
 const StdAdmin = React.lazy(() => import("./StdTests.jsx").then(m => ({ default: m.StdAdmin })));
 const GradeBook = React.lazy(() => import("./grades/GradeBook.jsx").then(m => ({ default: m.GradeBook })));
 const RD_WAIT = <div style={{ minHeight: "50vh", display: "grid", placeItems: "center", fontWeight: 800, color: "#0b2545" }}>📖 جارٍ التحميل…</div>;
@@ -5584,8 +5584,10 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
               <button className="pt-kpi" style={{ "--c": "#7c3aed" }} onClick={() => setView("inbox")}><b>{maAr(sum.exc)}</b><small>عذر جديد</small></button>
               <button className="pt-kpi" style={{ "--c": "#2563eb" }} onClick={() => setView("inbox")}><b>{maAr(sum.notes)}</b><small>ملاحظة بلا رد</small></button>
             </div>}
+            {me.role !== "principal" && <div className="pt-bns"><div className="pt-bn"><HdBanner me={me} onOpen={() => setView("hd")} /></div></div>}
             <div className="pt-tiles">
               <PtFavBar edit={ptEdit} onEdit={() => ptEdit ? setPtEdit(false) : setPtCust(true)} onTour={() => setPtTour(true)} />
+              {me.role !== "principal" && ptTile("hd", "📈", "انضباطي اليومي", "نسبة انضباطك ودقائق التأخر والانصراف المبكر والاستئذان من «حضوري» والمساءلات", "#0f1e3d", "#0f766e", () => setView("hd"))}
               {["principal", "deputy", "counselor"].includes(me.role) && !PT_UI.off.command && <button className="cmd-feat" style={{ gridColumn: "1/-1" }} onClick={() => setView("command")}><span className="cmd-feat-i">🧭</span><span className="cmd-feat-t"><b>مركز القيادة والإنذار المبكر <em>جديد</em></b><small>كل بيانات الطالب في صورة واحدة: الحضور • السلوك • الدرجات • القراءة • نافس — مؤشر خطر بأسبابه، خريطة مهارات، خطط تدخل يُقاس أثرها، وملخص الأحد</small></span><span className="cmd-feat-go">افتح ‹</span></button>}
               {["principal", "deputy", "counselor"].includes(me.role) && <button className="cmd-feat" style={{ gridColumn: "1/-1", background: "linear-gradient(135deg,#0b2545,#0f766e)" }} onClick={() => setView("execweek")}><span className="cmd-feat-i">📊</span><span style={{ flex: 1, textAlign: "right" }}><b style={{ display: "block", fontSize: 16 }}>التقرير التنفيذي الأسبوعي</b><small style={{ fontWeight: 700, opacity: .9 }}>مؤشرات الأسبوع مقارنة بالسابق • الاستثناءات • استخدام المعلمين • تفاعل أولياء الأمور • خطط التدخل</small></span><b>←</b></button>}
               {["principal", "deputy"].includes(me.role) && <div style={{ gridColumn: "1/-1" }}><LeaderStrip onOpen={() => setView("lead")} /></div>}
