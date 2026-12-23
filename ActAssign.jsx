@@ -116,6 +116,18 @@ export function ActAssign({ api, canEdit = true, lead, principal }) {
   const [vis, setVis] = useState({}); useEffect(() => { const icl = api.clean || (x => Promise.resolve(x)); let a = true; Promise.all([icl(cfg.leadSig || ""), icl(cfg.stamp || "", { deskew: 1, rot: cfg.stampRot }), icl(cfg.mgrSig || "")]).then(([l, st, m]) => a && setVis({ leadSig: l, stamp: st, mgrSig: m })); return () => { a = false; }; }, [cfg.leadSig, cfg.stamp, cfg.stampRot, cfg.mgrSig]);
   const cfgV = { ...cfg, ...Object.fromEntries(Object.entries(vis).filter(([, v]) => v)) };
   const flash = x => { setMsg(x); setTimeout(() => setMsg(""), 2000); };
+  // ✍️ جلب تواقيع المعلمين المحفوظة في الموقع ووضعها في قرارات التكليف بتاريخ يُختار (يظهر هجرياً أسفل القرار)
+  const [sgD, setSgD] = useState("2026-09-02"); const [sgAll, setSgAll] = useState(true); const [sgBusy, setSgBusy] = useState(false);
+  const pullSigs = async () => { if (!api.tSigs) { alert("غير متاح"); return; } const L = arr(list); if (!L.length) return; setSgBusy(true);
+    try { const S = await api.tSigs(); const tok = s => String(s || "").replace(/^(أ\.|ا\.|الأستاذ|الاستاذ|أ\/)\s*/, "").replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim().split(/\s+/).filter(Boolean);
+      const find = n => { const a = tok(n); if (!a.length) return null; const ex = S.filter(x => normN(x.n) === normN(n)); if (ex.length) return ex[0]; const c = S.filter(x => { const b = tok(x.n); return b.length >= 2 && b[0] === a[0] && b[b.length - 1] === a[a.length - 1]; }); return c.length === 1 ? c[0] : null; };
+      const at = +new Date(sgD + "T09:00:00"); let put = 0, re = 0; const miss = new Set(); const upd = {};
+      for (const x of L) for (const n of arr(x.names)) { const k = tidOf(n); const g0 = obj(obj(x.sg)[k]);
+        if (g0.img) { if (sgAll && g0.at !== at) { const g = { ...g0, at }; if (await api.maPut(`${N.SIG}/${x.id}/${k}`, g) !== false) { (upd[x.id] = upd[x.id] || {})[k] = g; re++; } } continue; }
+        const f = find(n); if (!f) { miss.add(n); continue; } const g = { img: f.img, at, n, src: "site" }; if (await api.maPut(`${N.SIG}/${x.id}/${k}`, g) !== false) { (upd[x.id] = upd[x.id] || {})[k] = g; put++; } }
+      setList(L2 => arr(L2).map(x => upd[x.id] ? { ...x, sg: { ...obj(x.sg), ...upd[x.id] } } : x)); if (t.id && upd[t.id]) setT(o => ({ ...o, sg: { ...obj(o.sg), ...upd[t.id] } }));
+      alert(`✅ وُضع توقيع ${put} معلم من تواقيعهم المحفوظة في الموقع${re ? ` • وعُدّل تاريخ ${re} توقيع سابق` : ""}\nالتاريخ أسفل القرار: ${hij(new Date(at))}${miss.size ? `\n\n⚠️ لم يُعثر على توقيع محفوظ لـ ${miss.size}: ${[...miss].join("، ")}\n(يوقّعون من رابط توقيع المعلمين)` : ""}`); }
+    finally { setSgBusy(false); } };
   const [bd, setBd] = useState(""); const bdV = bd; const [allP, setAllP] = useState(false); const [bRe, setBRe] = useState(true); const [bBusy, setBBusy] = useState(false);
   // تغيير تاريخ جميع القرارات دفعة واحدة + إعادة طلب توقيع المعلمين وإشعارهم
   const bulkDate = async (bd0) => { const bd = typeof bd0 === "string" ? bd0 : bdV; const L = arr(list); if (!bd || !L.length) return; if (bd > tdy()) { alert("لا يمكن اختيار تاريخ مستقبلي"); return; }
@@ -192,6 +204,13 @@ export function ActAssign({ api, canEdit = true, lead, principal }) {
         {bd && <span style={{ color: "#64748b", fontSize: 13, fontWeight: 800 }}>{hij(new Date(bd + "T12:00:00"))}</span>}
         <label style={{ display: "flex", gap: 5, alignItems: "center", fontWeight: 800, fontSize: 13.5, cursor: "pointer" }}><input type="checkbox" checked={bRe} onChange={e => setBRe(e.target.checked)} />إرسالها للمعلمين للتوقيع من جديد</label>
         <button className="tk-b g" disabled={!bd || bBusy} onClick={() => bulkDate()}>{bBusy ? "⏳ جارٍ التحديث…" : `✅ تطبيق على ${arr(list).length} قرار`}</button></div>}
+      {canEdit && arr(list).length > 0 && api.tSigs && <div style={{ border: "1.5px dashed #16a34a", background: "#f0fdf4", borderRadius: 14, padding: "10px 12px", margin: "0 0 10px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        <b style={{ color: "#14532d" }}>✍️ جلب تواقيع المعلمين من الموقع</b>
+        <label style={{ display: "flex", gap: 6, alignItems: "center", fontWeight: 800, fontSize: 13.5 }}>تاريخ التوقيع<input type="date" className="tk-sel" style={{ width: "auto" }} value={sgD} onChange={e => setSgD(e.target.value)} /></label>
+        {sgD && <span style={{ color: "#166534", fontSize: 13, fontWeight: 900 }}>{hij(new Date(sgD + "T09:00:00"))}</span>}
+        <label style={{ display: "flex", gap: 5, alignItems: "center", fontWeight: 800, fontSize: 13, cursor: "pointer" }}><input type="checkbox" checked={sgAll} onChange={e => setSgAll(e.target.checked)} />توحيد التاريخ للتواقيع السابقة أيضاً</label>
+        <button className="tk-b g" disabled={sgBusy || !sgD} onClick={pullSigs}>{sgBusy ? "⏳ جارٍ البحث عن التواقيع…" : "✍️ وضع التواقيع في القرارات"}</button>
+        <small style={{ width: "100%", color: "#166534", fontWeight: 700 }}>يأخذ آخر توقيع لكل معلم من تواقيعه على التعاميم والمناوبة في الموقع، ويضعه في خانة «تبلّغت بالقرار» مع التاريخ الهجري.</small></div>}
       {canEdit && <TkLink />}
       <div className="tk-list">{list.map(x => <div key={x.id} className="tk-it"><span style={{ fontSize: 24 }}>📄</span><div style={{ flex: 1, minWidth: 200 }}><b>{x.names.join("، ")}</b><span style={{ display: "flex", gap: 5, flexWrap: "wrap", margin: "3px 0" }}>{x.names.map(n => obj(obj(x.sg)[tidOf(n)]).img ? <span key={n} style={{ fontSize: 11.5, fontWeight: 900, color: "#15803d", background: "#dcfce7", borderRadius: 8, padding: "1px 8px" }}>✍️ وقّع {x.names.length > 1 ? n.split(" ")[0] : "المعلم"} بالعلم</span> : <span key={n} style={{ fontSize: 11.5, fontWeight: 900, color: "#b45309", background: "#fef3c7", borderRadius: 8, padding: "1px 8px" }}>⏳ لم يوقّع {x.names.length > 1 ? n.split(" ")[0] : "المعلم"} بعد</span>)}</span><small>رقم {ar(x.no)} • {hij(tkDate(x))} • {arr(x.cls).length ? arr(x.cls).map(api.className || (y => y)).join("، ") : "بدون فصول"} • {ar(arr(x.occ).length)} مناسبات</small></div>
         <button className="tk-b" onClick={() => { setT({ ...blank(), ...x }); setPv(0); window.scrollTo({ top: 0, behavior: "smooth" }); }}>✏️ فتح</button><button className="tk-b g" onClick={() => printTk(api, cfgV, [x])}>🖨 طباعة</button>{canEdit && <button className="tk-b r" onClick={() => del(x)}>🗑</button>}</div>)}
