@@ -86,11 +86,32 @@ const CSS = `
 .xs-ft{margin-top:12px;display:flex;justify-content:space-between;font-size:10.5px;color:#64748b;font-weight:700;border-top:1px solid #e2e8f0;padding-top:5px}
 `;
 const PRINT_CSS = `@page{size:A4;margin:10mm 9mm 13mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font:700 9pt Tajawal,sans-serif;color:#64748b}@bottom-right{content:"خطة الاختبارات — متوسطة الأمير عبدالمجيد الأولى";font:700 8pt Tajawal,sans-serif;color:#94a3b8}}@page :first{@bottom-center{content:none}@bottom-right{content:none}}body{margin:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{page-break-after:always;padding:0}.pg>.xs{-webkit-box-decoration-break:clone;box-decoration-break:clone;border:1.2px solid #e2c56b;border-radius:16px;padding:5mm;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 4px #0b2d4a22}.xs table.att td{height:30px}.pg:last-child{page-break-after:auto}
-.cv{height:268mm;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,#0b2d4a,#123f63 55%,#0b2d4a);color:#fff;border-radius:18px;padding:16mm 14mm;position:relative;overflow:hidden;font-family:'Tajawal','Segoe UI',Tahoma,sans-serif;direction:rtl}
-.cv:before{content:"";position:absolute;inset:8mm;border:2px solid rgba(201,162,39,.6);border-radius:14px;pointer-events:none}.cv .k{font-weight:800;line-height:1.9;font-size:14px}.cv .k b{color:#fde68a}
-.cv .mid{text-align:center}.cv .mid img{height:70px;background:#fff;border-radius:14px;padding:8px 12px}.cv h1{font-size:46px;margin:16px 0 6px;color:#fde68a;letter-spacing:1px}.cv h3{font-size:22px;margin:0;font-weight:800}
-.cv .chips{display:flex;gap:8px;justify-content:center;margin-top:18px;flex-wrap:wrap}.cv .chips span{border:1.5px solid #c9a227;border-radius:99px;padding:6px 16px;font-weight:900}
-.cv .bt{text-align:center;font-weight:800;font-size:13px;color:#e2e8f0}`;
+.cv{height:268mm;box-sizing:border-box;position:relative;overflow:hidden;border-radius:20px;color:#fff;font-family:'Tajawal','Segoe UI',Tahoma,sans-serif;direction:rtl;background:radial-gradient(700px 420px at 85% 8%,rgba(201,162,39,.32),transparent 60%),radial-gradient(600px 500px at 0% 100%,rgba(56,189,248,.16),transparent 60%),linear-gradient(160deg,#0b2d4a,#123f63 50%,#081f35);display:grid;grid-template-rows:auto 1fr auto;padding:14mm 13mm}
+.cv:before{content:"";position:absolute;inset:0;background-image:var(--pat);background-size:42mm;opacity:1}.cv:after{content:"";position:absolute;inset:7mm;border:2px solid rgba(201,162,39,.75);border-radius:16px;box-shadow:inset 0 0 0 5px rgba(201,162,39,.18);pointer-events:none}
+.cv>*{position:relative;z-index:1}.cv .tp{display:flex;justify-content:space-between;align-items:flex-start}.cv .k{font-weight:800;line-height:1.85;font-size:13.5px}.cv .k b{color:#fde68a;font-size:15px}.cv .tp img{height:64px;background:#fff;border-radius:14px;padding:7px 11px}
+.cv .mid{display:grid;align-content:center;justify-items:center;text-align:center;gap:2mm}.cv .yr{display:inline-block;background:linear-gradient(135deg,#fde68a,#c9a227);color:#0b2d4a;font-weight:900;font-size:16px;padding:6px 22px;border-radius:99px;letter-spacing:.5px}
+.cv h1{font-size:92px;line-height:1.05;margin:4mm 0 0;font-weight:900;background:linear-gradient(180deg,#fff7d6,#fde68a 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.cv h2{margin:0;font-size:26px;font-weight:800;color:#fff}.cv .art{width:118mm;margin:4mm 0}
+.cv .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.cv .chips span{background:rgba(255,255,255,.08);border:1.5px solid rgba(201,162,39,.8);border-radius:14px;padding:8px 16px;font-weight:900;font-size:14px}.cv .chips b{display:block;color:#fde68a;font-size:20px}
+.cv .bt{display:flex;justify-content:space-between;align-items:flex-end;font-weight:800;font-size:13px;color:#e2e8f0}.cv .bt b{color:#fde68a;font-size:15px}`;
+
+
+// ── رسم الغلاف: ورقة اختبار + قلم + ساعة + علامات صح (SVG خفيف بدون صور خارجية)
+const EX_ART = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 360"><defs><linearGradient id="pp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef3f8"/></linearGradient><linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#c9a227"/></linearGradient><filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020617" flood-opacity=".45"/></filter></defs>
+<circle cx="230" cy="185" r="150" fill="#ffffff" opacity=".06"/><circle cx="230" cy="185" r="112" fill="none" stroke="#c9a227" stroke-opacity=".35" stroke-width="2" stroke-dasharray="4 8"/>
+<g transform="rotate(-8 150 200)" filter="url(#sh)"><rect x="70" y="70" width="190" height="245" rx="14" fill="#dbe4ee"/></g>
+<g transform="rotate(5 220 190)" filter="url(#sh)"><rect x="135" y="50" width="200" height="262" rx="16" fill="url(#pp)"/><rect x="135" y="50" width="200" height="46" rx="16" fill="#0b2d4a"/><rect x="135" y="80" width="200" height="16" fill="#0b2d4a"/>
+<rect x="155" y="64" width="90" height="9" rx="4.5" fill="#fde68a"/><circle cx="312" cy="73" r="12" fill="url(#gd)"/><text x="312" y="78" font-size="13" font-weight="900" text-anchor="middle" fill="#0b2d4a" font-family="Arial">A+</text>
+<g font-family="Arial" font-weight="700"><circle cx="165" cy="125" r="9" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><path d="M160 125l4 4 7-8" stroke="#16a34a" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="183" y="119" width="120" height="7" rx="3.5" fill="#cbd5e1"/><rect x="183" y="131" width="82" height="6" rx="3" fill="#e2e8f0"/>
+<circle cx="165" cy="165" r="9" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><path d="M160 165l4 4 7-8" stroke="#16a34a" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="183" y="159" width="105" height="7" rx="3.5" fill="#cbd5e1"/><rect x="183" y="171" width="95" height="6" rx="3" fill="#e2e8f0"/>
+<circle cx="165" cy="205" r="9" fill="#fef3c7" stroke="#c9a227" stroke-width="2"/><rect x="183" y="199" width="125" height="7" rx="3.5" fill="#cbd5e1"/><rect x="183" y="211" width="70" height="6" rx="3" fill="#e2e8f0"/>
+<g fill="none" stroke="#94a3b8" stroke-width="1.6"><circle cx="190" cy="248" r="6"/><circle cx="215" cy="248" r="6"/><circle cx="240" cy="248" r="6"/><circle cx="265" cy="248" r="6"/></g><circle cx="215" cy="248" r="6" fill="#0b2d4a"/>
+<rect x="160" y="275" width="150" height="16" rx="8" fill="#f1f5f9"/><rect x="160" y="275" width="108" height="16" rx="8" fill="#16a34a" opacity=".85"/></g></g>
+<g transform="rotate(38 330 250)"><rect x="300" y="160" width="22" height="160" rx="4" fill="url(#gd)"/><rect x="300" y="160" width="22" height="18" rx="4" fill="#f472b6"/><rect x="300" y="176" width="22" height="7" fill="#94a3b8"/><path d="M300 320l11 24 11-24z" fill="#fcd9a8"/><path d="M307 335l4 9 4-9z" fill="#0b2d4a"/></g>
+<g transform="translate(78 92)" filter="url(#sh)"><circle r="44" fill="#0b2d4a" stroke="url(#gd)" stroke-width="6"/><circle r="34" fill="#fff"/><g stroke="#0b2d4a" stroke-linecap="round"><path d="M0 0v-22" stroke-width="4"/><path d="M0 0l15 9" stroke-width="3.5"/></g><circle r="4" fill="#c9a227"/><g fill="#0b2d4a"><circle cy="-29" r="2.2"/><circle cy="29" r="2.2"/><circle cx="29" r="2.2"/><circle cx="-29" r="2.2"/></g></g>
+<g fill="#fde68a" opacity=".9"><path d="M372 70l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path d="M40 250l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M390 300l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/></g></svg>`;
+const EX_ART_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(EX_ART);
+const EX_PAT = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><g fill="none" stroke="#fde68a" stroke-opacity=".10" stroke-width="2" font-family="Arial" font-weight="700"><text x="12" y="34" font-size="22" fill="#fde68a" fill-opacity=".09" stroke="none">√x</text><text x="96" y="58" font-size="22" fill="#fde68a" fill-opacity=".09" stroke="none">A+</text><text x="36" y="128" font-size="24" fill="#fde68a" fill-opacity=".09" stroke="none">π</text><text x="110" y="140" font-size="20" fill="#fde68a" fill-opacity=".09" stroke="none">∑</text><path d="M70 90l6 6 12-14"/><circle cx="130" cy="96" r="8"/><path d="M20 70h26M33 57v26"/></g></svg>`);
 
 export function xpCtx(o) { return o; }
 function sheetBody(f, ctx) { const team = ctx.team, sg = obj(obj(ctx.sigs)[f.no]); const mgr = nameOfRole(team, "مدير المدرسة");
@@ -117,10 +138,10 @@ export function sheetHtml(f, ctx) { const c = ctx.cfg || DEF_CFG;
   <div class="xs-tt"><span class="no">${f.tag ? esc(f.tag) : `نموذج رقم (${ar(f.no)})`}</span><h2>${esc(f.t)}</h2></div>${sheetBody(f, ctx)}
   <div class="xs-ft"><span>📁 يحفظ بملف أعمال الاختبارات</span><span>خطة الاختبارات — الفصل الدراسي ${esc(c.term || "الأول")} ${ar(c.year || "1448")}هـ</span></div></div>`; }
 const coverHtml = ctx => { const c = ctx.cfg || DEF_CFG; const d = new Date((c.start || DEF_CFG.start) + "T12:00:00");
-  return `<div class="cv"><div class="k">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br><b>${esc(ctx.school || "متوسطة الأمير عبدالمجيد الأولى")}</b></div>
-  <div class="mid">${ctx.moeLogo ? `<img src="${ctx.moeLogo}">` : ""}<h1>خطة الاختبارات</h1><h3>نماذج أعمال الاختبارات — الفصل الدراسي ${esc(c.term)} للعام الدراسي ${ar(c.year)}هـ</h3>
-  <div class="chips"><span>📅 بداية الاختبارات: ${esc(hij(d))}</span><span>📋 ${ar(ctx.count || 48)} نموذجاً</span><span>👥 ${ar(6)} لجان</span></div></div>
-  <div class="bt">مدير المدرسة: ${esc(nameOfRole(ctx.team, "مدير المدرسة"))}<br>يحفظ كل نموذج يُستخدم بملف أعمال الاختبارات</div></div>`; };
+  return `<div class="cv" style="--pat:url('${EX_PAT}')"><div class="tp"><div class="k">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br><b>${esc(ctx.school || "متوسطة الأمير عبدالمجيد الأولى")}</b></div>${ctx.moeLogo ? `<img src="${ctx.moeLogo}">` : ""}</div>
+  <div class="mid"><span class="yr">العام الدراسي ${ar(c.year)}هـ</span><h1>خطة الاختبارات</h1><h2>الفصل الدراسي ${esc(c.term)} — الدور ${esc(c.round || "الأول")}</h2><img class="art" src="${EX_ART_URI}" alt="">
+  <div class="chips"><span><b>${esc(hij(d))}</b>بداية الاختبارات</span><span><b>${ar(ctx.count || 49)}</b>نموذجاً</span><span><b>${ar(6)}</b>لجان الاختبارات</span></div></div>
+  <div class="bt"><div>مدير المدرسة<br><b>${esc(nameOfRole(ctx.team, "مدير المدرسة"))}</b></div><div style="text-align:left">📁 يحفظ كل نموذج يُستخدم<br>بملف أعمال الاختبارات</div></div></div>`; };
 export const xpPrintDoc = (pages, ctx, title) => `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(title || "خطة الاختبارات")}</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet"><style>${CSS}${PRINT_CSS}</style></head><body>${pages.map(p => `<div class="pg">${p}</div>`).join("")}</body></html>`;
 
 // ── ضغط صورة
@@ -128,10 +149,14 @@ const shrink = (file, max = 1280, q = .72) => new Promise((res, rej) => { const 
 
 const UI = `
 .xp{direction:rtl;font-family:inherit;display:grid;gap:14px;max-width:1100px;margin:0 auto}
-.xp-hero{position:relative;overflow:hidden;border-radius:26px;padding:26px 22px;background:radial-gradient(900px 300px at 90% -10%,rgba(201,162,39,.35),transparent),linear-gradient(140deg,#0b2d4a,#123f63 55%,#0a2540);color:#fff;box-shadow:0 30px 60px -30px #0b2d4a}
+.xp-hero{position:relative;overflow:hidden;border-radius:28px;padding:26px 24px;background:radial-gradient(900px 340px at 95% -10%,rgba(201,162,39,.38),transparent),radial-gradient(600px 400px at 0% 110%,rgba(56,189,248,.18),transparent),linear-gradient(140deg,#0b2d4a,#123f63 55%,#081f35);color:#fff;box-shadow:0 30px 60px -30px #0b2d4a}
+.xp-hero:before{content:"";position:absolute;inset:0;background-image:var(--pat);background-size:150px;pointer-events:none}.xp-hero>*{position:relative;z-index:1}
+.xp-hg{display:grid;grid-template-columns:1.25fr .9fr;gap:12px;align-items:center}.xp-art{width:100%;max-width:380px;justify-self:center;filter:drop-shadow(0 20px 30px rgba(0,0,0,.35));animation:xpf 6s ease-in-out infinite}@keyframes xpf{50%{transform:translateY(-8px)}}
+.xp-yr{display:inline-block;margin-top:12px;background:linear-gradient(135deg,#fde68a,#c9a227);color:#0b2d4a;font-weight:900;font-size:13.5px;padding:5px 16px;border-radius:99px}
+@media(max-width:720px){.xp-hg{grid-template-columns:1fr}.xp-art{max-width:250px;order:-1}}
 .xp-hero:after{content:"";position:absolute;inset:10px;border:1.5px solid rgba(201,162,39,.45);border-radius:20px;pointer-events:none}
 .xp-hero .tp{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;font-weight:800;line-height:1.8;opacity:.95}.xp-hero .tp b{color:#fde68a}
-.xp-hero h1{margin:14px 0 4px;font-size:clamp(30px,6vw,48px);font-weight:900;color:#fde68a;letter-spacing:.5px}.xp-hero h3{margin:0;font-size:clamp(15px,2.6vw,20px);font-weight:800}
+.xp-hero h1{margin:8px 0 4px;font-size:clamp(42px,9vw,76px);line-height:1.05;font-weight:900;letter-spacing:.5px;background:linear-gradient(180deg,#fff7d6,#fde68a 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}.xp-hero h3{margin:0;font-size:clamp(15px,2.6vw,20px);font-weight:800}
 .xp-kp{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.xp-kp div{background:rgba(255,255,255,.08);border:1.5px solid rgba(201,162,39,.55);border-radius:16px;padding:8px 14px;min-width:110px}.xp-kp b{display:block;font-size:22px;color:#fde68a;font-weight:900}.xp-kp small{font-weight:800;font-size:12px}
 .xp-cd{margin-top:14px;display:inline-flex;gap:8px;align-items:center;background:#c9a227;color:#0b2d4a;border-radius:99px;padding:6px 16px;font-weight:900}
 .xp-tabs{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:rgba(248,250,252,.92);backdrop-filter:blur(8px);padding:6px;border-radius:16px;border:1px solid #e2e8f0}
@@ -190,11 +215,12 @@ export function ExamPlan({ api, ro = false, onBack }) {
 
   return <div className="xp" id="xp-top"><style>{CSS + UI}</style>
     {onBack && <div><button className="xp-b" onClick={onBack}>→ رجوع</button></div>}
-    <div className="xp-hero">
+    <div className="xp-hero" style={{ "--pat": `url("${EX_PAT}")` }}>
       <div className="tp"><div>المملكة العربية السعودية • وزارة التعليم<br />الإدارة العامة للتعليم بمحافظة جدة<br /><b>متوسطة الأمير عبدالمجيد الأولى</b></div>{api.moeLogo && <img src={api.moeLogo} alt="" style={{ height: 52, background: "#fff", borderRadius: 12, padding: "5px 9px" }} />}</div>
-      <h1>📋 خطة الاختبارات</h1><h3>الفصل الدراسي {cfg.term} — العام الدراسي {ar(cfg.year)}هـ • الدور {cfg.round}</h3>
+      <div className="xp-hg"><div><span className="xp-yr">العام الدراسي {ar(cfg.year)}هـ</span><h1>خطة الاختبارات</h1><h3>الفصل الدراسي {cfg.term} — الدور {cfg.round}</h3>
       <div className="xp-kp"><div><b>{ar(vis.length)}</b><small>نموذجاً</small></div><div><b>{ar(6)}</b><small>لجان للاختبارات</small></div><div><b>{ar(commDone[0])}/{ar(commDone[1])}</b><small>توقيعات أعضاء اللجان</small></div><div><b style={{ fontSize: 15 }}>{hij(start)}</b><small>بداية الاختبارات</small></div></div>
-      {left > 0 && <div className="xp-cd">⏳ متبقٍ على الاختبارات {ar(left)} {left > 10 ? "يوماً" : "أيام"}</div>}{left <= 0 && left > -12 && <div className="xp-cd">📝 الاختبارات جارية — بالتوفيق لأبنائنا</div>}
+      {left > 0 && <div className="xp-cd">⏳ متبقٍ على الاختبارات {ar(left)} {left > 10 ? "يوماً" : "أيام"}</div>}{left <= 0 && left > -12 && <div className="xp-cd">📝 الاختبارات جارية — بالتوفيق لأبنائنا</div>}</div>
+      <img className="xp-art" src={EX_ART_URI} alt="" /></div>
     </div>
     <div className="xp-tabs">{TABS.map(([k, t]) => <button key={k} className={`xp-tab ${tab === k ? "on" : ""}`} onClick={() => { setTab(k); if (k !== "forms") setCur(null); }}>{t}</button>)}
       <span style={{ flex: 1 }} />{!ro && <button className="xp-b g" disabled={!!busy} onClick={() => print([coverHtml(ctx), ...vis.map(f => sheetHtml(f, ctx))], "خطة الاختبارات كاملة")}>🖨️ الخطة كاملة PDF</button>}</div>

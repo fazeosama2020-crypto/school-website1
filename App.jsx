@@ -497,7 +497,16 @@ const xpApi = () => ({ maGet, maPut, moeLogo: MOE_LOGO, SigPad: HfxSigPad, sigTk
 const StdAdmin = React.lazy(() => import("./StdTests.jsx").then(m => ({ default: m.StdAdmin })));
 const GradeBook = React.lazy(() => import("./grades/GradeBook.jsx").then(m => ({ default: m.GradeBook })));
 const RD_WAIT = <div style={{ minHeight: "50vh", display: "grid", placeItems: "center", fontWeight: 800, color: "#0b2545" }}>📖 جارٍ التحميل…</div>;
-const rdApi = () => ({ maGet, maPut, fbPatch, stuHash, licNormId, asmK, MA_ROSTER, MA_META, maClasses, maClassName, RW_NODE,
+// 🧪 اعتماد رصد درجات (الصف الثالث: عربي/رياضيات/علوم/إنجليزي) اختباراً بعدياً في «الاختبارات التشخيصية» — تُحوَّل الدرجة إلى ٢٠
+async function dgPostFromGrades(rec) { const sub = DG_SUB.find(x => x.re.test(String(rec && rec.subj || ""))); if (!sub || String(rec.ck)[0] !== "3") return { err: "هذا الرصد ليس لمادة تشخيصية في الصف الثالث المتوسط" };
+  const D = await dgLoad(); const M = ptObj(rec.marks); const mx = +rec.max || 20; const nm = ptObj(rec.names); const o = {}; let n = 0; const miss = [];
+  Object.entries(M).forEach(([sid, v]) => { if (typeof v !== "number") return; const s = D.S.find(x => x.ck === rec.ck && String(x.sid) === String(sid)) || D.S.find(x => x.sid && String(x.sid) === String(sid)) || (nm[sid] ? dgMatch(nm[sid], D.S.filter(x => x.ck === rec.ck).map(x => ({ ...x, name: x.n })) ) : null);
+    if (!s || !s.key) { miss.push(nm[sid] || sid); return; } o[`${DG_NODE}/post/${s.key}/${sub.k}`] = Math.round(v / mx * DG_MAX * 10) / 10; n++; });
+  if (!n) return { err: "لم يُطابق أي طالب مع بيانات الاختبار التشخيصي القبلي", miss };
+  o[`school-grades/${rec.id}/dgp`] = { sk: sub.k, at: Date.now(), n };
+  await fbPatch(o); const c = ptObj(await maGet(`${DG_NODE}/cfg/post`)); if (!c.on) await maPut(`${DG_NODE}/cfg/post`, { ...c, on: true, title: c.title || `${rec.type}${rec.title ? " — " + rec.title : ""}`, date: c.date || rec.date || "" });
+  return { n, miss, sub: sub.l }; }
+const rdApi = () => ({ maGet, maPut, fbPatch, dgPost: dgPostFromGrades, stuHash, licNormId, asmK, MA_ROSTER, MA_META, maClasses, maClassName, RW_NODE,
   TT: async () => ttFresh(await maGet(TT_NODE)), ttFind: (T, n) => sttFindMe(T, n), staff: async () => ptVals(await maGet(PT_STAFF)),
   hasAI: () => !!nqKey(), ai: (p, o) => nqAI(p, o), print: (body, t, css) => inOpen(body, t, css), hdr: (t, sub) => inHdr(t, sub), sig: (by, mid) => inSig(by, mid),
   logo: SCHOOL_LOGO, moeLogo: MOE_LOGO, school: NQ_SCHOOL, logLogin: (st, src) => stuLoginLog(st, src) });
