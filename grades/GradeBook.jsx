@@ -8,6 +8,8 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { rdFixRec, rdTokens } from "../reading/rdEngine.js";
 
 const NODE = "school-grades";
+const CFG = "school-grades-cfg"; // { req: { type, title, max, date } } — الاختبار المطلوب رصده (يظهر للمعلم عبر الرابط المباشر ‎#teacher:grades‎)
+const tkn = s => nrm(String(s || "").replace(/\s*\(.*?\)\s*/g, " ")).split(/\s+/).filter(Boolean);
 const IX = "school-grades-stu"; // فهرس لكل طالب: school-grades-stu/{ck}/{sid}/{recId} — تقرأ منه صفحة الطالب وولي الأمر
 const RD = { TXT: "school-rd-txt", RES: "school-rd-res" };
 const ixKey = sid => String(sid).replace(/[.#$[\]/]/g, "");
@@ -16,7 +18,7 @@ const ixPatch = (rec, prev) => { const P = {}; const e = { s: rec.subj, ty: rec.
   if (prev) Object.keys(obj(prev.marks)).forEach(sid => { if (prev.ck !== rec.ck || obj(rec.marks)[sid] == null) P[`${IX}/${prev.ck}/${ixKey(sid)}/${rec.id}`] = null; });
   return P; };
 const NAVY = "#0b2545", GOLD = "#c9a227";
-const TYPES = ["تشخيصي", "تكويني", "تجريبي", "اختبار فترة", "نافس تجريبي", "نهائي"];
+const TYPES = ["اختبار ورقي", "تشخيصي", "تكويني", "تجريبي", "اختبار فترة", "نافس تجريبي", "نهائي"];
 const MAXES = Array.from({ length: 21 }, (_, i) => i + 10); // من ١٠ إلى ٣٠
 const SUBJ_STD = ["لغتي", "رياضيات", "علوم", "انجليزي", "الدراسات الإسلامية", "اجتماعيات", "المهارات الرقمية", "التفكير الناقد", "المهارات الحياتية", "التربية الفنية", "التربية البدنية"];
 const BANDS = [
@@ -126,11 +128,11 @@ export function GradeBook({ api, me, admin = false }) {
   const blank = () => ({ subj: "", teacher: admin ? "" : by, type: "", title: "", ck: "", max: 20, date: today(), marks: {} });
   const [f, setF] = useState(blank); const [raw, setRaw] = useState({}); const [view, setView] = useState(null); const [busy, setBusy] = useState(false);
   const [cs, setCs] = useState({ subj: "", type: "", g: "", ck: "" }); const [lq, setLq] = useState({ subj: "", type: "", ck: "", q: "" });
-  const inputs = useRef([]);
+  const inputs = useRef([]); const [rq, setRq] = useState(null); const [rqE, setRqE] = useState(false); const [cp, setCp] = useState("");
   const load = async () => { const L = arr(await api.maGet(NODE)).sort((a, b) => (b.at || 0) - (a.at || 0)); setAll(L);
     // ترحيل الرصود القديمة إلى صفحات الطلاب (مرة واحدة لكل رصد)
     const old = L.filter(r => r && r.id && !r.ix).slice(0, 40); if (old.length) { const P = {}; old.forEach(r => { Object.assign(P, ixPatch(r)); P[`${NODE}/${r.id}/ix`] = 1; }); try { await api.fbPatch(P); } catch {} } };
-  useEffect(() => { load(); api.TT().then(setTT).catch(() => {}); api.staff().then(s => setStaff(arr(s).map(x => x.name).filter(Boolean))).catch(() => {}); }, []);
+  useEffect(() => { api.maGet(CFG).then(c => setRq(obj(obj(c).req))).catch(() => setRq({})); load(); api.TT().then(setTT).catch(() => {}); api.staff().then(s => setStaff(arr(s).map(x => x.name).filter(Boolean))).catch(() => {}); }, []);
   const teachers = useMemo(() => [...new Set([...(T && T.T ? T.T.map(n => String(n || "").replace(/\s*\(.*?\)\s*/g, "").trim()) : []), ...staff])].filter(Boolean).sort((a, b) => a.localeCompare(b, "ar")), [T, staff]);
   const subjects = useMemo(() => { const s = T && T.S ? T.S.map((x, i) => (T.SA && T.SA[i]) || x).filter(x => x && !/احتياط|نشاط|ريادة|انتظار/.test(x)) : []; return [...new Set([...s, ...SUBJ_STD, ...(all || []).map(r => r.subj)])].filter(Boolean); }, [T, all]);
   const ttTeacher = (ck, subj) => { if (!T || !T.C || !T.C[ck] || !subj) return ""; const re = subjRe(subj); const c = {}; arr(T.C[ck]).forEach(d => arr(d).forEach(x => { if (x && x[0] >= 0 && x[1] >= 0 && re.test(nrm((T.SA && T.SA[x[0]]) || T.S[x[0]]))) c[x[1]] = (c[x[1]] || 0) + 1; })); const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return top ? String(T.T[top[0]] || "").replace(/\s*\(.*?\)\s*/g, "").trim() : ""; };
@@ -162,7 +164,10 @@ export function GradeBook({ api, me, admin = false }) {
     const omax = Math.max(1, ...oth.map(o => stats(o).mean || 0));
     return <div style={{ display: "grid", gap: 12 }}>
       <div className="gb-hero"><div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}><div style={{ flex: "1 1 260px" }}><div style={{ fontSize: 12.5, opacity: .85, fontWeight: 800 }}>{r.type} • {dAr(r.date)} • الدرجة من {ar(mx)}</div><b style={{ fontSize: 20 }}>{r.subj} — {api.maClassName(r.ck)}</b><div style={{ fontSize: 13, opacity: .9, fontWeight: 700 }}>👤 {r.teacher}{r.title ? ` • ${r.title}` : ""}</div></div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><button className="gb-btn g" onClick={() => printRecord(api, r, R, oth, pv, by)}>🖨️ طباعة التقرير</button>{myRec(r) && <button className="gb-btn" onClick={() => startEdit(r)}>✏️ تعديل</button>}{(admin || r.by === by) && <button className="gb-btn red" onClick={() => del(r)}>🗑️</button>}</div></div></div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><button className="gb-btn g" onClick={() => printRecord(api, r, R, oth, pv, by)}>🖨️ طباعة التقرير</button>{myRec(r) && <button className="gb-btn" onClick={() => startEdit(r)}>✏️ تعديل</button>}{api.dgPost && String(r.ck)[0] === "3" && /رياض|علوم|لغتي|عربي|العربية|انجليز|إنجليز/.test(r.subj || "") && (myRec(r) || admin) && <button className="gb-btn" style={r.dgp ? { background: "#dcfce7", color: "#166534", borderColor: "#86efac" } : { background: "#ecfeff", color: "#0e7490", borderColor: "#67e8f9" }} onClick={async () => {
+          if (!confirm(`${r.dgp ? "إعادة " : ""}اعتماد هذا الرصد اختباراً «بعدياً» في الاختبارات التشخيصية لمادة ${r.subj}؟\n\nتُحوَّل كل درجة إلى ٢٠ (مثل القبلي) وتظهر المقارنة قبلي ← بعدي لكل طالب. الغائب لا يُحتسب.`)) return;
+          const x = await api.dgPost(r); if (x.err) { alert("⚠️ " + x.err); return; } setAll(a => a.map(y => y.id === r.id ? { ...y, dgp: { n: x.n, at: Date.now() } } : y)); if (view && view.id === r.id) setView({ ...r, dgp: { n: x.n, at: Date.now() } });
+          alert(`✅ اعتُمدت ${ar(x.n)} درجة بعدية في «${x.sub}» — افتح «الاختبارات التشخيصية» لترى التحسن قبلي ← بعدي${x.miss && x.miss.length ? `\n\n⚠️ لم يُطابق ${ar(x.miss.length)}: ${x.miss.slice(0, 15).join("، ")}` : ""}`); }}>{r.dgp ? `✔ مُعتمد بعدياً (${ar(r.dgp.n)}) — تحديث` : "🧪 اعتماده اختباراً بعدياً"}</button>}{(admin || r.by === by) && <button className="gb-btn red" onClick={() => del(r)}>🗑️</button>}</div></div></div>
       <div className="gb-kpis"><div className="gb-kpi"><b>{ar(s.n)}</b><small>رُصدت درجاتهم{s.abs ? ` • غ ${ar(s.abs)}` : ""}</small></div><div className="gb-kpi"><b>{f1(s.meanRaw)}</b><small>المتوسط من {ar(mx)} ({f1(s.mean)}٪)</small></div><div className="gb-kpi"><b style={{ color: "#15803d" }}>{f1(s.pass)}٪</b><small>نسبة النجاح</small></div><div className="gb-kpi"><b style={{ color: GOLD }}>{f1(s.ex)}٪</b><small>نسبة التميز</small></div><div className="gb-kpi"><b>{f1(s.hi)}٪</b><small>أعلى</small></div><div className="gb-kpi"><b>{f1(s.lo)}٪</b><small>أدنى</small></div><div className="gb-kpi"><b>{f1(s.sd)}</b><small>الانحراف المعياري</small></div></div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 12 }}>
         <div className="gb-card"><b style={{ color: NAVY }}>📈 توزيع المستويات</b><div style={{ display: "grid", gap: 8, marginTop: 10 }}>{BANDS.map((b, i) => <div key={b.k} style={{ display: "grid", gridTemplateColumns: "90px 1fr 60px", gap: 8, alignItems: "center", fontSize: 13, fontWeight: 800 }}><span style={{ color: b.c }}>{b.t}</span><div className="gb-bar"><i style={{ width: `${s.n ? s.bands[i] / s.n * 100 : 0}%`, background: b.c }} /></div><span>{ar(s.bands[i])} ({ar(s.n ? Math.round(s.bands[i] / s.n * 100) : 0)}٪)</span></div>)}</div></div>
@@ -176,8 +181,40 @@ export function GradeBook({ api, me, admin = false }) {
 
   if (view) return <div className="gb" style={{ display: "grid", gap: 12 }}><style>{CSS}</style><div><button className="gb-btn sm" onClick={() => setView(null)}>→ رجوع</button></div><Report r={view} />{toast && <div style={{ position: "fixed", bottom: 18, left: "50%", transform: "translateX(-50%)", background: NAVY, color: "#fff", padding: "10px 18px", borderRadius: 14, fontWeight: 800, zIndex: 999 }}>{toast}</div>}</div>;
 
+  // ── 🏫 فصولي من الجدول المدرسي (للمعلم) + الاختبار المطلوب رصده
+  const sameN = (a, b) => { const x = tkn(a), y = tkn(b); if (!x.length || !y.length) return false; if (x.join("") === y.join("")) return true; return x.length >= 2 && y.length >= 2 && x[0] === y[0] && x[x.length - 1] === y[y.length - 1]; };
+  const pairsOf = who => { if (!T || !T.C || !T.T) return []; const out = {}; const tis = new Set(); T.T.forEach((n, i) => { if (!who || sameN(n, who)) tis.add(i); });
+    Object.entries(T.C).forEach(([ck, days]) => arr(days).forEach(d => arr(d).forEach(x => { if (!x || !(x[0] >= 0) || !tis.has(x[1])) return; const sj = (T.SA && T.SA[x[0]]) || T.S[x[0]] || ""; if (!sj || /احتياط|نشاط|ريادة|انتظار/.test(sj)) return; const k = ck + "|" + nrm(sj); if (!out[k]) out[k] = { ck, subj: sj, t: String(T.T[x[1]] || "").replace(/\s*\(.*?\)\s*/g, "").trim() }; })));
+    return Object.values(out).filter(p => R.studentsOf(p.ck).length).sort((a, b) => a.ck.localeCompare(b.ck, "en", { numeric: true })); };
+  const Q = { type: "اختبار ورقي", title: "", max: 20, date: today(), ...obj(rq) };
+  const recOf = p => all.find(r => r.ck === p.ck && nrm(r.subj) === nrm(p.subj) && r.type === Q.type && (r.title || "") === (Q.title || ""));
+  const openPair = p => { const ex = recOf(p); if (ex) { startEdit(ex); return; } setF({ ...blank(), subj: p.subj, ck: p.ck, teacher: admin ? p.t : by, type: Q.type, title: Q.title || "", max: +Q.max || 20, date: Q.date || today() }); setRaw({}); setTimeout(() => { try { inputs.current[0] && inputs.current[0].focus(); } catch {} }, 150); };
+  const mine = !admin ? pairsOf(by) : [];
+  const link = (() => { try { return location.origin + "/#teacher:grades"; } catch { return ""; } })();
+  const msgTxt = `السلام عليكم ورحمة الله\nنأمل رصد درجات «${Q.type}${Q.title ? " — " + Q.title : ""}» (من ${Q.max}) لطلاب فصولكم عبر الرابط — الدخول برقم الهوية، وتظهر فصولكم تلقائياً:\n${link}`;
+  const copy = (k, t) => { try { navigator.clipboard.writeText(t); } catch { prompt("انسخ:", t); } setCp(k); setTimeout(() => setCp(""), 1800); };
+  const ReqCard = () => { const all2 = admin ? pairsOf("") : []; const done = all2.filter(recOf); const miss = all2.filter(p => !recOf(p)); const [d, setD] = [rqE, setRqE];
+    return <div className="gb-card" style={{ display: "grid", gap: 10, border: `2px solid ${GOLD}`, background: "linear-gradient(135deg,#fffbeb,#fff)" }}>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><b style={{ fontSize: 16, color: NAVY, flex: 1 }}>📌 الاختبار المطلوب رصده: {Q.type}{Q.title ? ` — ${Q.title}` : ""} <small style={{ color: "#64748b" }}>(من {ar(Q.max)})</small></b>{!d && <button className="gb-btn sm" onClick={() => setD(true)}>✏️ تحديد / تغيير</button>}</div>
+      {d && <form onSubmit={async e => { e.preventDefault(); const fd = new FormData(e.target); const v = { type: fd.get("type") || "اختبار ورقي", title: (fd.get("title") || "").trim(), max: +fd.get("max") || 20, date: fd.get("date") || today() }; const ok = await api.maPut(`${CFG}/req`, v); if (ok === false) { alert("تعذّر الحفظ"); return; } setRq(v); setD(false); say("✅ حُدّد الاختبار المطلوب — يظهر للمعلمين في الرابط"); }} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 8 }}>
+        <label className="gb-lbl">🧪 النوع<select className="gb-inp" name="type" defaultValue={Q.type}>{[...new Set([Q.type, ...TYPES])].map(t => <option key={t}>{t}</option>)}</select></label>
+        <label className="gb-lbl">🏷️ العنوان<input className="gb-inp" name="title" defaultValue={Q.title} placeholder="مثال: نهاية الفصل الأول" /></label>
+        <label className="gb-lbl">🎯 الدرجة العظمى<input className="gb-inp" name="max" type="number" min="5" max="100" defaultValue={Q.max} /></label>
+        <label className="gb-lbl">🗓️ التاريخ<input className="gb-inp" name="date" type="date" defaultValue={Q.date} /></label>
+        <div style={{ display: "flex", gap: 6, alignItems: "end" }}><button className="gb-btn ok" type="submit">💾 حفظ</button><button className="gb-btn sm" type="button" onClick={() => setD(false)}>إلغاء</button></div></form>}
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}><b style={{ color: NAVY }}>🔗 رابط المعلمين:</b><code dir="ltr" style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: "4px 8px", fontSize: 12.5 }}>{link}</code>
+        <button className="gb-btn sm" onClick={() => copy("m", msgTxt)}>{cp === "m" ? "✅ نُسخت" : "📋 نسخ الرسالة"}</button><a className="gb-btn sm" style={{ background: "#16a34a", color: "#fff", textDecoration: "none" }} href={`https://wa.me/?text=${encodeURIComponent(msgTxt)}`} target="_blank" rel="noreferrer">🟢 واتساب</a></div>
+      {all2.length > 0 && <div><div style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 900, color: NAVY }}>📊 الإنجاز: {ar(done.length)} من {ar(all2.length)} (فصل × مادة)<div className="gb-stk" style={{ flex: 1, minWidth: 120 }}><i style={{ width: `${done.length / all2.length * 100}%`, background: "#16a34a" }} /></div></div>
+        {miss.length > 0 && <details style={{ marginTop: 6 }}><summary style={{ cursor: "pointer", fontWeight: 900, color: "#b45309" }}>⏳ لم يُرصد بعد ({ar(miss.length)})</summary><div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 6 }}>{miss.map(p => <button key={p.ck + p.subj} className="gb-chip" onClick={() => openPair(p)} title="فتح للرصد">{p.t} • {api.maClassName(p.ck)} • {p.subj}</button>)}</div></details>}</div>}
+    </div>; };
+  const MyCls = () => !mine.length ? <div className="gb-card gb-note">لم تُعثر على فصولك في الجدول المدرسي — اختر الفصل والمادة يدوياً من الأسفل.</div> : <div className="gb-card" style={{ display: "grid", gap: 10, border: `2px solid ${GOLD}`, background: "linear-gradient(135deg,#fffbeb,#fff)" }}>
+    <b style={{ fontSize: 16, color: NAVY }}>🏫 فصولي — اضغط الفصل لرصد درجات «{Q.type}{Q.title ? ` — ${Q.title}` : ""}» من {ar(Q.max)}</b>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(190px,1fr))", gap: 8 }}>{mine.map(p => { const ex = recOf(p); const on = f.ck === p.ck && nrm(f.subj) === nrm(p.subj); return <button key={p.ck + p.subj} type="button" onClick={() => openPair(p)} style={{ textAlign: "right", fontFamily: "inherit", cursor: "pointer", borderRadius: 14, padding: "10px 12px", border: `2px solid ${on ? NAVY : ex ? "#86efac" : "#fde68a"}`, background: on ? "#eef2ff" : ex ? "#f0fdf4" : "#fff" }}>
+      <b style={{ display: "block", color: NAVY, fontSize: 15 }}>{api.maClassName(p.ck)}</b><span style={{ fontWeight: 800, fontSize: 13, color: "#475569" }}>{p.subj} • {ar(R.studentsOf(p.ck).length)} طالباً</span>
+      <span style={{ display: "block", marginTop: 4, fontWeight: 900, fontSize: 12.5, color: ex ? "#166534" : "#b45309" }}>{ex ? `✔ رُصد — المتوسط ${f1(stats(ex).mean)}٪ (تعديل)` : "⏳ لم يُرصد بعد"}</span></button>; })}</div></div>;
   // ── تبويب الرصد
   const newTab = () => <div style={{ display: "grid", gap: 12 }}>
+    {rq && (admin ? ReqCard() : MyCls())}
     <div className="gb-card" style={{ display: "grid", gap: 12 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}><b style={{ fontSize: 16, color: NAVY, flex: 1 }}>{f.id ? "✏️ تعديل رصد محفوظ" : "📝 بيانات الاختبار"}</b>{f.id && <button className="gb-btn sm" onClick={() => { setF(blank()); setRaw({}); }}>إلغاء التعديل</button>}</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 10 }}>
