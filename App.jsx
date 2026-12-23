@@ -8056,7 +8056,7 @@ function HfxCmWatcher({ navigate }) {
 // • النسب تُحسب عند العرض من الإعدادات (بداية/نهاية الدوام والسماحية) فتتغير فوراً إن عُدّلت
 // ═══════════════════════════════════════════════════════════════
 const HD_NODE = "school-hd", HD_T = "school-hd-t", HD_CFG = "school-hd-cfg", HD_ACK = "school-hd-ack", HD_OBJ = "school-hd-obj", HD_SEEN = "school-hd-seen", HD_UP = "school-hd-up";
-const HD_DEF = { start: "07:00", end: "12:40", grace: 0, lim: 420, on: true, live: "" };
+const HD_DEF = { start: "07:00", end: "12:40", grace: 20, lim: 420, on: true, live: "" };
 const hdK = h => String(h || "").slice(0, 24);
 // التوقيت الفعّال (صيفي/شتوي): كل توقيت له بداية الدوام ونهاية الطابور والانصراف وأوقات الحصص
 const HD_SEASON = { w: "التوقيت الشتوي", s: "التوقيت الصيفي" };
