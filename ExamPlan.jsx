@@ -3,7 +3,7 @@
 // التخزين: school-xplan = { cfg:{start,term,round,year}, team:[{r,n}], f:{no:نموذج معدّل}, hide:{no:1}, upd:[نص], imgs:{id:{t,at}} }
 //          school-xplan-sig/{no}/{tid} = { img, at, n, r }   (يكتبه المعلم من رابط التوقيع)
 //          school-xplan-img/{id} = dataURL مضغوطة (تُحمّل عند فتح المعرض فقط)
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import BASE0 from "./ExamPlanData.json";
 // محضر اجتماع المعلمين بشأن الاختبارات النهائية (يوقّعه جميع المعلمين — قائمة الحضور تُعبّأ تلقائياً)
 export const MEET_NO = 51;
@@ -320,6 +320,7 @@ export function ExamPlan({ api, ro = false, onBack }) {
           <button className="xp-b r s" onClick={() => delForm(curF)}>🗑️ حذف</button>
           <button className="xp-b s" onClick={() => save(`hide/${curF.no}`, hide[curF.no] ? null : 1)}>{hide[curF.no] ? "👁️ إظهاره للزائر" : "🙈 إخفاؤه عن الزائر"}</button></>}
       </div>
+      {PERSONAL[curF.no] && !ro && <div className="xp-card" style={{ padding: 10, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", background: "#eff6ff", borderColor: "#bfdbfe" }}><b style={{ color: "#1e3a8a", fontSize: 13.5, flex: 1 }}>📨 تحديد المعلمين المستهدفين والإرسال للتوقيع والطباعة لكل معلم باسمه</b><button className="xp-b g" onClick={() => { setTab("tk"); setCur(null); }}>افتح «تكليف الأسئلة وإنهاء المنهج» ←</button></div>}
       {PERSONAL[curF.no] && <div className="xp-card" style={{ padding: 10, fontWeight: 800, fontSize: 13, color: "#92400e", background: "#fffbeb", borderColor: "#fde68a" }}>👤 هذا نموذج شخصي: يُولَّد لكل معلم نسخة باسمه وبمواده وفصوله من الجدول المدرسي، ويوقّعها من رابط التوقيع. المعروض أدناه {audOf(curF).length ? `نسخة «${audOf(curF)[0]}»` : "القالب العام"}.</div>}
       <div className="xp-sheet"><div dangerouslySetInnerHTML={{ __html: PERSONAL[curF.no] && audOf(curF).length ? copiesOf(curF)[0] : sheetHtml(shown(curF), ctx) }} /></div>
       {!ro && signedOf(curF).L.length > 0 && <div className="xp-card" style={{ padding: 12 }}><b style={{ color: "#0b2d4a" }}>✍️ حالة التوقيع</b><div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>{signedOf(curF).L.map(x => { const g = obj(obj(sigs[curF.no])[tidOf(x.n)]); return <span key={x.n} className="xp-pill" style={{ background: g.img ? "#dcfce7" : "#fff7ed", color: g.img ? "#166534" : "#9a3412", border: `1px solid ${g.img ? "#bbf7d0" : "#fed7aa"}` }}>{g.img ? "✔" : "⏳"} {x.n}{x.r ? ` — ${x.r}` : ""}</span>; })}</div></div>}
@@ -345,17 +346,24 @@ export function ExamPlan({ api, ro = false, onBack }) {
 // ═══ 📨 التكليفان: (٧) إعداد الأسئلة لمعلمي المواد المستهدفة • (١٧) إقرار إنهاء المنهج لجميع المعلمين — رابط واحد بالهوية
 function TkTab({ api, staff, TT, sigs, aud, forms, ctx, busy, print, sendAud, copiesOf }) {
   const f7 = forms.find(f => f.no === 7), f17 = forms.find(f => f.no === 17);
-  const tch = arr(staff).filter(x => x && x.n && (x.g === "tch" || /معلم/.test(x.j || ""))).map(x => x.n).filter((n, i, A) => A.findIndex(y => normN(y) === normN(n)) === i);
+  const [extra, setExtra] = useState([]); const [add, setAdd] = useState("");
+  const allN = arr(staff).filter(x => x && x.n).map(x => x.n);
+  const tch = [...arr(staff).filter(x => x && x.n && (x.g === "tch" || /معلم/.test(x.j || ""))).map(x => x.n), ...arr(aud[7]), ...arr(aud[17]), ...extra].filter((n, i, A) => n && A.findIndex(y => normN(y) === normN(n)) === i);
   const L = tch.map(n => { const pr = pairsFor(TT, n, api.className); return { n, pr, q: qPairs(pr) }; }).sort((a, b) => (b.q.length > 0) - (a.q.length > 0) || a.n.localeCompare(b.n, "ar"));
   const sent7 = arr(aud[7]), sent17 = arr(aud[17]); const was = (A, n) => A.some(x => xpSame(x, n));
-  const [S7, setS7] = useState(() => new Set((sent7.length ? L.filter(x => was(sent7, x.n)) : L.filter(x => x.q.length)).map(x => x.n)));
-  const [S17, setS17] = useState(() => new Set((sent17.length ? L.filter(x => was(sent17, x.n)) : L).map(x => x.n)));
+  const def7 = () => new Set((sent7.length ? L.filter(x => was(sent7, x.n)) : L.filter(x => x.q.length)).map(x => x.n)); const def17 = () => new Set((sent17.length ? L.filter(x => was(sent17, x.n)) : L).map(x => x.n));
+  const [S7, setS7] = useState(def7); const [S17, setS17] = useState(def17); const touched = useRef(false);
+  // الجدول والمعلمون يصلون بعد فتح الصفحة: يُعاد التحديد الآلي ما لم يعدّل المدير يدوياً
+  useEffect(() => { if (touched.current) return; setS7(def7()); setS17(def17()); }, [TT, staff.length, sent7.length, sent17.length]);
   const [q, setQ] = useState(""); const [cp, setCp] = useState(""); const [flt, setFlt] = useState("all");
   const sg = (no, n) => obj(obj(sigs[no])[tidOf(n)]);
   const o = (() => { try { return location.origin; } catch { return ""; } })(); const link = `${o}/#teacher:xplan`;
   const msgTxt = `السلام عليكم ورحمة الله وبركاته\nالزملاء الأفاضل، إشارةً إلى خطة الاختبارات للفصل الدراسي الأول ١٤٤٨هـ:\n📝 صدر تكليف معلمي (العلوم، لغتي، الرياضيات، اللغة الإنجليزية) بإعداد أسئلة الاختبار.\n📘 ونأمل من جميع المعلمين تعبئة إقرار إنهاء المقررات الدراسية.\nيظهر لكل زميل ما يخصه باسمه ومواده وفصوله، ويوقّع إلكترونياً بالدخول برقم الهوية من الرابط:\n${link}\nشاكرين تعاونكم — إدارة المدرسة`;
   const cpy = (k, t) => { try { navigator.clipboard.writeText(t); } catch { prompt("انسخ:", t); } setCp(k); setTimeout(() => setCp(""), 1800); };
-  const tg = (S, set, n) => { const N = new Set(S); N.has(n) ? N.delete(n) : N.add(n); set(N); };
+  const tg = (S, set, n) => { touched.current = true; const N = new Set(S); N.has(n) ? N.delete(n) : N.add(n); set(N); };
+  const addOne = () => { const n = add.trim(); if (!n) return; const hit = allN.find(x => normN(x) === normN(n)) || n; touched.current = true; setExtra(e => [...e, hit]); setS7(S => new Set([...S, hit])); setS17(S => new Set([...S, hit])); setAdd(""); };
+  const copies = (f, S) => L.filter(x => S.has(x.n)).map(x => sheetHtml(personalize(f, x.n, x.pr), ctx));
+  const sendOne = async (f, S, t) => { if (!f) return; if (!window.confirm(`إرسال «${t}» إلى ${ar(S.size)} معلماً للتوقيع؟`)) return; await sendAud(f, L.filter(x => S.has(x.n)).map(x => x.n)); };
   const send = async () => { if (!f7 || !f17) { alert("النموذجان (٧) و(١٧) غير موجودين في الخطة"); return; } if (!window.confirm(`إرسال:\n📝 تكليف إعداد الأسئلة إلى ${ar(S7.size)} معلماً\n📘 إقرار إنهاء المنهج إلى ${ar(S17.size)} معلماً\nويصل لكل معلم إشعار بطلب التوقيع.`)) return;
     await sendAud(f7, L.filter(x => S7.has(x.n)).map(x => x.n)); await sendAud(f17, L.filter(x => S17.has(x.n)).map(x => x.n)); };
   const k7 = sent7.filter(n => sg(7, n).img).length, k17 = sent17.filter(n => sg(17, n).img).length; const notDone = sent17.filter(n => sg(17, n).img && sg(17, n).ch === "not");
@@ -372,7 +380,8 @@ function TkTab({ api, staff, TT, sigs, aud, forms, ctx, busy, print, sendAud, co
         <a className="xp-b g" href={`https://wa.me/?text=${encodeURIComponent(msgTxt)}`} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>🟢 إرسال عبر واتساب</a></div>
       <div style={{ fontSize: 12.5, fontWeight: 700, color: "#64748b", marginTop: 8 }}>المعلم يدخل برقم هويته فيظهر له: «📝 تكليف إعداد الأسئلة» (إن كان من معلمي المواد المستهدفة) و«📘 إقرار إنهاء المنهج» — يطّلع على نسخته ويوقّع، وفي الإقرار يختار: أنهيت / لم أُنهِ مع ذكر السبب.</div></div>
     <div className="xp-card"><div className="xp-h">👥 المعلمون ({ar(L.length)}) — 📝 {ar(S7.size)} • 📘 {ar(S17.size)}<span style={{ flex: 1 }} />
-      <button className="xp-b s" onClick={() => setS7(new Set(L.filter(x => x.q.length).map(x => x.n)))}>📝 المستهدفون آلياً</button><button className="xp-b s" onClick={() => setS17(new Set(L.map(x => x.n)))}>📘 الجميع</button></div>
+      <button className="xp-b s" onClick={() => { touched.current = true; setS7(new Set(L.filter(x => x.q.length).map(x => x.n))); }}>📝 المستهدفون آلياً</button><button className="xp-b s" onClick={() => { touched.current = true; setS7(new Set()); }}>📝 إلغاء الكل</button><button className="xp-b s" onClick={() => { touched.current = true; setS17(new Set(L.map(x => x.n))); }}>📘 الجميع</button></div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 8, background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: 12, padding: 8 }}><b style={{ fontSize: 13, color: "#0b2d4a" }}>➕ إضافة معلم بالاسم:</b><input className="xp-in" list="tk-names" style={{ maxWidth: 260 }} placeholder="اكتب الاسم أو اختره" value={add} onChange={e => setAdd(e.target.value)} onKeyDown={e => { if (e.key === "Enter") addOne(); }} /><datalist id="tk-names">{allN.filter(n => !tch.some(t => normN(t) === normN(n))).map(n => <option key={n} value={n} />)}</datalist><button className="xp-b n s" disabled={!add.trim()} onClick={addOne}>إضافة للتكليفين</button><span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>يُضاف ويُحدَّد للتكليف والإقرار، ويمكنك إلغاء أيهما بالضغط على زره.</span></div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}><input className="xp-in" style={{ maxWidth: 220 }} placeholder="🔎 بحث بالاسم" value={q} onChange={e => setQ(e.target.value)} />{[["all", "الكل"], ["q", "📝 المواد المستهدفة"], ["w", "⏳ لم يوقّع"], ["not", "⚠️ لم يُنهِ المنهج"]].map(([k, t]) => <button key={k} className={`xp-b s ${flt === k ? "n" : ""}`} onClick={() => setFlt(k)}>{t}</button>)}</div>
       {!TT && <div style={{ fontWeight: 800, color: "#b45309", fontSize: 13, marginBottom: 6 }}>⏳ جارٍ قراءة الجدول المدرسي لتحديد المواد…</div>}
       <div style={{ display: "grid", gap: 6 }}>{rows.map(x => { const a = sg(7, x.n), b = sg(17, x.n); const s7 = was(sent7, x.n), s17 = was(sent17, x.n);
@@ -382,8 +391,11 @@ function TkTab({ api, staff, TT, sigs, aud, forms, ctx, busy, print, sendAud, co
           <Chip on={S7.has(x.n)} ok={!!a.img} onClick={() => tg(S7, setS7, x.n)} t={!S7.has(x.n) ? "📝 بلا تكليف" : a.img ? "📝 وقّع التكليف ✔" : s7 ? "📝 أُرسل — بانتظاره" : "📝 سيُكلَّف"} />
           <Chip on={S17.has(x.n)} ok={!!b.img} onClick={() => tg(S17, setS17, x.n)} t={!S17.has(x.n) ? "📘 بلا إقرار" : b.img ? (b.ch === "not" ? "📘 أقرّ: لم يُنهِ" : "📘 أنهى المنهج ✔") : s17 ? "📘 أُرسل — بانتظاره" : "📘 سيُرسل"} /></div>; })}</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}><button className="xp-b g" disabled={!!busy || (!S7.size && !S17.size)} onClick={send}>{busy ? "⏳ جارٍ الإرسال…" : `📨 إرسال التكليفين (📝 ${ar(S7.size)} • 📘 ${ar(S17.size)})`}</button>
-        {sent7.length > 0 && f7 && <button className="xp-b n" onClick={() => print(copiesOf(f7), "تكليف إعداد الأسئلة — نسخ المعلمين")}>🖨️ نسخ تكليف الأسئلة ({ar(sent7.length)})</button>}
-        {sent17.length > 0 && f17 && <button className="xp-b n" onClick={() => print(copiesOf(f17), "إقرار إنهاء المقررات — نسخ المعلمين")}>🖨️ نسخ إقرار إنهاء المنهج ({ar(sent17.length)})</button>}</div>
+        <button className="xp-b" disabled={!!busy || !S7.size} onClick={() => sendOne(f7, S7, "تكليف إعداد الأسئلة")}>📝 إرسال تكليف الأسئلة فقط</button><button className="xp-b" disabled={!!busy || !S17.size} onClick={() => sendOne(f17, S17, "إقرار إنهاء المنهج")}>📘 إرسال الإقرار فقط</button></div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8, paddingTop: 10, borderTop: "1px dashed #e2e8f0" }}><b style={{ alignSelf: "center", fontSize: 13, color: "#0b2d4a" }}>🖨️ الطباعة / PDF:</b>
+        {f7 && <button className="xp-b n" disabled={!S7.size} onClick={() => print(copies(f7, S7), "تكليف إعداد الأسئلة — نسخ المعلمين")}>📝 تكليفات الأسئلة ({ar(S7.size)})</button>}
+        {f17 && <button className="xp-b n" disabled={!S17.size} onClick={() => print(copies(f17, S17), "إقرار إنهاء المقررات — نسخ المعلمين")}>📘 إقرارات إنهاء المنهج ({ar(S17.size)})</button>}
+        {f7 && f17 && <button className="xp-b g" disabled={!S7.size && !S17.size} onClick={() => print(L.flatMap(x => [...(S7.has(x.n) ? [sheetHtml(personalize(f7, x.n, x.pr), ctx)] : []), ...(S17.has(x.n) ? [sheetHtml(personalize(f17, x.n, x.pr), ctx)] : [])]), "التكليفان — نسخ المعلمين")}>📚 الاثنان معاً مرتبة بالمعلم</button>}</div>
       <div style={{ fontSize: 12.5, fontWeight: 700, color: "#64748b", marginTop: 8 }}>اضغط على أي زر بجانب المعلم لإضافته أو استثنائه قبل الإرسال. ★ = مادة مستهدفة بتكليف الأسئلة. إعادة الإرسال لا تكرر الطلب لمن وقّع.</div></div>
     {notDone.length > 0 && <div className="xp-card" style={{ borderColor: "#fecaca", background: "#fef2f2" }}><div className="xp-h" style={{ color: "#b91c1c" }}>⚠️ لم يُنهوا المنهج ({ar(notDone.length)})</div>{notDone.map(n => <div key={n} style={{ fontWeight: 800, fontSize: 13.5, padding: "4px 0" }}>• {n}: <span style={{ color: "#7f1d1d" }}>{sg(17, n).why || "—"}</span></div>)}</div>}
   </div>; }
