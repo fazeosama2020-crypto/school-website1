@@ -489,7 +489,7 @@ function OpPlanDoc({ cid }) {
   return <CircViewer c={st.c} pages={st.pages} logo={MOE_LOGO} lazyId={crIsLazy(st.c) ? st.c.id : null} admin />;
 }
 const opApi = () => ({ ...evApi(), ...rdApi(), logo: SCHOOL_LOGO, circs: async () => ptVals(await maGet(CR_NODE)).map(c => ({ id: c.id, title: c.title, keep: c.keep, at: c.at || 0 })), PlanDoc: OpPlanDoc, xlsx: loadXLSX, moe: MOE_LOGO, region: `${SP.region}` });
-const StudentMarks = React.lazy(() => import("./grades/GradeBook.jsx").then(m => ({ default: m.StudentMarks })));
+const StudentMarks = React.lazy(() => import("./GradeBookPro.jsx").then(m => ({ default: m.StudentMarks })));
 const SchoolStats = React.lazy(() => import("./SchoolStats.jsx").then(m => ({ default: m.SchoolStats })));
 const Duties = React.lazy(() => import("./Duties.jsx").then(m => ({ default: m.Duties })));
 const DutiesMine = React.lazy(() => import("./Duties.jsx").then(m => ({ default: m.DutiesMine })));
@@ -498,7 +498,7 @@ const ExamPlan = React.lazy(() => import("./ExamPlan.jsx").then(m => ({ default:
 const ExamPlanMine = React.lazy(() => import("./ExamPlan.jsx").then(m => ({ default: m.ExamPlanMine })));
 const xpApi = () => ({ maGet, maPut, tt: async () => ttFresh(await maGet(TT_NODE)), roster: () => maGet(MA_ROSTER), className: maClassName, moeLogo: MOE_LOGO, SigPad: HfxSigPad, sigTk, tSigs: tSigsLoad, principal: SP.principal || "", print: h => printWindow(actPdfBar(h)), signs: () => actSignLoad(true), sigReqSend: (n, r) => sigReqSend(n, r), staffX: () => dpApi().loadStaffX() });
 const StdAdmin = React.lazy(() => import("./StdTests.jsx").then(m => ({ default: m.StdAdmin })));
-const GradeBook = React.lazy(() => import("./grades/GradeBook.jsx").then(m => ({ default: m.GradeBook })));
+const GradeBook = React.lazy(() => import("./GradeBookPro.jsx").then(m => ({ default: m.GradeBook })));
 const RD_WAIT = <div style={{ minHeight: "50vh", display: "grid", placeItems: "center", fontWeight: 800, color: "#0b2545" }}>📖 جارٍ التحميل…</div>;
 // 🧪 اعتماد رصد درجات (الصف الثالث: عربي/رياضيات/علوم/إنجليزي) اختباراً بعدياً في «الاختبارات التشخيصية» — تُحوَّل الدرجة إلى ٢٠
 async function dgPostFromGrades(rec) { const sub = DG_SUB.find(x => x.re.test(String(rec && rec.subj || ""))); if (!sub || String(rec.ck)[0] !== "3") return { err: "هذا الرصد ليس لمادة تشخيصية في الصف الثالث المتوسط" };
