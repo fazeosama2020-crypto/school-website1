@@ -883,6 +883,7 @@ function HdAbsTab({ all, names, cfg, by, saveCfg }) {
 // school-hd-q/{dk}/{hk} = {id, k:"late"|"abs", at, m} — مساءلة أُنشئت تلقائياً لمعلم في يوم
 // school-hd-perf/{hk} = ملخص انضباط المعلم يظهر في حسابه
 const HD_Q = "school-hd-q", HD_PERF = "school-hd-perf";
+const arr0 = v => (Array.isArray(v) ? v : []);
 const hdThr = cfg => { const r = ptObj(cfg).qThr; if (r === undefined || r === null || r === "") return 0; const v = +r; return v >= 0 ? v : 0; }; // ٠ = مساءلة لكل من حضر بعد ساعة احتساب التأخر
 const hdLvl = p => p == null ? { l: "—", c: "#64748b" } : p >= 98 ? { l: "منضبط تماماً", c: "#15803d" } : p >= 95 ? { l: "ممتاز", c: "#16a34a" } : p >= 90 ? { l: "جيد جداً", c: "#0f766e" } : p >= 80 ? { l: "جيد", c: "#b45309" } : { l: "يحتاج متابعة", c: "#b91c1c" };
 const HDA_CAT = [["ok", "حضور في الوقت", "#15803d"], ["late1", "تأخر حتى الحد", "#ca8a04"], ["late2", "تأخر يستوجب مساءلة", "#ea580c"], ["abs", "غياب", "#dc2626"], ["leave", "بعذر (إجازة)", "#7c3aed"], ["perm", "مستأذن", "#0284c7"], ["task", "انتداب - رسمية", "#0891b2"], ["wd", "انسحاب من الدوام", "#9f1239"], ["early", "انصراف مبكر", "#be185d"], ["nod", "لم يسجّل انصراف", "#64748b"], ["none", "لم يرد في الملف", "#94a3b8"]];
@@ -1834,7 +1835,9 @@ function HfxPage({ by = "الإدارة" }) {
   const loadT = async () => setT(await hfxLoadTeachers());
   useEffect(() => { (async () => { setCfg({ mgr: `${SP.principalShort}`, mgrT: "مدير المدرسة", ...ptObj(await maGet(HFX_CFG)) }); })(); loadT(); loadCases(); const t = setInterval(loadCases, 45000); return () => clearInterval(t); }, []);
   // قادم من زر «📋 مساءلة» في سجل حضور المعلمين: يفتح النموذج المناسب للمعلم مباشرة
-  useEffect(() => { if (!cases) return; let id = ""; try { id = localStorage.getItem("hfx_open") || ""; if (id) localStorage.removeItem("hfx_open"); } catch {} if (!id) return; const c = cases.find(x => x.id === id); if (c) { setEd(JSON.parse(JSON.stringify(c))); setTab("ed"); } }, [cases]);
+  useEffect(() => { if (!cases) return; let id = ""; try { id = localStorage.getItem("hfx_open") || ""; if (id) localStorage.removeItem("hfx_open"); } catch {} if (!id) return; const c = cases.find(x => x.id === id); if (c) { setEd(JSON.parse(JSON.stringify(c))); setTab("ed"); return; }
+    // المساءلة أُنشئت للتو ولم تصل القائمة بعد: تُجلب مباشرة من قاعدة البيانات وتُفتح
+    (async () => { for (let i = 0; i < 4; i++) { const x = await maGet(`${HFX_NODE}/${id}`).catch(() => null); if (x && x.id) { const f = hfxFix(x); setCases(L => (arr0(L).some(z => z.id === f.id) ? L : [f, ...arr0(L)])); setEd(JSON.parse(JSON.stringify(f))); setTab("ed"); return; } await new Promise(r => setTimeout(r, 700)); } toast("⚠️ لم أجد المساءلة — حدّث الصفحة"); })(); }, [cases]);
   useEffect(() => { if (!T || !cfg) return; let p = null; try { p = JSON.parse(localStorage.getItem("mosala_prefill") || "null"); } catch {} if (!p || !p.teacherName || Date.now() - (p.timestamp || 0) > 10 * 60000) return; localStorage.removeItem("mosala_prefill");
     const t = T.find(x => cvNorm(x.n) === cvNorm(p.teacherName)) || T.find(x => cvMatch(x.n, { e: { name: p.teacherName } }) === "e"); const fk = /absent|غائب|غياب/.test(String(p.status)) ? "gh" : "ta";
     const pv = p.status === "late" && (p.lateMinutes || p.earlyMinutes) ? { d1: p.dk || maKey(new Date()), ...(p.lateMinutes ? { c1: true, t1: p.arrive || "" } : {}), ...(p.earlyMinutes ? { c3: true, t3: p.leave || "" } : {}), lm: p.lateMinutes || 0, em: p.earlyMinutes || 0 } : null;
