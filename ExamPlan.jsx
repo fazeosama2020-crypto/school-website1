@@ -68,13 +68,13 @@ export const signersOf = (form, team, staff) => { const out = []; arr(form && fo
 // ── HTML الورقة (عرض + طباعة)
 const CSS = `
 .xs{--nv:#0b2d4a;--gd:#c9a227;font-family:'Tajawal','Noto Kufi Arabic','Segoe UI',Tahoma,sans-serif;direction:rtl;color:#0f172a;background:#fff;position:relative}
-.xs-hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;background:linear-gradient(135deg,#0b2d4a,#123f63 60%,#0b2d4a);color:#fff;border-radius:14px;padding:10px 16px;border-bottom:4px solid var(--gd)}
-.xs-hd .r{font-size:11.5px;font-weight:800;line-height:1.75}.xs-hd .r b{color:#fde68a}
-.xs-hd .m{background:#fff;border-radius:12px;padding:6px 10px;display:grid;place-items:center}.xs-hd .m img{height:46px}
-.xs-hd .l{justify-self:end;display:grid;gap:3px;font-size:11px;font-weight:800}.xs-hd .l span{display:flex;gap:6px;justify-content:space-between;background:rgba(255,255,255,.1);border:1px solid rgba(253,230,138,.35);border-radius:8px;padding:2px 9px;min-width:150px}.xs-hd .l i{font-style:normal;color:#fde68a}
-.xs-tt{display:flex;align-items:center;gap:10px;margin:12px 0 10px;border:1.5px solid #e2c56b;background:linear-gradient(90deg,#fffbeb,#fff);border-radius:12px;padding:7px 12px}
-.xs-tt .no{background:var(--nv);color:#fde68a;border-radius:9px;padding:4px 10px;font-weight:900;font-size:12.5px;white-space:nowrap}
-.xs-tt h2{margin:0;font-size:16.5px;font-weight:900;color:var(--nv);flex:1}
+.xs-hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;background:#fff;color:var(--nv);padding:0 4px 6px;position:relative}.xs-bar{height:7px;margin:4px 0 12px;background:linear-gradient(var(--nv),var(--nv)) top/100% 3.5px no-repeat,linear-gradient(90deg,transparent,var(--gd) 12%,var(--gd) 88%,transparent) bottom/100% 1.6px no-repeat}
+.xs-hd .r{font-size:11.5px;font-weight:800;line-height:1.85;color:#1e3a5f;border-inline-start:3px solid var(--gd);padding-inline-start:9px}.xs-hd .r b{color:var(--nv);font-size:12.5px;font-weight:900}
+.xs-hd .m{display:grid;place-items:center;justify-items:center;gap:2px}.xs-hd .m img{height:64px}
+.xs-hd .l{justify-self:end;display:grid;gap:3px;font-size:11px;font-weight:800}.xs-hd .l span{display:flex;gap:10px;justify-content:space-between;align-items:center;min-width:158px;padding:2px 10px;border-radius:99px;background:#f6f8fb;border:1px solid #e3e8ef;color:#475569}.xs-hd .l i{font-style:normal;color:var(--nv);font-weight:900}
+.xs-tt{display:block;text-align:center;margin:2px 0 14px;padding:0}
+.xs-tt .no{display:inline-block;background:var(--nv);color:#fde68a;border-radius:99px;padding:3px 16px;font-weight:900;font-size:11.5px;letter-spacing:.2px;box-shadow:0 0 0 3px #fff,0 0 0 4px #c9a22755}
+.xs-tt h2{margin:8px auto 0;font-size:17.5px;font-weight:900;color:var(--nv);line-height:1.65;max-width:90%;display:flex;align-items:center;justify-content:center;gap:12px}.xs-tt h2:before,.xs-tt h2:after{content:"";flex:0 0 52px;height:2px;background:linear-gradient(270deg,var(--gd),transparent)}.xs-tt h2:after{background:linear-gradient(90deg,var(--gd),transparent)}.xs-note{margin:6px 0 10px;border-inline-start:4px solid var(--gd);background:#fffbeb;border-radius:10px;padding:7px 12px;font-weight:800;font-size:13px;color:#78350f}
 .xs p{margin:6px 0;font-size:13.5px;line-height:1.9;font-weight:600;text-align:justify}.xs h4{margin:10px 0 4px;font-size:14px;color:#b45309}
 .xs ol,.xs ul{margin:4px 0 8px;padding-right:24px}.xs ol{list-style-type:arabic-indic}.xs li{font-size:13px;line-height:1.85;font-weight:600;margin:1px 0}.xs ul li::marker{color:var(--gd)}.xs ol li::marker{color:var(--nv);font-weight:900}
 .xs .tw{overflow-x:auto;margin:8px 0;border-radius:12px;border:1.5px solid #0b2d4a;box-shadow:0 6px 18px -14px #0b2d4a}.xs table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;page-break-inside:auto}.xs tr{page-break-inside:avoid}.xs thead th:first-child{border-top-right-radius:10px}.xs thead th:last-child{border-top-left-radius:10px}
@@ -123,10 +123,16 @@ export const pairsFor = (T, name, cn) => { if (!T || !T.C || !T.T) return []; co
 // المواد المستهدفة بتكليف إعداد الأسئلة (الاختبارات المركزية/التحريرية)
 export const XP_QRX = /علوم|لغتي|لغة عربية|اللغة العربية|رياضيات|الرياضيات|انجليزي|إنجليزي|الإنجليزية|الانجليزية|english/i;
 export const qPairs = pairs => arr(pairs).filter(p => XP_QRX.test(p.subj || ""));
+// تنظيم جدول زمن الاختبار المنقول من الوورد (خلايا مدمجة) إلى جدول واضح + ملاحظة
+function xpNorm(f) { if (!f || !arr(f.b).some(b => b.k === "tbl" && arr(b.rows).some(r => /الصفوف من الثالث/.test(arr(r)[0] || "")))) return f;
+  const b2 = []; f.b.forEach(b => { if (!(b.k === "tbl" && arr(b.rows).some(r => /الصفوف من الثالث/.test(arr(r)[0] || "")))) { b2.push(b); return; }
+    const body = arr(b.rows).filter(r => /^\d+$/.test(String(arr(r)[0]).trim())); const note = arr(b.rows).map(r => arr(r)[0] || "").find(t => /أما بالنسبة/.test(t));
+    b2.push({ k: "tbl", rows: [["م", "عدد الحصص الأسبوعية وفق الخطة الدراسية", "زمن الاختبار — من الثالث الابتدائي حتى الثالث المتوسط", "زمن الاختبار — المرحلة الثانوية"], ...body.map(r => [r[0], String(r[1] || "").replace(/ــ/g, "–"), r[2] || "", r[3] || ""])] });
+    if (note) b2.push({ k: "html", h: `<div class="xs-note">📌 ${esc(note)}</div>` }); }); return { ...f, b: b2 }; }
 export function personalize(f, n, pairs) { const F = clone(f); const P = f.no === 7 && qPairs(pairs).length ? qPairs(pairs) : arr(pairs); let tblDone = false;
   F.b = F.b.map(b => { if (b.k === "p" && /المكرم الأستاذ\s*\/\s*وفقه الله/.test(b.x)) return { ...b, x: `المكرم الأستاذ / ${n}  وفقه الله` };
     if (b.k === "p" && /الفصل الدراسي \(\s*\)/.test(b.x)) return { ...b, x: b.x.replace(/الفصل الدراسي \(\s*\)/, "الفصل الدراسي ( الأول )").replace(/\(\s*1447\s*\/\s*1448هـ\s*\)/, "( 1448هـ )") };
-    if (b.k === "tbl" && !tblDone && f.no === 7 && /^م$/.test((b.rows[0] || [])[0] || "")) { tblDone = true; const rows = [b.rows[0]]; for (let i = 0; i < Math.max(1, P.length); i += 2) { const a = P[i], c = P[i + 1]; rows.push([String(i + 1), a ? a.subj : "", a ? a.cls.join("، ") : "", c ? String(i + 2) : "", c ? c.subj : "", c ? c.cls.join("، ") : ""]); } return { ...b, rows }; }
+    if (b.k === "tbl" && !tblDone && f.no === 7 && /^م$/.test((b.rows[0] || [])[0] || "")) { tblDone = true; return { ...b, rows: [["م", "المادة", "الصفوف والفصول", "عدد الفصول"], ...(P.length ? P : [{ subj: "", cls: [] }]).map((x, i) => [String(i + 1), x.subj, x.cls.join(" • "), x.cls.length ? String(x.cls.length) : ""])] }; }
     if (b.k === "tbl" && !tblDone && f.no === 17 && /^م$/.test((b.rows[0] || [])[0] || "")) { tblDone = true; return { ...b, rows: [b.rows[0], ...(P.length ? P : [{ subj: "", cls: [] }]).map((x, i) => [String(i + 1), x.subj, x.cls.join("، "), "عام"])] }; }
     if (b.k === "tbl" && f.no === 17 && /أقر أنا المعلم/.test(((b.rows[0] || [])[0]) || "")) return { k: "p", x: `أقر أنا المعلم / ${n}  بأنني أنهيت تدريس كامل المقررات الدراسية الموضحة أعلاه في الوقت المحدد، أو أوضحت أسباب عدم الإنهاء أدناه.` };
     if (b.k === "tbl" && f.no === 17 && /معلم المادة:/.test(((b.rows[0] || [])[0]) || "")) return { k: "ack1", n };
@@ -162,8 +168,8 @@ function sheetBody(f, ctx) { const team = ctx.team, sg = obj(obj(ctx.sigs)[f.no]
       const nc = Math.max(...R.map(r => r.length)); return `<div class="tw"><table class="${nc >= 7 ? "wide" : ""}" style="--mw:${Math.max(480, nc * 92)}px">${hasH ? `<thead><tr>${R[0].map((x, ci) => `<th${ci === mCol ? ' class="mm"' : ""}>${esc(x)}</th>`).join("")}</tr></thead>` : ""}<tbody>${R.slice(hasH ? 1 : 0).map((r, i) => `<tr>${r.map((x, ci) => cell(x, i + (hasH ? 1 : 0), ci, r)).join("")}</tr>`).join("")}</tbody></table></div>`; }
     return ""; }).join("");
   return B; }
-export function sheetHtml(f, ctx) { const c = ctx.cfg || DEF_CFG;
-  return `<div class="xs"><div class="xs-hd"><div class="r">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br><b>${esc(ctx.school || "متوسطة الأمير عبدالمجيد الأولى")}</b></div><div class="m">${ctx.moeLogo ? `<img src="${ctx.moeLogo}" alt="وزارة التعليم">` : ""}</div><div class="l"><span>العام الدراسي <i>${ar(c.year || "1448")}هـ</i></span><span>الفصل الدراسي <i>${esc(c.term || "الأول")}</i></span><span>الدور <i>${esc(c.round || "الأول")}</i></span></div></div>
+export function sheetHtml(f, ctx) { const c = ctx.cfg || DEF_CFG; f = xpNorm(f);
+  return `<div class="xs"><div class="xs-hd"><div class="r">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br><b>${esc(ctx.school || "متوسطة الأمير عبدالمجيد الأولى")}</b></div><div class="m">${ctx.moeLogo ? `<img src="${ctx.moeLogo}" alt="وزارة التعليم">` : ""}</div><div class="l"><span>العام الدراسي <i>${ar(c.year || "1448")}هـ</i></span><span>الفصل الدراسي <i>${esc(c.term || "الأول")}</i></span><span>الدور <i>${esc(c.round || "الأول")}</i></span></div></div><div class="xs-bar"></div>
   <div class="xs-tt"><span class="no">${f.tag ? esc(f.tag) : `نموذج رقم (${ar(f.no)})`}</span><h2>${esc(f.t)}</h2></div>${sheetBody(f, ctx)}
   <div class="xs-ft"><span>📁 يحفظ بملف أعمال الاختبارات</span><span>خطة الاختبارات — الفصل الدراسي ${esc(c.term || "الأول")} ${ar(c.year || "1448")}هـ</span></div></div>`; }
 const coverHtml = ctx => { const c = ctx.cfg || DEF_CFG; const d = new Date((c.start || DEF_CFG.start) + "T12:00:00");
