@@ -916,12 +916,12 @@ function ProgramReportPage() {
   const QUOTE = MOTIVATIONAL_QUOTES[new Date().getDay() % MOTIVATIONAL_QUOTES.length];
 
   const EMPTY = {
-    acadYear:"1447هـ", semester:"الأول", period:"الأولى",
-    reportTitle:"تقرير تكريم الطلاب المتفوقين في الفترة الأولى للفصل الدراسي الأول لعام 1447هـ",
+    acadYear:"1448هـ", semester:"الأول", period:"الأولى",
+    reportTitle:"تقرير تكريم الطلاب المتفوقين في الفترة الأولى للفصل الدراسي الأول لعام 1448هـ",
     field:"النشاط الطلابيّ",
     executor:"",
     targetGroup:"الطلاب",
-    execDayNum:"24", execHijriMonth:"شوال", execHijriYear:"1447هـ",
+    execDayNum:"24", execHijriMonth:"شوال", execHijriYear:"1448هـ",
     intro:"يُعدّ تكريم الطلاب المتفوقين من أهم الوسائل التي تعزز روح المنافسة والاجتهاد بين الطلبة، حيث يعكس تقدير المجتمع التربوي للجهود المبذولة والإنجازات المحققة.",
     objectives:"• تحفيز الطلاب على الاجتهاد والسعي نحو التفوق.\n• تقدير جهود الطلاب المتفوقين وتعزيز ثقتهم بأنفسهم.\n• نشر ثقافة التميز والنجاح بين جميع الطلاب.\n• تشجيع المنافسة الإيجابية بين الطلبة.\n• إبراز النماذج المتميزة ليكونوا قدوة لغيرهم.",
     activities:"تم تنفيذ مجموعة من الأنشطة التي تهدف إلى إبراز جهود الطلاب المتفوقين والاحتفاء بإنجازاتهم، حيث شمل البرنامج حفل تكريم رسمي بحضور الهيئة التعليمية.",
@@ -1265,7 +1265,7 @@ body{font-family:'Cairo',sans-serif;background:#fff;color:#1a2035;direction:rtl;
                 className="rpt-sel">
                 {HIJRI_MONTHS.map(m=><option key={m} value={m}>{m}</option>)}
               </select>
-              <select value={report.execHijriYear||"1447هـ"} onChange={e=>upd("execHijriYear",e.target.value)}
+              <select value={report.execHijriYear||"1448هـ"} onChange={e=>upd("execHijriYear",e.target.value)}
                 className="rpt-sel" style={{flex:"0 0 68px"}}>
                 {HIJRI_YEARS.map(y=><option key={y} value={y}>{y}</option>)}
               </select>
@@ -2037,7 +2037,7 @@ body {
         <span class="date-slash">/</span>
         <input class="date-input" id="dm" type="text" inputmode="numeric" maxlength="2" placeholder="__">
         <span class="date-slash">/</span>
-        <input class="date-input" id="dy" type="text" inputmode="numeric" maxlength="4" placeholder="1447" style="width:56px">
+        <input class="date-input" id="dy" type="text" inputmode="numeric" maxlength="4" placeholder="1448" style="width:56px">
         <span class="hijri-lbl">هـ</span>
       </div>
     </div>

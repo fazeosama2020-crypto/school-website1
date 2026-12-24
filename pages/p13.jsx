@@ -440,7 +440,7 @@ function mkSurvey() {
     };
   } catch {
     return {
-      id: Date.now(), title: "", dateH: "____ / ____ / 1447",
+      id: Date.now(), title: "", dateH: "____ / ____ / 1448",
       targets: [], questions: [], createdAt: today.toLocaleDateString("ar-SA"), color: "#1e3a5f",
     };
   }
@@ -1345,7 +1345,7 @@ function TeacherAttendanceView({ currentTeacher, teachers, attendance, week, abs
           <div>
             <label className={cx.label}>تاريخ الإدخال في فارس</label>
             <input type="text" value={localFaresDate} onChange={e => setLocalFaresDate(e.target.value)}
-              placeholder="مثال: ١٠/٠٩/١٤٤٧ هـ"
+              placeholder="مثال: ١٠/٠٩/١٤٤٨ هـ"
               className={cx.inputT} />
           </div>
         </div>
@@ -3898,7 +3898,7 @@ function TeacherPerformanceEvalPage() {
               ["subject","المادة","مثال: رياضيات"],
               ["classes","الصفوف التي يدرّسها","مثال: 2أ، 2ب"],
               ["evaluatorName","اسم المُقيِّم","الاسم الكامل"],
-              ["evaluatorDate","تاريخ التقييم","مثال: 1447/10/10 هـ"],
+              ["evaluatorDate","تاريخ التقييم","مثال: 1448/10/10 هـ"],
             ].map(([field,label,ph]) => (
               <div key={field}>
                 <label style={{fontSize:12,fontWeight:700,color:"#64748b",display:"block",marginBottom:4}}>{label}</label>

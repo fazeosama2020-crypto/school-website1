@@ -77,7 +77,7 @@ const emptyForm = () => ({
   visitDate:"", subject:"", grade:"", lesson:"", period:"",
   studentCount:"", presentCount:"", absentCount:"",
   visitNum:"1", visitPurpose:"", visitType:"حضوري", isNew:"لا",
-  hijriDay:"", hijriMonth:"", hijriYear:"1447",
+  hijriDay:"", hijriMonth:"", hijriYear:"1448",
   gregDay:"", gregMonth:"", gregYear:"2025",
   methods:[], methodsOther:"", visitGoals:[],
   principalName:`${SP.principal}`,
@@ -2869,7 +2869,7 @@ function AttendancePage({ teachers, setTeachers, saveTeachers, week, setWeek, sa
           <div className="text-center sm:text-right">
             <div className="text-4xl mb-1">📋</div>
             <h2 className="text-2xl font-black">سجل الحضور والغياب</h2>
-            <p className="opacity-80 text-sm mt-1">{SP.name} — ١٤٤٧هـ</p>
+            <p className="opacity-80 text-sm mt-1">{SP.name} — ١٤٤٨هـ</p>
           </div>
           <div className="flex gap-2 flex-wrap justify-center">
             <button onClick={handlePrint}

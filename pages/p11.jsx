@@ -754,7 +754,7 @@ function SettingsPage({ teachers, setTeachers, saveTeachers, week, setWeek, save
           const [calType,  setCalType]  = React.useState("hijri");
           const [selDay,   setSelDay]   = React.useState(10);
           const [selMonth, setSelMonth] = React.useState(10);
-          const [selYear,  setSelYear]  = React.useState(1447);
+          const [selYear,  setSelYear]  = React.useState(1448);
           const [preview,  setPreview]  = React.useState(null);
           const [err,      setErr]      = React.useState("");
 
@@ -793,7 +793,7 @@ function SettingsPage({ teachers, setTeachers, saveTeachers, week, setWeek, save
                   <button key={t.v} onClick={() => {
                     setCalType(t.v);
                     setSelDay(1); setSelMonth(1);
-                    setSelYear(t.v==="hijri" ? 1447 : 2026);
+                    setSelYear(t.v==="hijri" ? 1448 : 2026);
                   }} className={"flex-1 py-2 rounded-xl text-sm font-black transition-all border-2 " +
                     (calType===t.v ? "border-teal-500 bg-teal-600 text-white" : "border-gray-200 bg-white text-gray-600 hover:border-teal-300")}>
                     {t.l}

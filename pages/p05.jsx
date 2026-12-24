@@ -528,7 +528,7 @@ function fgNewSheet(defaults = {}) {
   const model = defaults.model || "4";
   return {
     id: "fg-" + Date.now(), teacher: "", subject: "", level: FG_LEVELS[0], section: "1",
-    semester: FG_SEMESTERS[0], year: "١٤٤٧هـ", edu: "الإدارة العامة للتعليم",
+    semester: FG_SEMESTERS[0], year: "١٤٤٨هـ", edu: "الإدارة العامة للتعليم",
     school: `${SP.name}`, model, ...fgBuildColumns(model),
     students: Array.from({ length: 5 }, () => ({ id: fgId(), name: "", scores: {} })),
     ...defaults, updated: Date.now(),
@@ -1991,7 +1991,7 @@ function GradeAnalysisPage() {
       <p>• نسبة النجاح ${r.passRate}% — ${r.passRate>=90?"ممتازة وتستحق التكريم 🎉":r.passRate>=70?"جيدة وتستحق التعزيز":"تحتاج خطة تحسين عاجلة"}</p>
       <p>• أقوى مادة: <strong>${r.best}</strong> (${r.ss[r.best]?.avg}%) — نموذج يُحتذى به</p>
     </div>
-    <div class="footer">${SP.name} — نظام تحليل الدرجات الإلكتروني © ١٤٤٧ هـ</div>
+    <div class="footer">${SP.name} — نظام تحليل الدرجات الإلكتروني © ١٤٤٨ هـ</div>
     <script>window.onload=()=>window.print()</script>
     </body></html>`);
   };

@@ -1145,7 +1145,7 @@ function LessonRecommendPage({ classList }) {
   const [saving,     setSaving]     = useState(false);
   const [editId,     setEditId]     = useState(null);
   const [form,       setForm]       = useState({
-    subject:"", type:"pages", detail:"", link:"", days:[], dateDay:"", dateMonth:"", dateYear:"1447", notes:"", status:"جديدة"
+    subject:"", type:"pages", detail:"", link:"", days:[], dateDay:"", dateMonth:"", dateYear:"1448", notes:"", status:"جديدة"
   });
 
   const SUBJECTS = ["القرآن الكريم","التربية الإسلامية","اللغة العربية","الرياضيات","العلوم","الاجتماعيات","اللغة الإنجليزية","التقنية","الفنون","التربية البدنية","أخرى"];
@@ -1172,7 +1172,7 @@ function LessonRecommendPage({ classList }) {
   const studentPlans = plans[sk] || [];
 
   const resetForm = () => {
-    setForm({ subject:"", type:"pages", detail:"", link:"", days:[], dateDay:"", dateMonth:"", dateYear:"1447", notes:"", status:"جديدة" });
+    setForm({ subject:"", type:"pages", detail:"", link:"", days:[], dateDay:"", dateMonth:"", dateYear:"1448", notes:"", status:"جديدة" });
     setEditId(null); setShowForm(false);
   };
 
@@ -1193,7 +1193,7 @@ function LessonRecommendPage({ classList }) {
   const startEdit = (plan) => {
     setForm({ subject:plan.subject, type:plan.type, detail:plan.detail, link:plan.link||"",
       days:plan.days||[], dateDay:plan.dateDay||"", dateMonth:plan.dateMonth||"",
-      dateYear:plan.dateYear||"1447", notes:plan.notes||"", status:plan.status });
+      dateYear:plan.dateYear||"1448", notes:plan.notes||"", status:plan.status });
     setEditId(plan.id); setShowForm(true);
   };
 
@@ -2103,7 +2103,7 @@ function MeetingsPage({ teachers }) {
                   <option value="">شهر</option>
                   {HIJRI_MONTHS_M.map((m,i)=><option key={i} value={m}>{m}</option>)}
                 </select>
-                <select value={form.dateYear||"1447"} onChange={e=>setForm(p=>({...p,dateYear:e.target.value}))} className="flex-1 px-2 py-2 rounded-xl border-2 border-gray-200 text-xs focus:outline-none text-center" style={{fontFamily:"inherit"}}>
+                <select value={form.dateYear||"1448"} onChange={e=>setForm(p=>({...p,dateYear:e.target.value}))} className="flex-1 px-2 py-2 rounded-xl border-2 border-gray-200 text-xs focus:outline-none text-center" style={{fontFamily:"inherit"}}>
                   {[1447,1448,1449].map(y=><option key={y} value={y}>{y}</option>)}
                 </select>
               </div>
@@ -2142,7 +2142,7 @@ function MeetingsPage({ teachers }) {
           {filtered.map(m=>{
             const sc=statusColors[m.status]||{bg:"#f3f4f6",c:"#374151"};
             const timeStr=m.timeH?`${String(m.timeH).padStart(2,"0")}:${m.timeM||"00"} ${m.timeP||""}`:""
-            const dateStr=m.dateDay?`${m.dateDay}/${m.dateMonth||""}/${m.dateYear||"1447"} هـ`:m.dateH||"—";
+            const dateStr=m.dateDay?`${m.dateDay}/${m.dateMonth||""}/${m.dateYear||"1448"} هـ`:m.dateH||"—";
             return (
               <div key={m.id} className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100">
                 <div className="flex items-center justify-between px-5 py-3">
@@ -2484,7 +2484,7 @@ function MessagesPage({ messages, setMessages, saveMessages, isParent, parentNam
 function MonthlyReportPage({ teachers, attendance, week, weekArchive, classList, announcements, activities }) {
   const [reportType, setReportType] = useState("monthly"); // monthly | semester
   const [selectedMonth, setSelectedMonth] = useState(10);
-  const [selectedYear, setSelectedYear] = useState(1447);
+  const [selectedYear, setSelectedYear] = useState(1448);
   const [semester, setSemester] = useState("الثالث");
 
   // دمج كل الأسابيع
@@ -2592,7 +2592,7 @@ function MonthlyReportPage({ teachers, attendance, week, weekArchive, classList,
       <tbody>${rows}</tbody>
     </table>
     <div class="footer">
-      ${SP.name} — بوابة الإدارة الإلكترونية © ١٤٤٧ هـ |
+      ${SP.name} — بوابة الإدارة الإلكترونية © ١٤٤٨ هـ |
       تاريخ الطباعة: ${new Date().toLocaleDateString("ar-SA")}
     </div>
     <script>window.onload=()=>window.print()</script>

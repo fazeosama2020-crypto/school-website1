@@ -959,7 +959,7 @@ function ActivitiesPage({ activities, setActivities, saveActivities }) {
         <div>
           <label className={cx.label}>التاريخ</label>
           <input value={data.date} onChange={e => setData(p=>({...p, date:e.target.value}))}
-            className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm" placeholder="مثال: ١٤٤٧/٨/١" />
+            className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm" placeholder="مثال: ١٤٤٨/٨/١" />
         </div>
         <div>
           <label className={cx.label}>المسؤول</label>

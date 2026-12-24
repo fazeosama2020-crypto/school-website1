@@ -885,7 +885,7 @@ ${link}
       <div class="sig"><div class="sig-label">توقيع ولي الأمر</div><div class="sig-line">__________________</div></div>
       <div class="sig"><div class="sig-label">التاريخ</div><div class="sig-line">__________________</div></div>
     </div>
-    <div class="footer">بوابة ${SP.short} الإلكترونية © ١٤٤٧هـ</div>
+    <div class="footer">بوابة ${SP.short} الإلكترونية © ١٤٤٨هـ</div>
 
     <script>window.onload=()=>{ window.print(); }</script>
     </body></html>`);
@@ -1157,7 +1157,7 @@ ${link}
                 </div>
                 <div>
                   <label className={cx.label}>التاريخ الهجري</label>
-                  <input type="text" placeholder="مثال: 15/09/1447" value={draft.dateH}
+                  <input type="text" placeholder="مثال: 15/09/1448" value={draft.dateH}
                     onChange={e => setDraft(p => ({ ...p, dateH: e.target.value }))}
                     className="w-full px-2 py-2 rounded-xl border-2 border-gray-200 text-sm text-center focus:outline-none focus:border-blue-400" />
                 </div>
@@ -2691,7 +2691,7 @@ function StudentExcusePortal({ onBack, siteFont, isAdmin = false }) {
                   🌙 التاريخ الهجري
                 </label>
                 <input value={absenceDateH} onChange={e=>setAbsenceDateH(e.target.value)}
-                  placeholder="مثال: 14/10/1447"
+                  placeholder="مثال: 14/10/1448"
                   style={{ ...S.input, fontSize:13 }} />
               </div>
               <div>
@@ -3772,7 +3772,7 @@ function StudentsPage({ classList, setClassList, saveClass, deleteClass, teacher
         style={{ background: "linear-gradient(135deg, #1B3A6B 0%, #2E6DA4 60%, #1a8fe3 100%)" }}>
         <div className="text-4xl mb-2">👨‍🎓</div>
         <h2 className="text-2xl font-black mb-1">سجل تقييم الطلاب</h2>
-        <p className="opacity-80 text-sm">للعام الدراسي ١٤٤٧هـ — {SP.name}</p>
+        <p className="opacity-80 text-sm">للعام الدراسي ١٤٤٨هـ — {SP.name}</p>
         <div className="flex justify-center gap-4 mt-3 text-sm opacity-90">
           <span>📚 {classList.length} فصل</span>
           <span>👨‍🎓 {totalStudents} طالب</span>
@@ -4492,7 +4492,7 @@ function SurveyBuilder({ survey, onSave, onCancel }) {
         {/* التاريخ */}
         <label style={{ fontSize:12, fontWeight:700, color:"#475569", display:"block", marginBottom:5 }}>📅 التاريخ الهجري</label>
         <input value={s.dateH} onChange={e=>setS(p=>({...p,dateH:e.target.value}))}
-          placeholder="مثال: 15 / 10 / 1447"
+          placeholder="مثال: 15 / 10 / 1448"
           style={{ width:"100%", padding:"10px 14px", borderRadius:10, border:"2px solid #e2e8f0", fontFamily:"'Cairo',sans-serif", fontSize:14, outline:"none", boxSizing:"border-box", marginBottom:12 }} />
 
         {/* الفئة المستهدفة */}

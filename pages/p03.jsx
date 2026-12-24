@@ -560,7 +560,7 @@ function ClassTable({ cls, onUpdateClass, onSave, onSendNote, messages }) {
       <div>توقيع مدير المدرسة: __________________</div>
       <div>التاريخ: __________________</div>
     </div>
-    <div class="footer">بوابة ${SP.short} الإلكترونية © ١٤٤٧هـ</div>
+    <div class="footer">بوابة ${SP.short} الإلكترونية © ١٤٤٨هـ</div>
     </body></html>`);
   };
 
@@ -938,7 +938,7 @@ function CommitteeMeetingPage({ teachers }) {
   const [meetingNum,  setMeetingNum]  = useState("1");
   const [dateDay,     setDateDay]     = useState("");
   const [dateMonth,   setDateMonth]   = useState("");
-  const [dateYear,    setDateYear]    = useState("1447");
+  const [dateYear,    setDateYear]    = useState("1448");
   const [dayName,     setDayName]     = useState("الأحد");
   const [period,      setPeriod]      = useState("الحصة الثالثة");
   const [location,    setLocation]    = useState("إدارة المدرسة");
@@ -2360,7 +2360,7 @@ function DailyAttendanceTrackerPage({ teachers }) {
     const gregM   = GREG_MONTHS[today.getMonth()];
     const gregY   = today.getFullYear();
     // تحويل إلى هجري
-    let hijriM = HIJRI_MONTHS[9], hijriY = 1447; // افتراضي
+    let hijriM = HIJRI_MONTHS[9], hijriY = 1448; // افتراضي
     try {
       const h = gregorianToHijri(gregY, today.getMonth()+1, dayNum);
       hijriM = HIJRI_MONTHS[h.m - 1];
