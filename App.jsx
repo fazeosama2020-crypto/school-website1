@@ -8300,7 +8300,9 @@ function HdRemCard({ cfg, setRem }) {
 function hdDay(r, cfg) {
   if (!r || r.void) return null; const c = hdEff(cfg);
   const st = String(r.st || "").trim(); const S = hdMin(c.start), E = hdMin(c.end), R = Math.max(30, E - S), g = +c.grace || 0;
-  const a = hdMin(r.a), d = hdMin(r.d); const fl = [];
+  const a = hdMin(r.a), d0 = hdMin(r.d); const fl = [];
+  // بصمة مكررة صباحاً (ملف الحضور الصباحي أو بصمتان متتاليتان): «انصراف» قبل الحضور أو بعده بأقل من ساعة وقبل منتصف الدوام = لا انصراف
+  const d = d0 != null && a != null && d0 <= a + 60 && d0 < S + Math.round(R / 2) ? null : d0;
   // 🏠 الدوام عن بعد: الاستئذان بأنواعه (مهمة عمل/انتداب/استئذان) = حضور كامل • لا انصراف • الغياب فقط لمن لم يسجّل بعد رفع الملف أو بتغيير الإدارة
   if (r.rm) { if (/عطلة/.test(st)) return { kind: "off", st };
     const RS = hdMin(r.rs || HD_REM_S), RR = Math.max(30, E - RS); const W = (o = {}) => ({ kind: "work", st, a, d: null, late: 0, early: 0, lost: 0, pct: 100, fl, rm: 1, ...o });
