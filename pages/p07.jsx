@@ -1699,6 +1699,7 @@ function LoginPage({ users, onLogin, siteFont, onParentPortal, onTeacherPortal, 
           <div><h1>{SP.name}</h1><p>البوابة الإلكترونية — اختر فئتك للدخول</p></div>
         </div>
         <React.Suspense fallback={null}><div style={{ margin: "0 0 14px" }}><XtBannerL /></div></React.Suspense>
+        <a href="#mr2" onClick={e => { e.preventDefault(); window.location.hash = "mr2"; window.location.reload(); }} style={{ display: "flex", alignItems: "center", gap: 10, margin: "0 0 14px", padding: "10px 14px", borderRadius: 16, background: "linear-gradient(135deg,#fffbeb,#fff)", border: "1.5px solid #e2c56b", color: "#0b2d4a", fontWeight: 900, textDecoration: "none" }}><span style={{ fontSize: 24 }}>📘</span><span style={{ flex: 1 }}>مراجعة الرياضيات للصف الثاني المتوسط<br /><small style={{ fontWeight: 700, color: "#64748b" }}>١٢٠ سؤالاً على نمط الاختبار المركزي مع الحل والشرح</small></span><span>←</span></a>
         <div className="gt-grid">
           <div className="gt-card" style={{ "--c": "#14b8a6", "--c2": "#0f766e", cursor: adm ? "default" : "pointer" }} onClick={() => !adm && setAdm(true)}>
             <div className="flex items-center justify-between"><div className="gt-ic">🏫</div><span className="gt-id">🔑 كلمة مرور</span></div>
