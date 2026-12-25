@@ -494,6 +494,7 @@ const SchoolStats = React.lazy(() => import("./SchoolStats.jsx").then(m => ({ de
 const Duties = React.lazy(() => import("./Duties.jsx").then(m => ({ default: m.Duties })));
 const DutiesMine = React.lazy(() => import("./Duties.jsx").then(m => ({ default: m.DutiesMine })));
 const dtApi = () => ({ maGet, maPut, moeLogo: MOE_LOGO, principal: SP.principal || "", SigPad: HfxSigPad, sigTk, tSigs: tSigsLoad, print: h => printWindow(actPdfBar(h)), signs: () => actSignLoad(true), sigReqSend: (n, r) => sigReqSend(n, r), staffX: () => dpApi().loadStaffX() });
+const MathReview = React.lazy(() => import("./MathReview.jsx"));
 const ExamPlan = React.lazy(() => import("./ExamPlan.jsx").then(m => ({ default: m.ExamPlan })));
 const ExamPlanMine = React.lazy(() => import("./ExamPlan.jsx").then(m => ({ default: m.ExamPlanMine })));
 const xpApi = () => ({ maGet, maPut, tt: async () => ttFresh(await maGet(TT_NODE)), roster: () => maGet(MA_ROSTER), className: maClassName, moeLogo: MOE_LOGO, SigPad: HfxSigPad, sigTk, tSigs: tSigsLoad, principal: SP.principal || "", print: h => printWindow(actPdfBar(h)), signs: () => actSignLoad(true), sigReqSend: (n, r) => sigReqSend(n, r), staffX: () => dpApi().loadStaffX() });
@@ -11682,7 +11683,7 @@ function SchoolWebsiteInner() {
   // رابط مباشر لخدمة داخل البوابة (من الإشعارات): ‎#teacher:circd‎ أو ‎#staff:mytasks‎
   const [hubView, setHubView] = useState(() => { const h = window.location.hash.replace("#", ""); const m = h.match(/^(teacher|staff):(\w+)$/); return m ? m[2] : null; });
   useEffect(() => { const f = () => { const h = window.location.hash.replace("#", ""); const m = h.match(/^(teacher|staff)(?::(\w+))?$/); if (m) { setHubPortal(m[1]); setHubView(m[2] || null); } else if (h === "marji" || h === "qiraa" || h === "zyara") setHubPortal(h); }; window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
-  const [hubPortal, setHubPortal] = useState(() => { const h = window.location.hash.replace("#", "").replace(/^(teacher|staff):\w+$/, "$1"); return ["teacher", "staff", "parent", "weekly", "late", "visits", "duty", "nafes", "treasure", "rwt", "marji", "zyara", "qiraa", "voice", "dutysign", "stats", "xplan"].includes(h) ? h : /^nafes-[\w-]+$/.test(h) ? "nafes" : /^termplan(-[\w]+)?$/.test(h) ? h : /^jadwal(-\d-\d+)?$/.test(h) ? h : /^supv-[a-z0-9]+$/.test(h) ? h : ""; });
+  const [hubPortal, setHubPortal] = useState(() => { const h = window.location.hash.replace("#", "").replace(/^(teacher|staff):\w+$/, "$1"); return ["teacher", "staff", "parent", "weekly", "late", "visits", "duty", "nafes", "treasure", "rwt", "marji", "zyara", "qiraa", "voice", "dutysign", "stats", "xplan", "mr2"].includes(h) ? h : /^nafes-[\w-]+$/.test(h) ? "nafes" : /^termplan(-[\w]+)?$/.test(h) ? h : /^jadwal(-\d-\d+)?$/.test(h) ? h : /^supv-[a-z0-9]+$/.test(h) ? h : ""; });
   const [directAnnId, setDirectAnnId] = useState(() => {
     const h = window.location.hash.replace("#","");
     return h.startsWith("ann-") ? h.replace("ann-","") : null;
@@ -12018,6 +12019,7 @@ function SchoolWebsiteInner() {
   const hubBack = () => { setHubPortal(""); window.location.hash = ""; };
   if (hubPortal === "weekly") return <WeeklyPlanPublic onBack={hubBack} />;
   if (hubPortal === "xplan") return <div style={{ minHeight: "100vh", background: "linear-gradient(180deg,#f3efe3,#f8fafc)", padding: "14px 10px" }}><React.Suspense fallback={RD_WAIT}><ExamPlan key={user ? "adm" : "pub"} api={xpApi()} ro={!user} onBack={hubBack} /></React.Suspense></div>;
+  if (hubPortal === "mr2") return <div style={{ minHeight: "100vh", background: "linear-gradient(180deg,#f3efe3,#f8fafc)" }}><React.Suspense fallback={RD_WAIT}><MathReview onBack={hubBack} /></React.Suspense></div>;
   if (hubPortal === "stats") return <div style={{ minHeight: "100vh", background: "linear-gradient(180deg,#f3efe3,#f8fafc)" }}><React.Suspense fallback={RD_WAIT}><SchoolStats api={meetApi()} onBack={hubBack} /></React.Suspense></div>;
   if (hubPortal === "visits") return <VisitsPublicPortal onBack={hubBack} />;
   if (hubPortal === "duty") return <DutyPublicPortal onBack={hubBack} />;
