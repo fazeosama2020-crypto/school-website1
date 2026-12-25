@@ -1,5 +1,6 @@
 // ⚙️ صفحات مُستخرجة من App.jsx تُحمَّل عند فتحها فقط (تخفيف الموقع)
 import React, { useEffect, useRef, useState } from "react";
+const XtBannerL = React.lazy(() => import("../XTable.jsx").then(m => ({ default: m.XtBanner })));
 import { AbsAction, BK2, BK2_LBL, BK2_META, BK2_NODES, BN_DEF, BN_NODE, DB, DC_STU, FG_TEACHERS_DEFAULT, FIREBASE_URL, HD_CFG, HD_DEF, HD_NODE, HD_T, HIJRI_MONTHS, HdUpReminder, IN_CFG, IN_DEF, IN_LV, InBar, LIC_CSS, LIC_IMG_NODE, LIC_NODE, LIC_REASONS, LIC_SPECS, LV_DEF, LV_NODE, LV_TERMS, MA_ATT, MA_CSS, MA_IDX, MA_LATE, MA_LV, MA_META, MA_ROSTER, MOE_LOGO, MaOffCard, NQ_SCHOOL, PAM_EDU_SVG, PAM_QUOTES, PT_PREP, PeriodStudent, RD_WAIT, ROS_LEFT, ROS_LOG, RetentionAlert, SCHOOL_LOGO, SC_DIMS, SD_CR, SIDX, SIDX_META, SP, SchoolLogo, TT_ABS, TT_LOG, TT_NODE, absApi, asmHij, bk2Run, bnCat, cx, dbFirebasePut, fbPatch, fbRange, hdDay, hdDur, hdFarisMark, hdWeekDays, hdWeekLbl, hdWeekOf, hdWeekStars, hubShade, idMapGet, idMapPut, inBadges, inCertHTML, inCompute, inHdr, inLvChip, inOpen, inPct, inPortal, inSig, ldLoad, licCompressImage, licGet, licHash, licId, licNormId, licParseStaffFile, licStatus, licToAr, loadXLSX, maAr, maArr, maClassName, maClasses, maDate, maDay, maGet, maGreg, maHijri, maId, maKey, maNormDay, maOff, maPad, maPut, maWorkDay, mlFmtT, mlToMin, pLabel, perApi, printWindow, ptCan, ptEsc, ptObj, ptReadRosters, ptStaffLogin, ptVals, ptWhen, pushSend, readFileAsync, rosAllOf, rosApply, rosItems, rosLog, rosNN, rosPlan, rosSum, sdDate, sdIn, sdPL, sdRange, sidxAbs, sidxRebuild, sttFindMe, sttPlan, sttWkLoad, stuHash, trPrintCss, trWho, ttAbsRng, ttDayIdx, ttFresh, ttK, weekLabel, wkEnd, wkStart } from "../App.jsx";
 const StuAllResultsL = React.lazy(() => import("./p06.jsx").then(m => ({ default: m.StuAllResults })));
 
@@ -1697,6 +1698,7 @@ function LoginPage({ users, onLogin, siteFont, onParentPortal, onTeacherPortal, 
           <SchoolLogo size="lg" animate={true} />
           <div><h1>{SP.name}</h1><p>البوابة الإلكترونية — اختر فئتك للدخول</p></div>
         </div>
+        <React.Suspense fallback={null}><div style={{ margin: "0 0 14px" }}><XtBannerL /></div></React.Suspense>
         <div className="gt-grid">
           <div className="gt-card" style={{ "--c": "#14b8a6", "--c2": "#0f766e", cursor: adm ? "default" : "pointer" }} onClick={() => !adm && setAdm(true)}>
             <div className="flex items-center justify-between"><div className="gt-ic">🏫</div><span className="gt-id">🔑 كلمة مرور</span></div>
