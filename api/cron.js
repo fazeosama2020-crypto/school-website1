@@ -5,6 +5,7 @@
 // • كل تذكير يُرسل مرة واحدة فقط: school-push-sent/{يوم}/{مفتاح}
 // • الإعدادات (اختيارية): school-push-cfg = {off, morning, duty, sub, lead, mornAt}
 const { sendTo, fbGet, fbPatch, ksa, flushHeld } = require("./_pushcore.js");
+const { rasdTick } = require("./_rasd.js");
 const DU_TY = { morn: ["الإشراف الصباحي", "06:40"], brk: ["إشراف الفسحة", "09:15"], pray: ["إشراف الصلاة", "11:50"], end: ["مناوبة نهاية الدوام", "12:35"], oth: ["مهمة إشراف", ""], mon: ["المناوبة اليومية", "06:30"] };
 const DEF_TIMES = [["07:30", "08:15"], ["08:15", "09:00"], ["09:00", "09:45"], ["10:05", "10:45"], ["10:45", "11:25"], ["11:25", "12:05"], ["12:05", "12:45"]];
 const ORD = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة"];
@@ -105,6 +106,8 @@ module.exports = async function handler(req, res) {
       const tr = a0 ? (a1 > a0 ? `↑ ${ar(Math.round((a1 - a0) / a0 * 100))}٪` : a1 < a0 ? `↓ ${ar(Math.round((a0 - a1) / a0 * 100))}٪` : "=") : "";
       const body = `غياب الطلاب ${ar(a1)}${tr ? ` (${tr} عن الأسبوع الماضي)` : ""} • غياب المعلمين ${ar(tAbs)} يوم${fPend ? ` (${ar(fPend)} لم يُدخل في فارس)` : ""} • ملاحظات الحصص: تأخر ${ar(nL)} وغياب ${ar(nA)}`;
       const r = await sendTo(pr.length ? { names: pr } : { roles: ["a"] }, { title: "🧭 ملخص الأسبوع — لوحة القائد", body, url: "/#staff:lead", tag: "weekly" }); return r; });
+    // 📲 متابعة رصد الحضور في مدرستي: تنبيه بعد كل حصة + التقرير اليومي (api/_rasd.js)
+    if (!remote) { try { out.push(["rasd", await rasdTick({ day, nowM, once, sendTo, fbGet, times })]); } catch (e) { out.push(["rasd-err", e.message]); } }
     const marks = Object.fromEntries(Object.entries(mark).filter(([k]) => k.startsWith("school-push-sent/")));
     if (Object.keys(marks).length) await fbPatch(marks);
     const dbg = (req.query || {}).debug ? { remote, rmtLessons: rplan ? Object.keys(rplan).length : 0, list: slots.map(s => `${s.f || "?"} ${s.l} ← ${s.tn.join("، ")}`), visits: visits.map(v => `${v.f || "?"} ${v.l} ← ${v.names.join("، ")}`), les: lessons.length, fix: fixSb.length, sb: subs.map(s => `ح${s.p + 1} ${s.ck} ← ${s.ti}`), lead: C.lead, now: nowM } : {};
