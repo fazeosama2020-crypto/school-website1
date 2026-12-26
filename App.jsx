@@ -12045,7 +12045,7 @@ function SchoolWebsiteInner() {
   const hubBack = () => { setHubPortal(""); window.location.hash = ""; };
   if (hubPortal === "weekly") return <WeeklyPlanPublic onBack={hubBack} />;
   if (hubPortal === "xplan") return <div style={{ minHeight: "100vh", background: "linear-gradient(180deg,#f3efe3,#f8fafc)", padding: "14px 10px" }}><React.Suspense fallback={RD_WAIT}><ExamPlan key={user ? "adm" : "pub"} api={xpApi()} ro={!user} onBack={hubBack} /></React.Suspense></div>;
-  if (hubPortal === "mr2") return <div style={{ minHeight: "100vh", background: "linear-gradient(180deg,#f3efe3,#f8fafc)" }}><React.Suspense fallback={RD_WAIT}><MathReview onBack={hubBack} /></React.Suspense></div>;
+  if (hubPortal === "mr2") return <div style={{ minHeight: "100vh", background: "linear-gradient(180deg,#f3efe3,#f8fafc)" }}><React.Suspense fallback={RD_WAIT}><MathReview onBack={hubBack} api={{ ...meetApi(), maGet, maPut, className: maClassName }} /></React.Suspense></div>;
   if (hubPortal === "stats") return <div style={{ minHeight: "100vh", background: "linear-gradient(180deg,#f3efe3,#f8fafc)" }}><React.Suspense fallback={RD_WAIT}><SchoolStats api={meetApi()} onBack={hubBack} /></React.Suspense></div>;
   if (hubPortal === "visits") return <VisitsPublicPortal onBack={hubBack} />;
   if (hubPortal === "duty") return <DutyPublicPortal onBack={hubBack} />;

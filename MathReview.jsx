@@ -43,13 +43,23 @@ const CSS = `.mr{direction:rtl;font-family:'Noto Kufi Arabic','Tajawal','Segoe U
 function QImg({ q, zoom }) { const [, , , c, y, h] = q;
   return <div style={{ overflowX: zoom ? "auto" : "visible", borderRadius: 12 }}><div style={{ width: zoom ? "170%" : "100%" }}><div className="mr-img" style={{ paddingTop: `${(h / W) * 100}%` }}><img src={`/mr2-c${c}.webp`} alt={`السؤال ${q[0]}`} style={{ marginTop: `-${(y / W) * 100}%` }} decoding="async" /></div></div></div>; }
 
-export default function MathReview({ onBack }) {
+// متابعة الإدارة: school-cx-visit/g2/{sid} = {n, ck, first, last, cnt} • school-mr2-res/{sid} = {n, ck, at, d, ok, P:{رقم السؤال: الحرف}}
+const VIS = "school-cx-visit/g2", RES = "school-mr2-res";
+export default function MathReview({ onBack, api }) {
+  const [me, setMe] = useState(() => { try { return JSON.parse(sessionStorage.getItem("mr2-me") || "null"); } catch { return null; } }); const [nid, setNid] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [ch, setCh] = useState(1); const [mode, setMode] = useState("all"); const [P, setP] = useState(load); const [i, setI] = useState(0); const [zoom, setZoom] = useState(false); const [view, setView] = useState(() => { try { return location.hash.includes("hifz") ? "def" : "q"; } catch { return "q"; } }); const [hide, setHide] = useState(false); const [shown, setShown] = useState({}); const [lawOpen, setLawOpen] = useState(true);
   const all = useMemo(() => MR2_Q.filter(q => q[3] === ch), [ch]);
   const list = mode === "wrong" ? all.filter(q => P[q[0]] && P[q[0]] !== q[2]) : mode === "new" ? all.filter(q => !P[q[0]]) : all;
   const q = list[Math.min(i, list.length - 1)]; const ans = q ? P[q[0]] : null;
   useEffect(() => { setI(0); setShown({}); }, [ch, mode]);
   useEffect(() => { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch {} }, [ch]);
+  // دخول الطالب برقم الهوية + تسجيل الدخول والتقدم للإدارة
+  const find = async () => { setErr(""); const n = String(nid).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g, ""); if (n.length !== 10) { setErr("أدخل رقم هويتك كاملاً (١٠ أرقام)"); return; } setBusy(true); const x = await api.findNid(n).catch(() => null); setBusy(false); if (!x) { setErr("لم يُعثر عليك — تأكد من رقم الهوية"); return; }
+    const m = { sid: String(x.sid), name: x.name, ck: x.ck };
+    try { const [v, r] = await Promise.all([api.maGet(`${VIS}/${m.sid}`), api.maGet(`${RES}/${m.sid}`)]); const now = Date.now(); await api.maPut(`${VIS}/${m.sid}`, { n: m.name, ck: m.ck, first: (v && v.first) || now, last: now, cnt: ((v && v.cnt) || 0) + 1 });
+      if (r && r.P && typeof r.P === "object") { const N = { ...r.P, ...load() }; setP(N); store(N); } } catch {}
+    setMe(m); try { sessionStorage.setItem("mr2-me", JSON.stringify(m)); } catch {} };
+  useEffect(() => { if (!api || !me) return; const t = setTimeout(() => { const ok = MR2_Q.filter(x => P[x[0]] === x[2]).length, d = MR2_Q.filter(x => P[x[0]]).length; api.maPut(`${RES}/${me.sid}`, { n: me.name, ck: me.ck, at: Date.now(), d, ok, P }).catch(() => {}); }, 4000); return () => clearTimeout(t); }, [P, me]);
   const pick = L => { if (!q || ans) return; const N = { ...P, [q[0]]: L }; setP(N); store(N); };
   const reset = () => { if (!window.confirm("مسح إجاباتك في هذا الفصل والبدء من جديد؟")) return; const N = { ...P }; all.forEach(x => delete N[x[0]]); setP(N); store(N); setMode("all"); setI(0); };
   const st = n => { const Q = MR2_Q.filter(x => x[3] === n); const d = Q.filter(x => P[x[0]]); const ok = d.filter(x => P[x[0]] === x[2]).length; return { n: Q.length, d: d.length, ok }; };
@@ -59,6 +69,10 @@ export default function MathReview({ onBack }) {
     <div className="mr-hero">{onBack && <button className="mr-bk" onClick={onBack}>→ رجوع</button>}
       <h1>📘 مراجعة الرياضيات — الصف الثاني المتوسط</h1><p>الفصل الدراسي الأول ١٤٤٨هـ • ١٢٠ سؤالاً على نمط الاختبارات المركزية • الحل والشرح فور الإجابة</p>
       <span className="cr">بنك الأسئلة: إعداد الأستاذ علي الأسمري — جزاه الله خيراً</span></div>
+    {api && !me && <div className="mr-card" style={{ marginTop: 12, display: "grid", gap: 10 }}><b style={{ fontSize: 17, color: "#0b2d4a" }}>🪪 أدخل رقم هويتك لتبدأ المراجعة</b><div style={{ fontSize: 13, fontWeight: 700, color: "#64748b" }}>يُحفظ تقدمك وتطّلع عليه إدارة المدرسة ومعلمك للمتابعة والتشجيع.</div>
+      <div style={{ display: "flex", gap: 8 }}><input inputMode="numeric" maxLength={10} value={nid} onChange={e => setNid(e.target.value)} onKeyDown={e => e.key === "Enter" && find()} placeholder="١٠ أرقام" style={{ flex: 1, fontFamily: "inherit", fontSize: 18, fontWeight: 800, borderRadius: 14, border: "2px solid #cbd5e1", padding: "10px 12px", textAlign: "center", letterSpacing: 2 }} /><button disabled={busy} onClick={find} style={{ fontFamily: "inherit", fontWeight: 900, fontSize: 16, borderRadius: 14, border: 0, background: "#0b2d4a", color: "#fde68a", padding: "0 20px", cursor: "pointer" }}>{busy ? "⏳" : "دخول"}</button></div>{err && <b style={{ color: "#b91c1c" }}>{err}</b>}</div>}
+    {api && !me ? null : <>
+    {me && <div className="mr-card" style={{ marginTop: 12, display: "flex", gap: 10, alignItems: "center" }}><span style={{ width: 40, height: 40, borderRadius: "50%", display: "grid", placeItems: "center", background: "#15803d", color: "#fff", fontWeight: 900, fontSize: 18 }}>{String(me.name).trim()[0]}</span><div style={{ flex: 1 }}><b style={{ color: "#0b2d4a" }}>{me.name}</b><div style={{ fontSize: 12.5, fontWeight: 700, color: "#64748b" }}>{api && api.className ? api.className(me.ck) : ""} • حللت {ar(MR2_Q.filter(x => P[x[0]]).length)} من {ar(MR2_Q.length)} سؤالاً</div></div><button onClick={() => { setMe(null); try { sessionStorage.removeItem("mr2-me"); } catch {} }} style={{ fontFamily: "inherit", fontWeight: 900, borderRadius: 12, border: "1.5px solid #cbd5e1", background: "#fff", padding: "6px 12px", cursor: "pointer" }}>خروج</button></div>}
     <div className="mr-tab"><button className={view === "q" ? "on" : ""} onClick={() => setView("q")}>✍️ حل الأسئلة</button><button className={view === "def" ? "on" : ""} onClick={() => setView("def")}>📖 الحفظ: التعريفات والقوانين</button></div>
     <div className="mr-ch">{CH.map(x => { const s = st(x.n); return <button key={x.n} className={ch === x.n ? "on" : ""} onClick={() => setCh(x.n)}><b style={{ color: x.c }}>{x.ic} الفصل {ar(x.n)}</b><small>{x.t}</small><div className="mr-bar"><i style={{ width: `${s.d / s.n * 100}%`, background: x.c }} /></div><small>{ar(s.d)}/{ar(s.n)} • صحيح {ar(s.ok)}</small></button>; })}</div>
     {view === "def" ? <div className="mr-card">
@@ -83,6 +97,7 @@ export default function MathReview({ onBack }) {
         <div className="mr-dots">{list.map((x, k) => <button key={x[0]} className={`${P[x[0]] ? (P[x[0]] === x[2] ? "ok" : "no") : ""} ${k === i ? "cur" : ""}`} onClick={() => setI(k)}>{ar(x[0])}</button>)}</div></>}
       {S.d > 0 && <div className="mr-tip"><b>📊 نتيجتك في هذا الفصل:</b> {ar(S.ok)} من {ar(S.d)} ({ar(Math.round(S.ok / S.d * 100))}٪).{weak.length > 0 && <> راجع هذه الدروس: {weak.slice(0, 4).map(([k, n]) => `(${ar(k.replace("-", " – "))}) ${MR2_LES[k]}`).join("، ")}.</>} <button type="button" onClick={reset} style={{ fontFamily: "inherit", border: 0, background: "none", color: "#b91c1c", fontWeight: 900, cursor: "pointer", textDecoration: "underline" }}>البدء من جديد</button></div>}
     </div>}
-    {view === "q" && <div className="mr-tip">✏️ <b>نصيحة:</b> حلّ السؤال في ورقة أولاً ثم اختر الإجابة، واقرأ الشرح حتى لو أجبت صحيحاً. وأعد «أخطائي» حتى تصبح كلها صحيحة قبل الاختبار.</div>}
+    </>}
+    {view === "q" && (!api || me) && <div className="mr-tip">✏️ <b>نصيحة:</b> حلّ السؤال في ورقة أولاً ثم اختر الإجابة، واقرأ الشرح حتى لو أجبت صحيحاً. وأعد «أخطائي» حتى تصبح كلها صحيحة قبل الاختبار.</div>}
   </div>;
 }
