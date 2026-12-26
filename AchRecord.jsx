@@ -7,6 +7,7 @@
 // ═════════════════════════════════════════════════════════════════
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { cmdLoadAll, cmdCompute, cmdSkillAgg, cmdSkLbl, CMD_DEF, CMD_N } from "./Command.jsx";
+const StuLevels = React.lazy(() => import("./StuLevels.jsx"));
 
 const ACH_AT = { t: 0 };
 const NAVY = "#0b2545", GOLD = "#c9a227", N = { A: "school-ach", SG: "school-ach-sig", SN: "school-ach-snap" };
@@ -128,6 +129,7 @@ function gradeStats(recs) {
 
 export function AchRecord({ api, me = {}, admin }) {
   const year = hYear();
+  const [lvOpen, setLvOpen] = useState(false);
   const [names, setNames] = useState([]), [staffX, setStaffX] = useState([]), [pickO, setPickO] = useState(false), [snaps, setSnaps] = useState({}), [cmpW, setCmpW] = useState("");
   const [X, setX] = useState(null), [step, setStep] = useState(""), [err, setErr] = useState(""), [cfg, setCfg] = useState(null), [sig, setSig] = useState({}), [edit, setEdit] = useState(false), [pad, setPad] = useState(null), [msg, setMsg] = useState(""), [z, setZ] = useState(1);
   const wrap = useRef(null);
@@ -188,8 +190,10 @@ export function AchRecord({ api, me = {}, admin }) {
   const ST = { "": ["لم يبدأ", "#64748b", "#f1f5f9"], run: ["جارٍ", "#1d4ed8", "#dbeafe"], done: ["منفّذ", "#15803d", "#dcfce7"] };
   return <div className="ar-x"><style>{CSS}</style>
     <div className="ar-bar ar-noprint"><div style={{ flex: 1 }}><b>📚 سجل التحصيل الدراسي</b> <small>• يُحدّث تلقائيًا من نتائج الطلاب في الموقع • {nw(D.nStu, "طالب واحد", "طالبان", "طلاب", "طالبًا")}</small></div>
+      <button className="ar-btn" style={{ background: lvOpen ? "#0b2545" : undefined, color: lvOpen ? "#fde68a" : undefined }} onClick={() => setLvOpen(o => !o)}>🔎 جلسة مراجعة مستويات الطلاب</button>
       {admin && <button className="ar-btn" onClick={() => setEdit(e => !e)}>{edit ? "إغلاق الإعدادات" : "⚙️ فريق العمل والأهداف"}</button>}<button className="ar-btn g" onClick={doPrint}>🖨 طباعة السجل</button></div>
     {msg && <div className="ar-note ar-noprint" style={{ position: "sticky", top: 62, zIndex: 5 }}>{msg}</div>}
+    {lvOpen && <div className="ar-noprint" style={{ margin: "10px 0 16px" }}><React.Suspense fallback={<div style={{ textAlign: "center", padding: 20, fontWeight: 800 }}>⏳</div>}><StuLevels api={api} by={me.name} /></React.Suspense></div>}
     <div className="ar-nav ar-noprint">{sections.map(([k, l]) => <button key={k} onClick={() => go(k)}>{l}</button>)}</div>
     {edit && admin && <Settings cfg={cfg} goals={goalsAuto} onSave={saveCfg} names={names} staffX={staffX} />}
     <div ref={wrap} style={{ overflow: "hidden" }}><div id="ar-pages" className="ar-pages" style={{ zoom: z }}>
