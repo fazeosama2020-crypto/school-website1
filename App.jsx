@@ -12250,7 +12250,7 @@ function SchoolWebsiteInner() {
     { title:"المعلمون", icon:"👨‍🏫", color:"#7c3aed", ids:["duties","tvoice","plcr","classvisits","peerx","prepadm","teacherperfeval","perfresults","teachereval","prolicense","aiteacher","lessonprep","strategies"] },
     { title:"التواصل والإعلام", icon:"📣", color:"#db2777", ids:["meet","parentinbox","portals","announcements","messages","sms","broadcast","suggestions"] },
     { title:"الأنشطة والفعاليات", icon:"🎉", color:"#d97706", ids:["stumeet","stuvisits","activities","healthplan","gallery","meetings","committeemeeting"] },
-    { title:"التقارير والأدوات العامة", icon:"📊", color:"#475569", ids:["schoolstats","talent","voice","rasd","madrasati","execweek","rmtadm","report","surveys","circulars","circdaily","hfx","timetable","smarttt","lcover","sbsign","tint","ttnow","trash","schoolsetup","settings"] },
+    { title:"التقارير والأدوات العامة", icon:"📊", color:"#475569", ids:["schoolstats","talent","voice","rasd","dbm","madrasati","execweek","rmtadm","report","surveys","circulars","circdaily","hfx","timetable","smarttt","lcover","sbsign","tint","ttnow","trash","schoolsetup","settings"] },
   ];
   const navGroups = navGroupsAll.map(g => ({ ...g, ids: g.ids.filter(id => !admOff[id] && !admUi.hide.includes(id)) }));
   const admFavItems = admUi.fav.filter(id => pageById[id] && !admOff[id] && !admUi.hide.includes(id)).map(id => { const g = navGroupsAll.find(x => x.ids.includes(id)); return { id, ic: pageById[id].icon, label: pageById[id].label, c: g ? g.color : "#0b2545" }; });
