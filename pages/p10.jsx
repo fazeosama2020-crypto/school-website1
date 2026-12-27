@@ -3385,7 +3385,14 @@ function RmtSheet({ dk, L, time, ros, rec, me, locked, onClose, onSaved }) {
   const st = rmtStu(ros, L.ck, dk);
   const [m, setM] = useState(() => { const o = {}; Object.keys(ptObj(rec && rec.ab)).forEach(id => { o[id] = "a"; }); Object.keys(ptObj(rec && rec.lt)).forEach(id => { o[id] = "l"; }); return o; });
   const [busy, setBusy] = useState(false); const [q, setQ] = useState("");
-  const cyc = id => { if (locked) return; setM(x => { const v = x[id]; const n = { ...x }; if (!v) n[id] = "a"; else if (v === "a") n[id] = "l"; else delete n[id]; return n; }); };
+  // الوضع الأساسي: «p» الجميع حاضر (نضغط على الغائب) • «a» الجميع غائب (نضغط على الحاضر) — مفيد حين يحضر ٣–٥ طلاب فقط
+  const [base, setBase] = useState(() => st.length && Object.values(m).filter(v => v === "a").length > st.length / 2 ? "a" : "p");
+  const cyc = id => { if (locked) return; setM(x => { const v = x[id]; const n = { ...x };
+    if (base === "a") { if (v === "a") delete n[id]; else if (!v) n[id] = "l"; else n[id] = "a"; } // غائب ← حاضر ← متأخر ← غائب
+    else { if (!v) n[id] = "a"; else if (v === "a") n[id] = "l"; else delete n[id]; } // حاضر ← غائب ← متأخر ← حاضر
+    return n; }); };
+  const allP = () => { if (locked) return; setBase("p"); setM({}); };
+  const allA = () => { if (locked) return; setBase("a"); const o = {}; st.forEach(s => { o[s.id] = "a"; }); setM(o); };
   const nA = Object.values(m).filter(v => v === "a").length, nL = Object.values(m).filter(v => v === "l").length;
   const save = async () => { setBusy(true); const ab = {}, lt = {}; st.forEach(s => { if (m[s.id] === "a") ab[s.id] = s.name; if (m[s.id] === "l") lt[s.id] = s.name; });
     const d = new Date(); const r = { ti: L.ti != null ? L.ti : -1, tn: L.tn || "", s: L.s || "", by: me.name, at: Date.now(), tm: rmtHM(d.getHours() * 60 + d.getMinutes()), tot: st.length, ab, lt, ...(rec && rec.at ? { ed: (+rec.ed || 0) + 1 } : {}) };
@@ -3395,12 +3402,14 @@ function RmtSheet({ dk, L, time, ros, rec, me, locked, onClose, onSaved }) {
     <div className="rmt-hd"><div className="rmt-p" style={{ background: "rgba(255,255,255,.18)" }}>ح{maAr(L.p + 1)}</div><div style={{ flex: 1 }}><b style={{ fontSize: 16 }}>{maClassName(L.ck)}{L.s ? ` • ${L.s}` : ""}</b><div style={{ fontSize: 12.5, fontWeight: 800, opacity: .9 }}>الحصة {TT_ORD[L.p] || maAr(L.p + 1)}{time ? ` • ${rmtF(time[0])} – ${rmtF(time[1])}` : ""}{L.sub ? " • 🛡️ انتظار" : ""}</div></div><button className="rmt-b" onClick={onClose}>✕</button></div>
     {locked && <div className="rmt-card" style={{ borderColor: "#fde68a", background: "#fffbeb", fontWeight: 800, color: "#92400e" }}>🔒 اعتمدت الإدارة غياب هذا اليوم — للتعديل راجع وكيل المدرسة.</div>}
     {!st.length ? <div className="rmt-card" style={{ fontWeight: 900, color: "#64748b", textAlign: "center" }}>لا يوجد كشف طلاب لهذا الفصل — راجع الإدارة</div> : <>
-      <div style={{ fontSize: 13, fontWeight: 800, color: "#475569" }}>الجميع «حاضر» — اضغط على الطالب الغائب مرة (🔴 غائب)، ومرة ثانية إن دخل متأخراً (🟠 متأخر)، والثالثة تعيده حاضراً.</div>
+      {!locked && <div className="rmt-mode"><button type="button" className={base === "p" ? "on p" : ""} onClick={allP}>✅ الجميع حاضر<small>ثم اختر الغائبين</small></button><button type="button" className={base === "a" ? "on a" : ""} onClick={allA}>🔴 الجميع غائب<small>ثم اختر الحاضرين</small></button></div>}
+      <div style={{ fontSize: 13, fontWeight: 800, color: "#475569" }}>{base === "a" ? "الجميع «غائب» — اضغط على الطالب الحاضر مرة (✅ حاضر)، ومرة ثانية إن دخل متأخراً (🟠 متأخر)، والثالثة تعيده غائباً." : "الجميع «حاضر» — اضغط على الطالب الغائب مرة (🔴 غائب)، ومرة ثانية إن دخل متأخراً (🟠 متأخر)، والثالثة تعيده حاضراً."}</div>
+      <style>{`.rmt-mode{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rmt-mode button{font:inherit;font-weight:900;font-size:14px;border-radius:14px;padding:9px 6px;border:2px solid #e2e8f0;background:#fff;color:#334155;cursor:pointer;display:grid;gap:1px;line-height:1.35}.rmt-mode small{font-size:11px;font-weight:800;opacity:.75}.rmt-mode .on.p{border-color:#16a34a;background:#f0fdf4;color:#166534;box-shadow:0 0 0 3px #bbf7d0}.rmt-mode .on.a{border-color:#dc2626;background:#fef2f2;color:#991b1b;box-shadow:0 0 0 3px #fecaca}`}</style>
       <div className="flex gap-2 flex-wrap items-center"><span className="rmt-tag" style={{ background: "#dcfce7", color: "#166534" }}>✅ حاضر {maAr(st.length - nA - nL)}</span><span className="rmt-tag" style={{ background: "#fee2e2", color: "#991b1b" }}>🔴 غائب {maAr(nA)}</span><span className="rmt-tag" style={{ background: "#fef3c7", color: "#92400e" }}>🟠 متأخر {maAr(nL)}</span>
         {st.length > 12 && <input className="hd-in" style={{ flex: "1 1 140px", maxWidth: 220, padding: "4px 10px" }} value={q} onChange={e => setQ(e.target.value)} placeholder="🔎 بحث" />}
-        {!locked && Object.keys(m).length > 0 && <button className="rmt-b" style={{ marginInlineStart: "auto", padding: "4px 10px", fontSize: 12 }} onClick={() => setM({})}>↺ الكل حاضر</button>}</div>
+</div>
       <div className="rmt-st">{shown.map((s, i) => <button key={s.id} type="button" className={`rmt-s ${m[s.id] || ""}`} onClick={() => cyc(s.id)}><span><small style={{ opacity: .6 }}>{maAr(st.indexOf(s) + 1)}. </small>{s.name}</span><span>{m[s.id] === "a" ? "🔴" : m[s.id] === "l" ? "🟠" : "✅"}</span></button>)}</div>
-      {!locked && <button className="rmt-b pri" style={{ position: "sticky", bottom: 0, padding: 13, fontSize: 15 }} disabled={busy} onClick={save}>{busy ? "⏳ جاري الحفظ…" : `💾 ${rec && rec.at ? "حفظ التعديل" : "حفظ التحضير"} — غائب ${maAr(nA)}`}</button>}
+      {!locked && <button className="rmt-b pri" style={{ position: "sticky", bottom: 0, padding: 13, fontSize: 15 }} disabled={busy} onClick={save}>{busy ? "⏳ جاري الحفظ…" : `💾 ${rec && rec.at ? "حفظ التعديل" : "حفظ التحضير"} — حاضر ${maAr(st.length - nA)} • غائب ${maAr(nA)}`}</button>}
     </>}
   </div></div>;
 }
