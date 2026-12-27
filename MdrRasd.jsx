@@ -114,10 +114,10 @@ export function impBuild(D, dk, rows, map, names) { const P = {}; let ok = 0, no
 export function mxOf(rows) { for (let h = 0; h < Math.min(3, rows.length - 1); h++) { const H = rows[h] || []; if (H.some(x => /اسم الطالب|^\s*الطالب\s*$/.test(String(x || "")))) return null; const pc = H.map((x, c) => ({ c, p: String(x || "").length < 70 ? hdrP(x) : null })).filter(x => x.p != null); if (pc.length < 2) continue; pc.sort((a, b) => a.p - b.p).forEach((x, i) => { x.l = String(H[x.c] || "").split("|")[0].replace(/\d{1,2}:\d{2}.*/, "").replace(/^\s*الحص[ةه]\s*/, "").trim(); x.p = i; });
     const body = rows.slice(h + 1); const n = Math.max(...body.map(r => r.length)); let cc = -1, best = 0; for (let c = 0; c < n; c++) { if (pc.some(x => x.c === c)) continue; const k = body.filter(r => ckOf(r[c])).length; if (k > best) { best = k; cc = c; } }
     if (cc >= 0 && best >= 1) return { h, cc, pc }; } return null; }
-export function mxBuild(D, dk, rows, mx) { const P = {}; let ok = 0, no = 0; const miss = [];
+export function mxBuild(D, dk, rows, mx, at) { const P = {}; let ok = 0, no = 0; const miss = [];
   rows.slice(mx.h + 1).forEach(r => { const ck = ckOf(r[mx.cc]); if (!ck) return; mx.pc.forEach(({ c, p }) => { const cx = cellOf(r[c]); const v = cx && cx.st != null ? !!cx.st : stVal(r[c]); if (v == null) return; const s = D.slots.find(x => x.ck === ck && x.p === p); if (!s) { miss.push(`${r[mx.cc]} — الحصة ${PER[p] || p + 1}`); return; }
     P[`${NODE}/${dk}/${s.ck}_${s.p}`] = v ? { t: s.t, at: Date.now(), by: "m" } : { t: s.t, off: 1, at: Date.now(), by: "m" }; v ? ok++ : no++; }); });
-  P[`${MDR}/${dk}`] = mdrOf(rows, mx); return { P, ok, no, miss, tl: [] }; }
+  P[`${MDR}/${dk}`] = mdrOf(rows, mx, at); return { P, ok, no, miss, tl: [] }; }
 // 🎒 قوائم الطلاب الغائبين من مدرستي — قائمة (اسم • فصل • حالة • حصة) أو مصفوفة (طالب × حصص)
 const STU = "school-rasd-stu";
 const stOfS = v => { const t = nn(v); if (!t) return null; if (/^غ$|غائب|غياب|^غ\s/.test(t)) return "a"; if (/^ت$|متاخر|تاخر/.test(t)) return "l"; if (/مستاذن|استئذان|بعذر|معذور/.test(t)) return "e"; if (/^ح$|حاضر|حضر/.test(t)) return "p"; return null; };
@@ -134,7 +134,7 @@ const stuKey = o => (nn(o.n) + "_" + (o.ck || "x")).replace(/[.#$\[\]\/ ]/g, "_"
 export async function impAuto(api, dk, D) { const v = obj(await api.maGet(`${IMP}/${dk}`)); const names = [...new Set(D.slots.map(s => s.t))]; let n = 0, ok = 0, no = 0; const P = {};
   for (const [id, x] of Object.entries(v).sort((a, b) => (obj(a[1]).at || 0) - (obj(b[1]).at || 0))) { if (!x || x.applied) continue; const rows = arr(x.tables).flatMap(t => arr(t.rows).map(r => arr(r))); if (rows.length < 2) continue; const mx = mxOf(rows); let r;
     if (!mx) { const SU = stuParse(rows, x.page); if (SU.length) { const P2 = {}; SU.forEach(o => { P2[`${STU}/${dk}/${stuKey(o)}`] = { ...o, at: Date.now() }; }); Object.assign(P, P2); P[`${IMP}/${dk}/${id}`] = { at: x.at, page: x.page, applied: Date.now(), rows: rows.length, auto: 1, stu: SU.length }; n++; continue; } }
-    if (mx) r = mxBuild(D, dk, rows, mx); else { const m = guessCols(rows, names); if (!((m.t >= 0 || m.c >= 0) && m.s >= 0)) continue; r = impBuild(D, dk, rows, m, names); } if (!Object.keys(r.P).length) continue; Object.assign(P, r.P); ok += r.ok; no += r.no; n++;
+    if (mx) r = mxBuild(D, dk, rows, mx, x.at); else { const m = guessCols(rows, names); if (!((m.t >= 0 || m.c >= 0) && m.s >= 0)) continue; r = impBuild(D, dk, rows, m, names); } if (!Object.keys(r.P).length) continue; Object.assign(P, r.P); ok += r.ok; no += r.no; n++;
     P[`${IMP}/${dk}/${id}`] = { at: x.at, page: x.page, applied: Date.now(), rows: rows.length, auto: 1, ...(arr(x.kpi).length ? { kpi: arr(x.kpi) } : {}) }; }
   if (n) await api.fbPatch(P); return { n, ok, no }; }
 function ImpTab({ api, dk, D, R, setR, flash }) {
@@ -145,7 +145,7 @@ function ImpTab({ api, dk, D, R, setR, flash }) {
   const rows = src.flatMap(t => arr(t.rows).map(r => arr(r)));
   useEffect(() => { setMap(rows.length ? guessCols(rows, names) : null); setRes(null); }, [sel, paste.length, names.length]);
   const n = Math.max(0, ...rows.map(r => r.length)); const H = rows[0] || [];
-  const apply = async () => { const mx = mxOf(rows); if (!mx && (!map || (map.c < 0 && map.t < 0))) { flash("⚠️ حدّد عمود المعلم أو الفصل على الأقل"); return; } const { P, ok, no, miss, tl } = mx ? mxBuild(D, dk, rows, mx) : impBuild(D, dk, rows, map, names);
+  const apply = async () => { const mx = mxOf(rows); if (!mx && (!map || (map.c < 0 && map.t < 0))) { flash("⚠️ حدّد عمود المعلم أو الفصل على الأقل"); return; } const { P, ok, no, miss, tl } = mx ? mxBuild(D, dk, rows, mx, sel && sel !== "paste" ? obj((L || []).find(z => z.id === sel.split(":")[0])).at : 0) : impBuild(D, dk, rows, map, names);
     if (!Object.keys(P).length) { flash("⚠️ لم أطابق أي صف — راجع اختيار الأعمدة"); setRes({ ok, no, miss }); return; }
     await api.fbPatch(P); const nR = { ...R }; Object.entries(P).forEach(([k, v]) => { const kk = k.split("/").pop(); if (!k.includes("/_m/")) nR[kk] = v; else nR._m = { ...obj(nR._m), [kk]: v }; }); setR(nR);
     if (sel && sel !== "paste") { const id = sel.split(":")[0]; const x = (L || []).find(z => z.id === id); await api.maPut(`${IMP}/${dk}/${id}`, { at: x && x.at, page: x && x.page, applied: Date.now(), rows: rows.length, ...(x && arr(x.kpi).length ? { kpi: arr(x.kpi) } : {}) }); setL(l => l.map(z => z.id === id ? { ...z, applied: Date.now(), tables: [] } : z)); }
@@ -170,17 +170,17 @@ function ImpTab({ api, dk, D, R, setR, flash }) {
 // ════════ 🗂️ لوحة الرصد كما في مدرستي: الفصول × الحصص (المعلم • المادة • تم/لم يتم الرصد) + عرض المعلمين ════════
 const MDR = "school-rasd-mdr";
 const SUBJ = ["التربية البدنية والدفاع عن النفس", "القرآن الكريم والدراسات الإسلامية", "المهارات الحياتية والأسرية", "الدراسات الاجتماعية", "اللغة الإنجليزية", "اللغة العربية", "المهارات الرقمية", "التفكير الناقد", "التربية الفنية", "الرياضيات", "العلوم", "نشاط"];
-const ACT = /لم\s*يتم\s*الرصد|تم\s*الرصد|عرض\s*الحضور|رصد\s*الحضور|[✓✗…]/g;
-export function cellOf(v) { const t = String(v || "").trim(); if (!t) return null; const st = /لم\s*يتم|لم\s*ير?صد|غير\s*مرصود|✗/.test(t) ? 0 : /تم\s*الرصد|مرصود|✓/.test(t) ? 1 : null;
+const ACT = /لم\s*يتم\s*الرصد|تم\s*الرصد|عرض\s*الحضور|رصد\s*الحضور|رسائل\s*تع\S*\s*إرسالها\s*\(?[\d٠-٩]*\)?|[✓✗…●]/g;
+export function cellOf(v) { const t = String(v || "").trim(); if (!t) return null; const st = /لم\s*يتم|لم\s*ير?صد|غير\s*مرصود|✗/.test(t) ? 0 : /تم\s*الرصد|مرصود|✓|عرض\s*الحضور|تعذ/.test(t) ? 1 : /رصد\s*الحضور/.test(t) ? 0 : null; // «رسائل تعذّر إرسالها» تظهر مكان «تم الرصد» والحصة مرصودة
   let parts = t.split("|").map(x => x.replace(ACT, " ").replace(/\s+/g, " ").trim()).filter(Boolean); let tn = "", sub = "";
   if (parts.length >= 2) { tn = parts[0]; sub = parts.slice(1).join(" "); } else { const s = (parts[0] || ""); const k = SUBJ.find(x => nn(s).endsWith(nn(x))); if (k) { sub = k; tn = s.slice(0, s.length - k.length).trim(); } else tn = s; }
   if (st == null && !tn) return null; return { st, t: tn, s: sub }; }
 const hdrP = x => { const s = String(x || "").split("|")[0].replace(/\d{1,2}:\d{2}.*/, ""); return perOf(s); };
 const hdrTm = x => { const m = enD(x).match(/(\d{1,2}:\d{2})\s*([صم])?\s*-\s*(\d{1,2}:\d{2})\s*([صم])?/); return m ? `${m[1]} – ${m[3]}` : ""; };
 // من جدول مدرستي المصفوفة ← صورة اليوم كما في المنصة
-export function mdrOf(rows, mx) { const P = mx.pc.map(({ c, p, l }) => ({ p, c, l, tm: hdrTm(rows[mx.h][c]) })).sort((a, b) => a.p - b.p); const out = [];
+export function mdrOf(rows, mx, at) { const P = mx.pc.map(({ c, p, l }) => ({ p, c, l, tm: hdrTm(rows[mx.h][c]) })).sort((a, b) => a.p - b.p); const out = [];
   rows.slice(mx.h + 1).forEach(r => { const ck = ckOf(r[mx.cc]); if (!ck) return; const c = {}; P.forEach(({ c: ci, p }) => { const x = cellOf(r[ci]); if (x) c[p] = x; }); out.push({ ck, c }); });
-  out.sort((a, b) => a.ck.localeCompare(b.ck, "en", { numeric: true })); return { at: Date.now(), P: P.map(({ p, tm, l }) => ({ p, tm, l: l || "" })), rows: out }; }
+  out.sort((a, b) => a.ck.localeCompare(b.ck, "en", { numeric: true })); return { at: at || Date.now(), P: P.map(({ p, tm, l }) => ({ p, tm, l: l || "" })), rows: out }; }
 // احتياطي: من الجدول المدرسي ورصد الموقع إن لم تصل بيانات مدرستي
 function mdrFromT(D, R, dk, grace) { const ps = [...new Set(D.slots.map(s => s.p))].sort((a, b) => a - b); const m = {};
   D.slots.forEach(s => { const st = stOf(s, R, dk, grace); (m[s.ck] = m[s.ck] || {})[s.p] = { st: st === "ok" || st === "err" ? 1 : st === "miss" ? 0 : null, t: s.t, s: s.s, x: st, sub: s.sub }; });
