@@ -542,12 +542,17 @@ async function noorRead(f) { if (!window.XLSX) await new Promise((res, rej) => {
       let tel = pick(/جوال.*(ولي|الاب|الأب|والد)|(ولي|الاب|الأب|والد).*(جوال|هاتف|موبايل|اتصال)/); if (tel < 0) tel = pick(/جوال|هاتف|موبايل|رقم\s*الاتصال/);
       C = { nm, tel, cls: pick(/^الفصل$|الفصل|الشعبة/), gr: pick(/^الصف$|الصف|المرحلة/) }; h = i; break; }
     if (!C || C.tel < 0) return; cols = cols || [R[h][C.nm], R[h][C.tel]]; R.slice(h + 1).forEach(r => { const n = r[C.nm], t = telN(r[C.tel]); if (n && n.split(/\s+/).length >= 2) out.push({ n, t, cls: C.cls >= 0 ? r[C.cls] : "", gr: C.gr >= 0 ? r[C.gr] : "" }); }); });
+  // الصف: رمز نور (0730 / 0830 / 0930 ← أول / ثاني / ثالث متوسط) أو كلمة (الأول…) • الفصل: رقمه
+  const en = v => String(v || "").replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)); const codes = [...new Set(out.map(x => en(x.gr)).filter(v => /^\d{3,4}$/.test(v)))].sort();
+  out.forEach(x => { const v = en(x.gr), w = normN(x.gr); x.g = codes.length && codes.includes(v) ? codes.indexOf(v) + 1 : /الاول|اول/.test(w) ? 1 : /الثاني|ثاني/.test(w) ? 2 : /الثالث|ثالث/.test(w) ? 3 : 0; const c = en(x.cls).match(/\d+/); x.c = c ? +c[0] : 0; });
   return { L: out, cols }; }
-const tokN = s => normN(s).replace(/\s+بن\s+/g, " ").split(/\s+/).filter(Boolean);
+const tokN = s => String(s || "").replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/(^|\s)(عبد|ابو)\s+/g, "$1$2").replace(/(^|\s)(بن|ابن)(?=\s)/g, " ").split(/\s+/).filter(Boolean); // يُبقي المسافات: «عبد الله» = «عبدالله»، وتُحذف «بن»
 // مطابقة اسم الملصق مع ملف نور: كامل ← الأول والأخير وبقية الأسماء بالترتيب ← الأول والأخير (إن تفرّد)
 function noorMatch(rows, L) { const M = new Map(); const ix = L.map(x => ({ ...x, k: tokN(x.n) }));
   rows.forEach(S => S.forEach(x => { const k = tokN(x.name); if (!k.length) return; const sub = (a, b) => { let j = 0; for (const w of b) if (w === a[j]) j++; return j === a.length; };
-    let c = ix.filter(y => y.k.join(" ") === k.join(" ")); if (!c.length) c = ix.filter(y => y.k[0] === k[0] && y.k[y.k.length - 1] === k[k.length - 1] && sub(k, y.k)); if (c.length > 1) { const g = String(x.g || ""); const c2 = c.filter(y => !y.gr || normN(y.gr).includes(["", "الاول", "الثاني", "الثالث"][+g] || "@")); if (c2.length) c = c2; }
+    const [g0, c0] = String(x.ck || "").split("-").map(Number); const g = g0 || +x.g || 0; const inC = y => (!g || !y.g || y.g === g) && (!c0 || !y.c || y.c === c0);
+    const find = P => { let c = P.filter(y => y.k.join(" ") === k.join(" ")); if (!c.length) c = P.filter(y => y.k[0] === k[0] && y.k[y.k.length - 1] === k[k.length - 1] && sub(k, y.k)); if (!c.length && k.length >= 2) c = P.filter(y => y.k[0] === k[0] && sub(k.slice(0, 2), y.k) && y.k.slice(1).some(w => w === k[k.length - 1])); return c; };
+    let c = find(ix.filter(inC)); if (!c.length) c = find(ix.filter(y => !g || !y.g || y.g === g));
     if (c.length === 1 && c[0].t) M.set(x.sid || x.name, c[0].t); })); return M; }
 export function ljLabelsDoc(rows, o = {}) { const Z = LBL_SZ[o.sz] || LBL_SZ["24"]; const per = Z.c * Z.r; const tiny = Z.h < 25;
   const L = []; const only = o.only == null ? null : +o.only;
