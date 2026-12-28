@@ -4,7 +4,7 @@
 //          school-xplan-sig/{no}/{tid} = { img, at, n, r }   (يكتبه المعلم من رابط التوقيع)
 //          school-xplan-img/{id} = dataURL مضغوطة (تُحمّل عند فتح المعرض فقط)
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { xtHtml, XtTable } from "./XTable.jsx";
+import { xtHtml, XtTable, XT_DAYS, XT_KIND } from "./XTable.jsx";
 import BASE0 from "./ExamPlanData.json";
 import qrcode from "./qrgen.js";
 // محضر اجتماع المعلمين بشأن الاختبارات النهائية (يوقّعه جميع المعلمين — قائمة الحضور تُعبّأ تلقائياً)
@@ -262,11 +262,21 @@ export function ExamPlan({ api, ro = false, onBack, tab0 }) {
       const ok = await api.sigReqSend(x.n, { src: "xplan", key: `${f.no}_${tidOf(x.n)}`, title: `✍️ خطة الاختبارات: ${f.t}`, role: x.r || "عضو", by: "إدارة المدرسة", sigPath: `${NSIG}/${f.no}/${tidOf(x.n)}`, note0: `بناءً على خطة الاختبارات للفصل الدراسي ${cfg.term} ${cfg.year}هـ، صدر «${f.t}» (نموذج ${f.no}) وأنتم ${x.r ? `بصفة «${x.r}»` : "من أعضائه"}.\nنأمل الاطلاع على المهام والتوقيع بالعلم والالتزام.` });
       if (ok === false) miss++; else n++; } } setBusy(""); alert(`📨 أُرسل ${n} طلب توقيع${miss ? ` • تعذّر ${miss} (اسم غير موجود في بيانات المعلمين)` : ""}\nيصل كل عضو إشعار، ويوقّع من «رابط توقيع المعلمين» برقم هويته، ويظهر توقيعه في النموذج تلقائياً.`); };
   // ✍️ جلب تواقيع الأعضاء المحفوظة في الموقع (التعاميم/المناوبة) ووضعها في النماذج
-  const pullSigs = async fs => { if (!api.tSigs) { alert("غير متاح"); return; } setBusy("pull"); try { const S = await api.tSigs(); let put = 0; const miss = new Set(); const up = {};
-    for (const f of fs) { const { L } = signedOf(f); for (const x of L) { const k = tidOf(x.n); if (obj(obj(sigs[f.no])[k]).img) continue; const m = xpFind(S, x.n); if (!m) { miss.add(x.n); continue; }
-      const g = { img: m.img, at: Date.now(), n: x.n, r: x.r || "", src: "site" }; if (await api.maPut(`${NSIG}/${f.no}/${k}`, g) !== false) { (up[f.no] = up[f.no] || {})[k] = g; put++; } } }
+  const pullSigs = async (fs, quiet) => { if (!api.tSigs) { if (!quiet) alert("غير متاح"); return; } if (!quiet) setBusy("pull"); try {
+    const ok = v => typeof v === "string" && /^(data:image|https?:)/.test(v);
+    const [S1, cv, sg] = await Promise.all([api.tSigs().catch(() => []), api.maGet("school-cv-sig").catch(() => null), api.signs ? api.signs().catch(() => null) : null]);
+    const S = [...arr(S1)]; Object.values(obj(sigs)).forEach(F => Object.values(obj(F)).forEach(v => v && v.n && ok(v.img) && S.push({ n: v.n, img: v.img, at: v.at || 0 })));
+    Object.values(obj(cv)).forEach(v => v && v.n && ok(v.sig) && S.push({ n: v.n, img: v.sig, at: v.at || 0 }));
+    const G = obj(sg); const mgr = [G.mgr, obj(G.raw).mgr, sgn.mgr].find(ok) || ""; const pr = api.principal || "فازع عبدالله القرني";
+    const isPr = (n, r) => xpSame(n, pr) || (/فازع/.test(n) && /القرني/.test(n)) || (!String(n || "").trim() && /مدير المدرسة/.test(r || ""));
+    let put = 0; const miss = new Set(); const up = {};
+    for (const f of fs) { const { L } = signedOf(f); for (const x of L) { const k = tidOf(x.n); if (obj(obj(sigs[f.no])[k]).img) continue;
+      const img = isPr(x.n, x.r) && mgr ? mgr : (xpFind(S.filter(y => y.img), x.n) || {}).img; if (!img) { miss.add(x.n); continue; }
+      const g = { img, at: Date.now(), n: x.n, r: x.r || "", src: "site" }; if (await api.maPut(`${NSIG}/${f.no}/${k}`, g) !== false) { (up[f.no] = up[f.no] || {})[k] = g; put++; } } }
     setSigs(o => { const n = { ...o }; Object.entries(up).forEach(([no, v]) => { n[no] = { ...obj(n[no]), ...v }; }); return n; });
-    alert(`✅ وُضع ${put} توقيع من تواقيع الأعضاء المحفوظة في الموقع${miss.size ? `\n\n⚠️ لا يوجد توقيع محفوظ لـ ${miss.size}:\n${[...miss].slice(0, 40).join("، ")}\n\nيوقّعون من «رابط التوقيع» — يظهر لكل منهم ما فيه اسمه فقط.` : ""}`); } finally { setBusy(""); } };
+    if (quiet) { if (put) flash(`✍️ أُضيف تلقائياً ${ar(put)} توقيعاً من تواقيع الزملاء المحفوظة في النظام`); return; }
+    alert(`✅ وُضع ${put} توقيع من تواقيع الأعضاء المحفوظة في النظام (التعاميم، المناوبة، الزيارات الصفية، توقيع المدير، ونماذج الخطة الأخرى)${miss.size ? `\n\n⚠️ لا يوجد توقيع محفوظ لـ ${miss.size}:\n${[...miss].slice(0, 40).join("، ")}\n\nيوقّعون من «رابط التوقيع» — يظهر لكل منهم ما فيه اسمه فقط.` : ""}`); } finally { if (!quiet) setBusy(""); } };
+  useEffect(() => { if (ro || !D || !staff.length || window.__xpAutoPull) return; const t = setTimeout(() => { window.__xpAutoPull = 1; pullSigs(forms.filter(f => signedOf(f).L.length), true).catch(() => {}); }, 1500); return () => clearTimeout(t); }, [D, staff.length]);
   const loadImgs = async () => { const M = obj(obj(D).imgs); const ids = Object.keys(M).filter(id => !imgs[id]); if (!ids.length) return; const got = await Promise.all(ids.map(id => api.maGet(`${NIMG}/${id}`).catch(() => null))); setImgs(o => { const n = { ...o }; ids.forEach((id, i) => { if (got[i]) n[id] = got[i]; }); return n; }); };
   useEffect(() => { if (tab === "gal" && D) loadImgs(); }, [tab, D]);
   const addImgs = async files => { setBusy("img"); let n = 0; for (const fl of [...files].slice(0, 12)) { try { const d = await shrink(fl); const id = "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); if (await api.maPut(`${NIMG}/${id}`, d) === false) continue; await save(`imgs/${id}`, { t: fl.name.replace(/\.[^.]+$/, "").slice(0, 60), at: Date.now() }); setImgs(o => ({ ...o, [id]: d })); n++; } catch {} } setBusy(""); flash(`✅ أُضيفت ${n} صورة`); };
@@ -531,7 +541,7 @@ export function ljObservers(teachers, n, days, ps, per, exFor, seed = 0) { const
   return { out, cnt, avN }; }
 
 // 🏷️ ملصقات أرقام الجلوس — أوراق ملصقات A4 الجاهزة (تُثبّت على الطاولات)
-const LBL_SZ = { "10": { c: 2, r: 5, w: 105, h: 57, t: "١٠ ملصقات (٢×٥) — ١٠٥×٥٧ مم • DN-2610" }, "24": { c: 3, r: 8, w: 70, h: 37, t: "٢٤ ملصقاً (٣×٨) — ٧٠×٣٧ مم" }, "21": { c: 3, r: 7, w: 70, h: 42.3, t: "٢١ ملصقاً (٣×٧) — ٧٠×٤٢ مم" }, "14": { c: 2, r: 7, w: 105, h: 42.3, t: "١٤ ملصقاً (٢×٧) — ١٠٥×٤٢ مم" }, "40": { c: 4, r: 10, w: 52.5, h: 29.7, t: "٤٠ ملصقاً (٤×١٠) — ٥٢×٣٠ مم" }, "65": { c: 5, r: 13, w: 38.1, h: 21.2, t: "٦٥ ملصقاً (٥×١٣) — ٣٨×٢١ مم (رقم فقط)" } };
+const LBL_SZ = { "10t": { c: 2, r: 5, w: 99.06, h: 57, gx: 2.54, t: "١٠ ملصقات (٢×٥) — ٩٩٫٠٦×٥٧ مم • TW-2010" }, "10": { c: 2, r: 5, w: 105, h: 57, t: "١٠ ملصقات (٢×٥) — ١٠٥×٥٧ مم • DN-2610" }, "24": { c: 3, r: 8, w: 70, h: 37, t: "٢٤ ملصقاً (٣×٨) — ٧٠×٣٧ مم" }, "21": { c: 3, r: 7, w: 70, h: 42.3, t: "٢١ ملصقاً (٣×٧) — ٧٠×٤٢ مم" }, "14": { c: 2, r: 7, w: 105, h: 42.3, t: "١٤ ملصقاً (٢×٧) — ١٠٥×٤٢ مم" }, "40": { c: 4, r: 10, w: 52.5, h: 29.7, t: "٤٠ ملصقاً (٤×١٠) — ٥٢×٣٠ مم" }, "65": { c: 5, r: 13, w: 38.1, h: 21.2, t: "٦٥ ملصقاً (٥×١٣) — ٣٨×٢١ مم (رقم فقط)" } };
 // 📞 باركود الاتصال بولي الأمر: يُولَّد داخل المتصفح (لا يمر بأي خادم) ويُطبع رسماً متجهياً واضحاً
 const telN = v => { let d = String(v || "").replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, ""); if (d.startsWith("00966")) d = d.slice(5); else if (d.startsWith("966")) d = d.slice(3); if (d.startsWith("0")) d = d.slice(1); return /^5\d{8}$/.test(d) ? "+966" + d : ""; };
 const qrSvg = t => { try { const q = qrcode(0, "M"); q.addData(t); q.make(); const n = q.getModuleCount(), z = 2; let d = ""; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + z} ${r + z}h1v1h-1z`; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 2 * z} ${n + 2 * z}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`; } catch { return ""; } };
@@ -571,7 +581,7 @@ export function ljLabelsDoc(rows, o = {}) { const Z = LBL_SZ[o.sz] || LBL_SZ["24
   rows.forEach((S, i) => { if (only != null && only !== i) return; if (o.byG) { [1, 2, 3].forEach(g => { const G = S.filter(x => +x.g === g).sort((a, b) => a.seat - b.seat); if (!G.length) return; pad(); G.forEach(x => L.push({ ...x, lj: i + 1 })); }); return; } if (o.brk) pad(); S.forEach(x => L.push({ ...x, lj: i + 1 })); });
   for (let k = 0; k < (+o.skip || 0); k++) L.unshift(null);
   const pages = []; for (let k = 0; k < L.length; k += per) pages.push(L.slice(k, k + per));
-  const mt = Math.max(0, (297 - Z.r * Z.h) / 2) + (+o.dy || 0), ms = Math.max(0, (210 - Z.c * Z.w) / 2) + (+o.dx || 0);
+  const mt = Math.max(0, (297 - Z.r * Z.h) / 2) + (+o.dy || 0), ms = Math.max(0, (210 - Z.c * Z.w - (Z.c - 1) * (Z.gx || 0)) / 2) + (+o.dx || 0);
   const fs = Math.min(Z.h * 0.55, Z.w * 0.32);
   const qrOf = x => { const t = o.tel && o.tel.get(x.sid || x.name); return t ? qrSvg("tel:" + t) : ""; };
   const ljF = Z.h > 50 ? 5.4 : Math.min(4.2, Z.h * 0.105); // خط «لجنة» كبير وواضح
@@ -584,7 +594,7 @@ export function ljLabelsDoc(rows, o = {}) { const Z = LBL_SZ[o.sz] || LBL_SZ["24
   const cell = x => { const q = x && qrOf(x); if (!q) return cell0(x); if (tiny) return `<div class="lq"><div class="lb in"><div class="sn" style="font-size:${(fs * 0.85).toFixed(1)}mm">${ar(x.seat)}</div><div class="lj">لجنة ${ar(x.lj)}</div></div><div class="qr">${q}</div></div>`;
     return `<div class="lb"><div class="tp"><span class="sc">${esc(o.school || "")}</span><b>لجنة ( ${ar(x.lj)} )</b></div><div class="md"><div class="mc"><div class="sn" style="font-size:${Math.min(fs * 0.78, (Z.w - qs) * 0.3).toFixed(1)}mm">${ar(x.seat)}</div>${o.name !== false ? `<div class="nm2">${esc(x.name)}</div>` : ""}</div><div class="qr">${q}<i>📞 ولي الأمر</i></div></div><div class="bt"><span>${clsT(x)}</span><span>${esc(o.term || "")}</span></div></div>`; };
   const css = `@page{size:A4;margin:0}.lq{width:${Z.w}mm;height:${Z.h}mm;display:flex;flex-direction:row;align-items:center;overflow:hidden;${o.guide ? "outline:.2mm dashed #94a3b8;outline-offset:-.1mm;" : ""}}.lq .lb{flex:1;width:auto;min-width:0;outline:none}.md{flex:1;display:flex;align-items:center;gap:${Z.h > 50 ? 2.5 : 1.5}mm;min-height:0}.mc{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:${Z.h > 50 ? 1.5 : .8}mm}.nm2{font-size:${Math.min(Z.h > 50 ? 4.6 : 3.2, Z.h * 0.085).toFixed(2)}mm;font-weight:800;color:#0f172a;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tp .sc{overflow:hidden;text-overflow:ellipsis;min-width:0}.tp{align-items:center}.tp b{flex:none;font-weight:900;font-size:${ljF.toFixed(2)}mm;line-height:1.15;background:#0b2d4a;color:#fde68a;border-radius:1.4mm;padding:.2mm 1.6mm .5mm}.qr{width:${qs.toFixed(1)}mm;margin-inline-end:${tiny ? 1 : 0}mm;display:flex;flex-direction:column;align-items:center;flex:none}.qr svg{width:${qs.toFixed(1)}mm;height:${qs.toFixed(1)}mm;display:block}.qr i{font-style:normal;font-size:${Z.h > 50 ? 2.8 : 1.9}mm;font-weight:800;color:#475569;line-height:1}*{box-sizing:border-box;margin:0;padding:0}html,body{direction:rtl;font-family:Tajawal,"Segoe UI",Tahoma,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff}
-.pg{width:210mm;height:297mm;padding:${mt.toFixed(2)}mm ${ms.toFixed(2)}mm 0;display:grid;grid-template-columns:repeat(${Z.c},${Z.w}mm);grid-auto-rows:${Z.h}mm;page-break-after:always;break-after:page;overflow:hidden;direction:rtl}.pg:last-child{page-break-after:auto;break-after:auto}
+.pg{width:210mm;height:297mm;padding:${mt.toFixed(2)}mm ${ms.toFixed(2)}mm 0;display:grid;grid-template-columns:repeat(${Z.c},${Z.w}mm);column-gap:${Z.gx || 0}mm;grid-auto-rows:${Z.h}mm;page-break-after:always;break-after:page;overflow:hidden;direction:rtl}.pg:last-child{page-break-after:auto;break-after:auto}
 .lb{width:${Z.w}mm;height:${Z.h}mm;padding:${tiny ? 1 : 2.2}mm ${tiny ? 1.2 : 2.6}mm;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;text-align:center;overflow:hidden;${o.guide ? "outline:.2mm dashed #94a3b8;outline-offset:-.1mm;" : ""}}
 .lb .in{flex:1}.tp,.bt{display:flex;justify-content:space-between;gap:2mm;font-size:${tiny ? 2.2 : Math.min(Z.h > 50 ? 3.8 : 3, Z.h * 0.075).toFixed(2)}mm;font-weight:800;color:#0b2d4a;white-space:nowrap;overflow:hidden}.tp{border-bottom:.35mm solid #c9a227;padding-bottom:.6mm}.bt{color:#475569}
 .sn{font-weight:900;color:#0b2d4a;line-height:1;letter-spacing:.3mm}.nm{font-size:${Math.min(Z.h > 50 ? 5.2 : 3.6, Z.h * 0.095).toFixed(2)}mm;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lj{font-size:2.4mm;font-weight:800;color:#475569}
@@ -651,6 +661,8 @@ function SeatLookup({ D, api, cfg, onBack }) {
 .tk-p{margin:4px 14px 14px;border-radius:18px;background:linear-gradient(135deg,#ecfdf5,#f0fdfa);border:2px dashed #0f766e66;padding:12px;text-align:center}.tk-p small{color:#0f766e;font-weight:700;font-size:13px}.tk-p b{display:block;font-size:22px;color:#0f766e;line-height:1.5}
 .tk-cut{border-top:2px dashed #e2e8f0;margin:0 14px;position:relative}.tk-cut:before,.tk-cut:after{content:"";position:absolute;top:-13px;width:24px;height:24px;border-radius:50%;background:#f3efe3}.tk-cut:before{right:-27px}.tk-cut:after{left:-27px}
 .tk-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 16px}.tk-g div{background:#f8fafc;border-radius:14px;padding:8px;text-align:center}.tk-g small{display:block;color:#94a3b8;font-weight:700;font-size:12px}.tk-g b{color:#0b2d4a;font-size:14.5px}
+.tk-x{margin:0 14px 16px;border-radius:16px;overflow:hidden;border:1.5px solid #e2c56b}.tk-x h4{margin:0;background:linear-gradient(90deg,#0b2d4a,#13466f);color:#fde68a;font-size:14.5px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center}.tk-x h4 span{background:#c9a227;color:#0b2d4a;border-radius:99px;padding:1px 10px;font-size:12.5px}
+.tk-r{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid #f1f5f9}.tk-r:nth-child(odd){background:#fdf8e6}.tk-r i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-content:center;background:#0b2d4a;color:#fde68a;font-weight:700}.tk-r b{display:block;color:#0b2d4a;font-size:15.5px}.tk-r small{color:#64748b;font-weight:700;font-size:12px}.tk-r em{font-style:normal;font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 9px;color:#fff;white-space:nowrap}
 .sl-a{display:flex;gap:8px}.sl-a button{flex:1}.sl-a .w{background:#fff;color:#0b2d4a;border:2px solid #0b2d4a}
 .sl-n{background:#fffbeb;border:1px solid #fde68a;border-radius:16px;padding:12px;font-size:13.5px;font-weight:700;color:#713f12;line-height:2}
 @media print{.sl-f,.sl-a,.sl-n,.sl-bk{display:none!important}body{background:#fff!important}.tk{box-shadow:none}}`;
@@ -664,11 +676,12 @@ function SeatLookup({ D, api, cfg, onBack }) {
       <small style={{ color: "#94a3b8", textAlign: "center", fontWeight: 700 }}>🔒 لا يُحفظ رقم الهوية ولا يُرسل لأي جهة — يُطابَق ببصمته فقط</small></div>}
     {r && <><div className="tk"><div className="tk-t"><div className="no"><small>لجنة</small><b>{ar(r.i + 1)}</b></div><div style={{ minWidth: 0 }}><div className="nm">{r.name}</div><div className="cl">{r.cls}</div></div></div>
       <div className="tk-s"><small>🪑 رقم الجلوس</small><b>{ar(r.seat)}</b></div>
-      <div className="tk-p"><small>📍 مقر اللجنة</small><b>{r.hall}</b></div>
+      <div className="tk-p"><small>📍 مقر اللجنة (الدور والفصل)</small><b>{r.hall}</b></div>
       <div className="tk-cut" />
-      <div className="tk-g"><div><small>اللجنة</small><b>( {ar(r.i + 1)} )</b></div><div><small>بداية الاختبارات</small><b>{d0 ? `${dayAr(d0)} ${hij(d0)}` : "—"}</b></div></div></div>
+      <div className="tk-g"><div><small>اللجنة</small><b>( {ar(r.i + 1)} )</b></div><div><small>بداية الاختبار يومياً</small><b>٧:٣٠ صباحاً</b></div></div>
+      {(() => { const g = String(r.ck || "")[0]; const X = XT_DAYS.filter(d => d.x[g]); if (!X.length) return null; return <div className="tk-x"><h4>🗓️ جدول اختباراتك<span>{ar(X.length)} مواد</span></h4>{X.map((d, j) => { const [sb, kd] = d.x[g]; const K = XT_KIND[kd] || {}; const [y, m, dd] = String(d.h).split("/"); return <div className="tk-r" key={d.g}><i>{ar(j + 1)}</i><div><b>{sb}</b><small>{d.d} {ar(+dd)}/{ar(+m)}/{ar(y)}هـ</small></div><em style={{ background: K.c || "#0b2d4a" }}>{K.t || ""}</em></div>; })}</div>; })()}</div>
       <div className="sl-a"><button onClick={() => window.print()}>🖨️ طباعة / حفظ PDF</button><button className="w" onClick={() => { setR(null); setV(""); }}>🔄 طالب آخر</button></div>
-      <div className="sl-n">⏰ احضر قبل بداية الاختبار بـ ١٥ دقيقة على الأقل.<br />🪪 اجلس على المقعد الذي يحمل رقم جلوسك فقط.<br />📵 يُمنع إدخال الجوال والأوراق إلى قاعة الاختبار.<br />📸 احتفظ بلقطة شاشة لهذه البطاقة.</div></>}
+      <div className="sl-n">🕢 يبدأ الاختبار الساعة ٧:٣٠ صباحاً — احضر قبلها بـ ١٥ دقيقة على الأقل.<br />📲 يُعلَن وقت الانصراف لاحقاً عبر مجموعات التواصل.<br />🪪 اجلس على المقعد الذي يحمل رقم جلوسك فقط.<br />📵 يُمنع إدخال الجوال والأوراق إلى قاعة الاختبار.</div></>}
   </div>;
 }
 // رسالة واتساب لأولياء أمور فصل
