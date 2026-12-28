@@ -10,14 +10,15 @@ export const XT_SCHOOL = "متوسطة الأمير عبدالمجيد الأو�
 export const XT_KIND = {
   w: { t: "وزاري", sub: "منصة الوزارة", c: "#1d4ed8", bg: "#dbeafe", bd: "#93c5fd", ic: "🏛️" },
   m: { t: "مركزي", sub: "منصة تعليم جدة", c: "#b45309", bg: "#fef3c7", bd: "#fcd34d", ic: "🏢" },
+  s: { t: "مدرسي", sub: "من إعداد المدرسة", c: "#047857", bg: "#d1fae5", bd: "#6ee7b7", ic: "🏫" },
 };
 export const XT_GR = [["1", "الأول المتوسط"], ["2", "الثاني المتوسط"], ["3", "الثالث المتوسط"]];
 // الأيام: h = التاريخ الهجري، g = الميلادي، x = { الصف: [المادة، النوع] }
 export const XT_DAYS = [
-  { d: "الأحد", h: "1448/07/25", g: "2027-01-03", x: { 2: ["رياضيات", "m"], 3: ["رياضيات", "w"] } },
-  { d: "الاثنين", h: "1448/07/26", g: "2027-01-04", x: { 3: ["لغتي الخالدة", "w"] } },
-  { d: "الثلاثاء", h: "1448/07/27", g: "2027-01-05", x: { 2: ["علوم", "m"], 3: ["علوم", "w"] } },
-  { d: "الأربعاء", h: "1448/07/28", g: "2027-01-06", x: { 1: ["لغة إنجليزية", "m"], 3: ["لغة إنجليزية", "m"] } },
+  { d: "الأحد", h: "1448/07/25", g: "2027-01-03", x: { 1: ["رياضيات", "s"], 2: ["رياضيات", "m"], 3: ["رياضيات", "w"] } },
+  { d: "الاثنين", h: "1448/07/26", g: "2027-01-04", x: { 1: ["لغتي الخالدة", "s"], 2: ["لغتي الخالدة", "s"], 3: ["لغتي الخالدة", "w"] } },
+  { d: "الثلاثاء", h: "1448/07/27", g: "2027-01-05", x: { 1: ["علوم", "s"], 2: ["علوم", "m"], 3: ["علوم", "w"] } },
+  { d: "الأربعاء", h: "1448/07/28", g: "2027-01-06", x: { 1: ["لغة إنجليزية", "m"], 2: ["لغة إنجليزية", "s"], 3: ["لغة إنجليزية", "m"] } },
 ];
 export const XT_TIPS = [
   ["⏰", "الحضور المبكر", "الحضور إلى المدرسة مبكراً قبل بدء الاختبار بوقت كافٍ، والالتزام التام بالمواعيد المحددة في الجدول."],
@@ -63,7 +64,7 @@ const CSS = `.xt{direction:rtl;font-family:'Noto Kufi Arabic','Tajawal','Segoe U
 @media print{ .xt .xt-tb td{height:50px;padding:5px}.xt-tp li{font-size:12px;line-height:1.6}.xt-tp ol{gap:3px 12px}.xt-lg{margin:6px 0 2px}.xt-tp{margin-top:8px}} .xt .xt-tb td{line-height:1.5;font-weight:700} .xt .xt-tb td.xt-dt{white-space:nowrap}`;
 export function xtHtml(opt = {}) { const term = opt.term || "الأول", year = opt.year || "1448";
   const cell = (g, day) => { const v = day.x[g]; if (!v) return `<span class="xt-no">—</span>`; const K = XT_KIND[v[1]]; return `<div class="xt-c" style="background:${K.bg};border-color:${K.bd};color:${K.c}"><b>${esc(v[0])}</b><span style="background:${K.c}">${K.ic} ${K.t}<em class="sb"> — ${K.sub}</em></span></div>`; };
-  return `<style>${CSS}</style><div class="xt">${opt.bare ? "" : `<div class="xt-hd"><span class="sc">${esc(opt.school || XT_SCHOOL)}</span><h2>جدول الاختبارات النهائية — الفصل الدراسي ${esc(term)} للعام الدراسي ${ar(year)}هـ</h2><p>الاختبارات الوزارية والمركزية للمرحلة المتوسطة</p></div>`}
+  return `<style>${CSS}</style><div class="xt">${opt.bare ? "" : `<div class="xt-hd"><span class="sc">${esc(opt.school || XT_SCHOOL)}</span><h2>جدول الاختبارات النهائية — الفصل الدراسي ${esc(term)} للعام الدراسي ${ar(year)}هـ</h2><p>الاختبارات الوزارية والمركزية والمدرسية للمرحلة المتوسطة</p></div>`}
   <table class="xt-tb"><thead><tr><th class="cd">التاريخ</th><th class="cy">اليوم</th>${XT_GR.map(([, n]) => `<th class="g">${n}</th>`).join("")}</tr></thead><tbody>
   ${XT_DAYS.map(day => `<tr><td class="xt-dt">${hTxt(day.h)}<span class="sm">${gTxt(day.g)}</span></td><td class="xt-dy">${day.d}</td>${XT_GR.map(([g]) => `<td>${cell(g, day)}</td>`).join("")}</tr>`).join("")}</tbody></table>
   <div class="xt-lg">${Object.values(XT_KIND).map(K => `<span style="background:${K.bg};border-color:${K.bd};color:${K.c}">${K.ic} ${K.t}: ${K.sub}</span>`).join("")}</div>
