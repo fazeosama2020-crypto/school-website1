@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { xtHtml, XtTable } from "./XTable.jsx";
 import BASE0 from "./ExamPlanData.json";
+import qrcode from "./qrgen.js";
 // محضر اجتماع المعلمين بشأن الاختبارات النهائية (يوقّعه جميع المعلمين — قائمة الحضور تُعبّأ تلقائياً)
 export const MEET_NO = 51;
 const MEET = { no: MEET_NO, tag: "محضر اجتماع", t: "محضر اجتماع منسوبي المدرسة بشأن الاختبارات النهائية للفصل الدراسي الأول", b: [
@@ -530,6 +531,24 @@ export function ljObservers(teachers, n, days, ps, per, exFor, seed = 0) { const
 
 // 🏷️ ملصقات أرقام الجلوس — أوراق ملصقات A4 الجاهزة (تُثبّت على الطاولات)
 const LBL_SZ = { "24": { c: 3, r: 8, w: 70, h: 37, t: "٢٤ ملصقاً (٣×٨) — ٧٠×٣٧ مم" }, "21": { c: 3, r: 7, w: 70, h: 42.3, t: "٢١ ملصقاً (٣×٧) — ٧٠×٤٢ مم" }, "14": { c: 2, r: 7, w: 105, h: 42.3, t: "١٤ ملصقاً (٢×٧) — ١٠٥×٤٢ مم" }, "40": { c: 4, r: 10, w: 52.5, h: 29.7, t: "٤٠ ملصقاً (٤×١٠) — ٥٢×٣٠ مم" }, "65": { c: 5, r: 13, w: 38.1, h: 21.2, t: "٦٥ ملصقاً (٥×١٣) — ٣٨×٢١ مم (رقم فقط)" } };
+// 📞 باركود الاتصال بولي الأمر: يُولَّد داخل المتصفح (لا يمر بأي خادم) ويُطبع رسماً متجهياً واضحاً
+const telN = v => { let d = String(v || "").replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, ""); if (d.startsWith("00966")) d = d.slice(5); else if (d.startsWith("966")) d = d.slice(3); if (d.startsWith("0")) d = d.slice(1); return /^5\d{8}$/.test(d) ? "+966" + d : ""; };
+const qrSvg = t => { try { const q = qrcode(0, "M"); q.addData(t); q.make(); const n = q.getModuleCount(), z = 2; let d = ""; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + z} ${r + z}h1v1h-1z`; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 2 * z} ${n + 2 * z}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`; } catch { return ""; } };
+// ملف نور: يُقرأ في الجهاز فقط (لا يُحفظ في الموقع) — أعمدة الاسم وجوال ولي الأمر والفصل تُكتشف تلقائياً
+async function noorRead(f) { if (!window.XLSX) await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  const wb = window.XLSX.read(await f.arrayBuffer()); const out = []; let cols = null;
+  wb.SheetNames.forEach(sn => { const R = window.XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: false, defval: "" }).map(r => r.map(c => String(c ?? "").trim())); let h = -1, C = null;
+    for (let i = 0; i < Math.min(R.length, 15); i++) { const r = R[i]; const nm = r.findIndex(c => /اسم\s*الطالب|^الاسم$|^اسم$|الاسم\s*الرباعي|اسم الطالب رباعي/.test(c)); if (nm < 0) continue; const pick = rx => r.findIndex(c => rx.test(c));
+      let tel = pick(/جوال.*(ولي|الاب|الأب|والد)|(ولي|الاب|الأب|والد).*(جوال|هاتف|موبايل|اتصال)/); if (tel < 0) tel = pick(/جوال|هاتف|موبايل|رقم\s*الاتصال/);
+      C = { nm, tel, cls: pick(/^الفصل$|الفصل|الشعبة/), gr: pick(/^الصف$|الصف|المرحلة/) }; h = i; break; }
+    if (!C || C.tel < 0) return; cols = cols || [R[h][C.nm], R[h][C.tel]]; R.slice(h + 1).forEach(r => { const n = r[C.nm], t = telN(r[C.tel]); if (n && n.split(/\s+/).length >= 2) out.push({ n, t, cls: C.cls >= 0 ? r[C.cls] : "", gr: C.gr >= 0 ? r[C.gr] : "" }); }); });
+  return { L: out, cols }; }
+const tokN = s => normN(s).replace(/\s+بن\s+/g, " ").split(/\s+/).filter(Boolean);
+// مطابقة اسم الملصق مع ملف نور: كامل ← الأول والأخير وبقية الأسماء بالترتيب ← الأول والأخير (إن تفرّد)
+function noorMatch(rows, L) { const M = new Map(); const ix = L.map(x => ({ ...x, k: tokN(x.n) }));
+  rows.forEach(S => S.forEach(x => { const k = tokN(x.name); if (!k.length) return; const sub = (a, b) => { let j = 0; for (const w of b) if (w === a[j]) j++; return j === a.length; };
+    let c = ix.filter(y => y.k.join(" ") === k.join(" ")); if (!c.length) c = ix.filter(y => y.k[0] === k[0] && y.k[y.k.length - 1] === k[k.length - 1] && sub(k, y.k)); if (c.length > 1) { const g = String(x.g || ""); const c2 = c.filter(y => !y.gr || normN(y.gr).includes(["", "الاول", "الثاني", "الثالث"][+g] || "@")); if (c2.length) c = c2; }
+    if (c.length === 1 && c[0].t) M.set(x.sid || x.name, c[0].t); })); return M; }
 export function ljLabelsDoc(rows, o = {}) { const Z = LBL_SZ[o.sz] || LBL_SZ["24"]; const per = Z.c * Z.r; const tiny = Z.h < 25;
   const L = []; const only = o.only == null ? null : +o.only;
   rows.forEach((S, i) => { if (only != null && only !== i) return; if (o.brk && L.length % per) while (L.length % per) L.push(null); S.forEach(x => L.push({ ...x, lj: i + 1 })); });
@@ -537,9 +556,12 @@ export function ljLabelsDoc(rows, o = {}) { const Z = LBL_SZ[o.sz] || LBL_SZ["24
   const pages = []; for (let k = 0; k < L.length; k += per) pages.push(L.slice(k, k + per));
   const mt = Math.max(0, (297 - Z.r * Z.h) / 2) + (+o.dy || 0), ms = Math.max(0, (210 - Z.c * Z.w) / 2) + (+o.dx || 0);
   const fs = Math.min(Z.h * 0.55, Z.w * 0.32);
-  const cell = x => !x ? `<div class="lb e"></div>` : tiny ? `<div class="lb"><div class="sn" style="font-size:${fs.toFixed(1)}mm">${ar(x.seat)}</div><div class="lj">لجنة ${ar(x.lj)}</div></div>`
+  const qrOf = x => { const t = o.tel && o.tel.get(x.sid || x.name); return t ? qrSvg("tel:" + t) : ""; };
+  const qs = Math.max(10, Math.min(Z.h - (tiny ? 2.4 : 4.6), Z.w * (tiny ? 0.46 : 0.36)));
+  const cell0 = x => !x ? `<div class="lb e"></div>` : tiny ? `<div class="lb"><div class="sn" style="font-size:${fs.toFixed(1)}mm">${ar(x.seat)}</div><div class="lj">لجنة ${ar(x.lj)}</div></div>`
     : `<div class="lb"><div class="tp"><span>${esc(o.school || "")}</span><span>لجنة ( ${ar(x.lj)} )</span></div><div class="sn" style="font-size:${(fs * 0.78).toFixed(1)}mm">${ar(x.seat)}</div>${o.name !== false ? `<div class="nm">${esc(x.name)}</div>` : ""}<div class="bt"><span>${GR[x.g] || ""}${o.cls && x.cls ? " • " + esc(x.cls) : ""}</span><span>${esc(o.term || "")}</span></div></div>`;
-  const css = `@page{size:A4;margin:0}*{box-sizing:border-box;margin:0;padding:0}html,body{direction:rtl;font-family:Tajawal,"Segoe UI",Tahoma,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff}
+  const cell = x => { const h = cell0(x); const q = x && qrOf(x); return q ? `<div class="lq">${h.replace('class="lb"', 'class="lb in"')}<div class="qr">${q}<i>${tiny ? "" : "ولي الأمر"}</i></div></div>` : h; };
+  const css = `@page{size:A4;margin:0}.lq{width:${Z.w}mm;height:${Z.h}mm;display:flex;flex-direction:row;align-items:center;overflow:hidden;${o.guide ? "outline:.2mm dashed #94a3b8;outline-offset:-.1mm;" : ""}}.lq .lb{flex:1;width:auto;min-width:0;outline:none}.qr{width:${qs.toFixed(1)}mm;margin-inline-end:${tiny ? 1 : 2}mm;display:flex;flex-direction:column;align-items:center;flex:none}.qr svg{width:${qs.toFixed(1)}mm;height:${qs.toFixed(1)}mm;display:block}.qr i{font-style:normal;font-size:1.9mm;font-weight:800;color:#475569;line-height:1}*{box-sizing:border-box;margin:0;padding:0}html,body{direction:rtl;font-family:Tajawal,"Segoe UI",Tahoma,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff}
 .pg{width:210mm;height:297mm;padding:${mt.toFixed(2)}mm ${ms.toFixed(2)}mm 0;display:grid;grid-template-columns:repeat(${Z.c},${Z.w}mm);grid-auto-rows:${Z.h}mm;page-break-after:always;break-after:page;overflow:hidden;direction:rtl}.pg:last-child{page-break-after:auto;break-after:auto}
 .lb{width:${Z.w}mm;height:${Z.h}mm;padding:${tiny ? 1 : 2.2}mm ${tiny ? 1.2 : 2.6}mm;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;text-align:center;overflow:hidden;${o.guide ? "outline:.2mm dashed #94a3b8;outline-offset:-.1mm;" : ""}}
 .lb .in{flex:1}.tp,.bt{display:flex;justify-content:space-between;gap:2mm;font-size:${tiny ? 2.2 : Math.min(3, Z.h * 0.075).toFixed(2)}mm;font-weight:800;color:#0b2d4a;white-space:nowrap;overflow:hidden}.tp{border-bottom:.35mm solid #c9a227;padding-bottom:.6mm}.bt{color:#475569}
@@ -581,6 +603,7 @@ function LjTab({ api, D, save, ro, ctx, print, staff, flash, TT }) {
   const [hl, setHl] = useState(() => arr(obj(D.lj).halls)); const [sd, setSd] = useState({ size: "A4", only: "" }); const [wq, setWq] = useState(""); const [hOpen, setHOpen] = useState(() => !arr(obj(D.lj).halls).some(Boolean));
   const [lb, setLb] = useState(() => { try { return { sz: "24", only: "", skip: 0, brk: true, name: true, cls: true, guide: false, dx: 0, dy: 0, ...JSON.parse(localStorage.getItem("xp-lbl") || "{}") }; } catch { return { sz: "24", only: "", skip: 0, brk: true, name: true, cls: true, guide: false, dx: 0, dy: 0 }; } });
   const setL = v => { const n = { ...lb, ...v }; setLb(n); try { localStorage.setItem("xp-lbl", JSON.stringify(n)); } catch {} };
+  const [noor, setNoor] = useState(null); // { L, cols, f } في الذاكرة فقط — لا يُحفظ
   const cm = arr(L0.cm).map(arr); const obs = obj(L0.obs); const days = examDays(ctx.cfg.start, +L0.days || cfg.days);
   const tch = arr(staff).filter(x => x && x.n && (x.g === "tch" || /معلم/.test(x.j || ""))).map(x => x.n);
   const pool = tch.filter(n => !cfg.ex.includes(n)); const cnName = ck => api.className ? api.className(ck) : ck;
@@ -639,7 +662,9 @@ function LjTab({ api, D, save, ro, ctx, print, staff, flash, TT }) {
       {open != null && rows[open] && <div style={{ display: "grid", gap: 8 }}>{!ro && <div><button className="xp-b g s" onClick={() => print([sheetOf(open)], `سجل اللجنة ${open + 1}`)}>🖨️ طباعة سجل اللجنة ( {ar(open + 1)} )</button></div>}<div className="xp-sheet"><div dangerouslySetInnerHTML={{ __html: sheetOf(open) }} /></div></div>}
       {!ro && (() => { const Z = LBL_SZ[lb.sz] || LBL_SZ["24"]; const per = Z.c * Z.r; const R2 = rows.map(S => S.map(x => ({ ...x, cls: cnName(x.ck) }))); const sel = lb.only === "" ? R2 : [R2[+lb.only] || []]; const nL = sel.reduce((a, S) => a + S.length, 0);
         const nP = lb.brk ? sel.reduce((a, S) => a + Math.ceil(S.length / per), 0) : Math.ceil((nL + (+lb.skip || 0)) / per);
-        const doc = () => ljLabelsDoc(R2, { ...lb, only: lb.only === "" ? null : +lb.only, school: ctx.school || "متوسطة الأمير عبدالمجيد الأولى", term: `الفصل الأول ${ar(ctx.cfg.year || "1448")}هـ` });
+        const TM = noor && noor.L ? noorMatch(R2, noor.L) : null; const nT = TM ? sel.reduce((a, S) => a + S.filter(x => TM.has(x.sid || x.name)).length, 0) : 0; const miss = TM ? sel.flat().filter(x => !TM.has(x.sid || x.name)) : [];
+        const doc = () => ljLabelsDoc(R2, { ...lb, only: lb.only === "" ? null : +lb.only, school: ctx.school || "متوسطة الأمير عبدالمجيد الأولى", term: `الفصل الأول ${ar(ctx.cfg.year || "1448")}هـ`, tel: TM });
+        const pickNoor = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; setNoor({ busy: 1 }); try { const r = await noorRead(f); setNoor(r.L.length ? { ...r, f: f.name } : { err: "لم أجد في الملف عمود «اسم الطالب» وعمود «جوال ولي الأمر»" }); } catch { setNoor({ err: "تعذّر قراءة الملف — احفظه من نور بصيغة Excel ثم أعد المحاولة" }); } };
         const go = () => { const h = doc(); if (api.print) api.print(h); else { const w = window.open("", "_blank"); if (w) { w.document.write(h); w.document.close(); } } };
         const ex = R2[0] && R2[0][0]; const T = (k, l, v) => <label style={{ display: "inline-flex", gap: 5, alignItems: "center", fontWeight: 800, fontSize: 13 }}><input type="checkbox" checked={!!lb[k]} onChange={e => setL({ [k]: e.target.checked })} />{l}</label>;
         return <div className="xp-card"><div className="xp-h">🏷️ ملصقات أرقام الجلوس<span className="xp-pill" style={{ background: "#fdf8e6", color: "#0b2d4a" }}>{ar(nL)} ملصقاً • {ar(nP)} ورقة</span></div>
@@ -652,7 +677,14 @@ function LjTab({ api, D, save, ro, ctx, print, staff, flash, TT }) {
           {ex && <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}><div style={{ width: Z.w * 3.2, height: Z.h * 3.2, border: "1.5px dashed #94a3b8", borderRadius: 8, background: "#fff", padding: 8, display: "flex", flexDirection: "column", justifyContent: "space-between", textAlign: "center" }}>
             {Z.h < 25 ? <><b style={{ fontSize: Math.min(Z.h, Z.w * 0.6) * 1.6, color: "#0b2d4a", lineHeight: 1 }}>{ar(ex.seat)}</b><small style={{ fontWeight: 800, color: "#475569" }}>لجنة ١</small></> : <><div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5, fontWeight: 800, color: "#0b2d4a", borderBottom: "1.5px solid #c9a227" }}><span>{ctx.school || "متوسطة الأمير عبدالمجيد الأولى"}</span><span>لجنة ( ١ )</span></div><b style={{ fontSize: Math.min(Z.h, Z.w * 0.4) * 1.4, color: "#0b2d4a", lineHeight: 1 }}>{ar(ex.seat)}</b>{lb.name && <b style={{ fontSize: 12.5 }}>{ex.name}</b>}<div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5, fontWeight: 800, color: "#475569" }}><span>{GR[ex.g]}{lb.cls ? " • " + ex.cls : ""}</span><span>الفصل الأول {ar(ctx.cfg.year || "1448")}هـ</span></div></>}</div>
             <div style={{ fontSize: 12.5, fontWeight: 700, color: "#64748b", maxWidth: 380, lineHeight: 1.8 }}>معاينة ملصق. اطبع أولاً على ورق عادي مع «خطوط إرشادية» وضعه فوق ورقة الملصقات أمام الضوء؛ إن انزاح عدّل «ضبط الطابعة». عند الطباعة اختر: الحجم الفعلي (100٪) وبلا هوامش.</div></div>}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}><button className="xp-b g" disabled={!nL} onClick={go}>🖨️ طباعة الملصقات</button></div></div>; })()}
+          <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 12, border: "1.5px solid #c9a227", background: "#fffdf5" }}>
+            <div style={{ fontWeight: 900, color: "#0b2d4a" }}>📞 باركود الاتصال بولي الأمر <small style={{ fontWeight: 700, color: "#64748b" }}>— يمسحه المشرف بكاميرا الجوال عند غياب الطالب فيظهر زر الاتصال بوالده مباشرة</small></div>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}><label className="xp-b" style={{ cursor: "pointer" }}>📥 اختر ملف نور (Excel)<input type="file" accept=".xlsx,.xls,.csv" onChange={pickNoor} style={{ display: "none" }} /></label>
+              {noor && noor.busy && <span style={{ fontWeight: 800, color: "#64748b" }}>⏳ جارٍ القراءة…</span>}{noor && noor.err && <span style={{ fontWeight: 800, color: "#b91c1c" }}>⚠️ {noor.err}</span>}
+              {TM && <span style={{ fontWeight: 900, color: nT === nL ? "#166534" : "#92400e" }}>{noor.f}: طوبق {ar(nT)} من {ar(nL)} طالباً</span>}{TM && <button className="xp-b" onClick={() => setNoor(null)}>✕ إزالة</button>}</div>
+            {TM && miss.length > 0 && <details style={{ marginTop: 6, fontSize: 12.5, fontWeight: 700, color: "#92400e" }}><summary style={{ cursor: "pointer" }}>بلا باركود ({ar(miss.length)}): لم يُطابق الاسم أو لا يوجد جوال صحيح</summary><div style={{ lineHeight: 1.9 }}>{miss.map(x => x.name).join("، ")}</div></details>}
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: "#64748b", marginTop: 6, lineHeight: 1.8 }}>🔒 الملف يُقرأ في جهازك فقط ولا يُرفع للموقع، ويُمسح عند إغلاق الصفحة. يحمل الباركود رقم الجوال فقط (لا رقم الهوية)، وأي جوال يستطيع قراءته — اجمع الملصقات بعد نهاية الاختبارات.</div></div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}><button className="xp-b g" disabled={!nL} onClick={go}>🖨️ طباعة الملصقات{TM && nT ? " مع الباركود" : ""}</button></div></div>; })()}
       {!ro && (() => { const hall = i => (hl[i] || "").trim() || `القاعة ( ${ar(i + 1)} )`; const R2 = rows.map(S => S.map(x => ({ ...x, cls: cnName(x.ck) })));
         const optS = { school: ctx.school || "متوسطة الأمير عبدالمجيد الأولى", term: `الفصل الدراسي ${(ctx.cfg || {}).term || "الأول"} ${ar((ctx.cfg || {}).year || "1448")}هـ`, logo: api.moeLogo, halls: rows.map((_, i) => hall(i)) };
         const go = () => { const h = ljSeatDoc(R2, { ...optS, size: sd.size, only: sd.only === "" ? null : +sd.only }); const w = window.open("", "_blank"); if (w) { w.document.write(h + `<script>setTimeout(()=>print(),900)<\/script>`); w.document.close(); } else if (api.print) api.print(h); };
