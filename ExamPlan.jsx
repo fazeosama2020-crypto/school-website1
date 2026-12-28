@@ -82,10 +82,11 @@ function CorrBuilder({ TT, staff, formsAll, save, flash, sendSig, pullSigs, busy
   const [S, setS] = useState(init); const [open, setOpen] = useState(true);
   const up = (i, fn) => setS(o => o.map((x, j) => (j === i ? fn({ ...x, L: x.L.map(y => ({ ...y })) }) : x)));
   const made = CORR.filter(c => formsAll.some(f => f.no === c.no));
-  const build = async () => { let n = 0; for (const [i, c] of CORR.entries()) { const x = S[i]; const L = x.L.filter(y => y.n.trim()); if (!x.chair.trim() && !L.length) continue;
+  const build = async () => { let n = 0; const built = []; for (const [i, c] of CORR.entries()) { const x = S[i]; const L = x.L.filter(y => y.n.trim()); if (!x.chair.trim() && !L.length) continue;
       const rows = [["م", "أعضاء اللجنة", "الصفة", "المهمة", "توقيعه"], ["1", x.chair.trim(), "رئيساً", x.ct || "الإشراف والتدقيق", ""], ...L.map((y, j) => [String(j + 2), y.n.trim(), "عضواً", y.task || "مصحح ومراجع", ""])];
       const b = clone(arr(base.b)).map(B => (B.k === "p" && /يقرر تشكيل لجنة تصحيح/.test(B.x || "") ? { ...B, x: `يقرر تشكيل لجنة تصحيح مادة: ( ${c.t} ) ومقرها: ${x.place.trim() || "............................................"} على النحو التالي:` } : B.k === "tbl" ? { ...B, rows } : B));
-      const v = { custom: 1, g: "pre", t: `لجنة التصحيح والمراجعة (٤/${ar(c.no - 60)}) — مادة ${c.t}`, tag: "لجنة تصحيح", b, at: Date.now() }; if (await save(`f/${c.no}`, v)) n++; }
+      const v = { custom: 1, g: "pre", t: `لجنة التصحيح والمراجعة (٤/${ar(c.no - 60)}) — مادة ${c.t}`, tag: "لجنة تصحيح", b, at: Date.now() }; if (await save(`f/${c.no}`, v)) { n++; built.push({ ...v, no: c.no }); } }
+    if (built.length) await pullSigs(built, true).catch(() => {});
     flash(`✅ أُنشئت/حُدّثت ${ar(n)} لجان تصحيح — أرسل روابط التوقيع للأعضاء`); };
   const box = { border: "1.5px solid #e2c56b", borderRadius: 16, padding: 12, background: "#fffdf5", display: "grid", gap: 8 };
   return <div className="xp-card" style={{ border: "2px solid #c9a227" }}>
@@ -196,7 +197,7 @@ const cellTxt = (s, ctx) => { let t = String(s == null ? "" : s).replace(/\{مد
   const blank = /^(.*?)\s*\/\s*\/\s*1448\s*هـ\s*$/.exec(t); if (blank) return `${blank[1] ? esc(blank[1]) + " " : ""}<span class="dt"><i>……</i><i>/</i><i>……</i><i>/</i><i>١٤٤٨هـ</i></span>`;
   if (/^\d{1,2}\/\d{1,2}\/\d{4}\s*هـ?$/.test(t.trim())) { const [d, m, y] = t.trim().replace(/\s*هـ$/, "").split("/"); return `<span class="dt"><i>${ar(d)}</i><i>/</i><i>${ar(m)}</i><i>/</i><i>${ar(y)}هـ</i></span>`; } return ar(esc(t)); };
 function sheetBody(f, ctx) { const team = ctx.team, sg = obj(obj(ctx.sigs)[f.no]); const mgr = nameOfRole(team, "مدير المدرسة");
-  const sigImg = n => { if (!n) return ""; if (normN(n) === normN(mgr) && ctx.mgrSig) return ctx.mgrSig; const g = obj(sg[tidOf(n)]); return g.img || ""; };
+  const sigImg = (n, S = sg) => { if (!n) return ""; if (normN(n) === normN(mgr) && ctx.mgrSig) return ctx.mgrSig; const g = obj(S[tidOf(n)]); return g.img || ""; };
   const B = arr(f.b).map(b => {
     if (b.k === "html") return b.h || "";
     if (b.k === "ack1") { const g = obj(sg[tidOf(b.n)]); const ch = g.ch === "done" ? `<div class="ch ok">☑ أنهيت تدريس كامل المقررات الدراسية في وقتها المحدد</div>` : g.ch === "not" ? `<div class="ch no">☒ لم أُنهِ تدريس كامل المقرر — الأسباب: ${esc(g.why || "")}</div>` : "";
@@ -215,7 +216,7 @@ function sheetBody(f, ctx) { const team = ctx.team, sg = obj(obj(ctx.sigs)[f.no]
         if (/الاس+ـ*م\s*:/.test(s) && /التوقيع\s*:/.test(s)) { const role = s.split(/الاس+ـ*م/)[0].trim(); const n = nameOfRole(team, role); const im = sigImg(n); return `<td class="fs"><b>${esc(role)}</b>الاسم: ${esc(n || "..................")}<br>التوقيع: ${im ? `<img src="${im}">` : "..................."}</td>`; }
         if (s.trim() === "الختم" && !hasH) return `<td class="fs" style="text-align:center">${ctx.stamp ? `<img src="${ctx.stamp}" style="height:80px;margin:auto">` : "الختم"}</td>`;
         if (hasH && ri > 0) { if (ci === C.name) { const n = s.trim() || (C.work >= 0 ? nameOfRole(team, row[C.work]) : ""); return `<td class="nm">${esc(n)}</td>`; }
-          if (ci === C.sig) { const n = (row[C.name] || "").trim() || (C.work >= 0 ? nameOfRole(team, row[C.work]) : ""); const im = C.name >= 0 ? sigImg(n) : ""; return `<td>${im ? `<img class="sg" src="${im}">` : esc(s)}</td>`; } }
+          if (ci === C.sig) { const n = (row[C.name] || "").trim() || (C.work >= 0 ? nameOfRole(team, row[C.work]) : ""); const im = C.name >= 0 ? sigImg(n, b.sno ? obj(obj(ctx.sigs)[b.sno]) : sg) : ""; return `<td>${im ? `<img class="sg" src="${im}">` : esc(s)}</td>`; } }
         return `<td>${cellTxt(s, ctx)}</td>`; };
       const nc = Math.max(...R.map(r => r.length)); return `<div class="tw"><table class="${nc >= 7 ? "wide" : ""}" style="--mw:${Math.max(480, nc * 92)}px">${hasH ? `<thead><tr>${R[0].map((x, ci) => `<th${ci === mCol ? ' class="mm"' : ""}>${esc(x)}</th>`).join("")}</tr></thead>` : ""}<tbody>${R.slice(hasH ? 1 : 0).map((r, i) => `<tr>${r.map((x, ci) => cell(x, i + (hasH ? 1 : 0), ci, r)).join("")}</tr>`).join("")}</tbody></table></div>`; }
     return ""; }).join("");
@@ -283,7 +284,7 @@ export function ExamPlan({ api, ro = false, onBack, tab0 }) {
   const team = useMemo(() => { const T = arr(obj(D).team); const def = teamDefault(staff, api.principal); if (!T.length) return def; return T.map(x => (x.k && !x.n ? { ...x, n: (def.find(d => d.k === x.k) || {}).n || "" } : x)); }, [D, staff]);
   const delM = obj(obj(D).del);
   const formsAll = useMemo(() => { const ov = obj(obj(D).f); const base = BASE.map(f => (ov[f.no] && arr(ov[f.no].b).length ? { ...f, ...ov[f.no], no: f.no, ed: 1 } : f));
-    const cus = Object.entries(ov).filter(([k, v]) => v && v.custom && !BASE.some(b => String(b.no) === String(k))).map(([k, v]) => ({ ...v, no: +k, custom: 1 })); return [...base, ...cus]; }, [D]);
+    const cus = Object.entries(ov).filter(([k, v]) => v && v.custom && !BASE.some(b => String(b.no) === String(k))).map(([k, v]) => { const c = CORR.find(x => x.no === +k); return { ...v, no: +k, custom: 1, ...(c ? { t: `لجنة التصحيح والمراجعة (٤/${ar(c.no - 60)}) — مادة ${c.t}` } : {}) }; }); return [...base, ...cus]; }, [D]);
   const forms = formsAll.filter(f => !delM[f.no]);
   const groups = XP_GROUPS.map(g => ({ ...g, n: [...g.n, ...forms.filter(f => f.custom && (f.g || "pre") === g.k && !g.n.includes(f.no)).map(f => f.no)] }));
   const ordered = groups.flatMap(g => g.n).map(n => forms.find(f => f.no === n)).filter(Boolean);
@@ -296,7 +297,8 @@ export function ExamPlan({ api, ro = false, onBack, tab0 }) {
   const print = (pages, title) => { const h = xpPrintDoc(pages, ctx, title); if (api.print) api.print(h); else { const w = window.open("", "_blank"); if (w) { w.document.write(h); w.document.close(); } } };
   const aud = obj(obj(D).aud); const audOf = f => arr(aud[f.no]);
   const signedOf = f => { const S = obj(sigs[f.no]); const base = PERSONAL[f.no] ? [] : signersOf(f, team, staff); const L = [...base, ...audOf(f).filter(n => !base.some(x => x.n === n)).map(n => ({ n, r: PERSONAL[f.no] ? "معلم المادة" : "للاطلاع" }))].filter(x => normN(x.n) !== normN(nameOfRole(team, "مدير المدرسة"))); return { L, done: L.filter(x => obj(S[tidOf(x.n)]).img).length }; };
-  const shown = f => (!PERSONAL[f.no] && audOf(f).length ? { ...f, b: [...f.b, { k: "audt", L: audOf(f) }] } : f);
+  const withCorr = f => { if (f.no !== 4) return f; const add = CORR.map(c => { const F = forms.find(x => x.no === c.no); const tb = F && arr(F.b).find(b => b.k === "tbl"); if (!tb) return null; const pl = (((arr(F.b).find(b => b.k === "p" && /ومقرها/.test(b.x || "")) || {}).x || "").match(/ومقرها:\s*(.*?)\s*على النحو/) || [])[1] || ""; return [{ k: "h", x: `${c.i} لجنة تصحيح مادة ${c.t} (٤/${ar(c.no - 60)})${pl && !/^\.+$/.test(pl) ? ` — مقرها: ${pl}` : ""}` }, { ...tb, sno: c.no }]; }).filter(Boolean).flat(); if (!add.length) return f; const i = arr(f.b).findIndex(b => b.k === "tbl"); const b = [...f.b]; b.splice(i + 1, 0, { k: "h", x: "لجان التصحيح والمراجعة وفقاً للتخصص:" }, ...add); return { ...f, b }; };
+  const shown = f0 => { const f = withCorr(f0); return !PERSONAL[f.no] && audOf(f).length ? { ...f, b: [...f.b, { k: "audt", L: audOf(f) }] } : f; };
   const copiesOf = f => (PERSONAL[f.no] ? audOf(f).map(n => sheetHtml(personalize(f, n, pairsFor(TT, n, api.className)), ctx)) : [sheetHtml(shown(f), ctx)]);
   const sendAud = async (f, names) => { await save(`aud/${f.no}`, names.length ? names : null); const D2 = { ...obj(D), aud: { ...aud, [f.no]: names } }; setPick(null); if (!names.length) return; setBusy("sig"); let n = 0;
     for (const nm of names) { if (obj(obj(sigs[f.no])[tidOf(nm)]).img) continue; const ok = api.sigReqSend ? await api.sigReqSend(nm, { src: "xplan", key: `${f.no}_${tidOf(nm)}`, title: `✍️ خطة الاختبارات: ${f.t}`, role: PERSONAL[f.no] ? "معلم المادة" : "للاطلاع والتوقيع", by: "إدارة المدرسة", sigPath: `${NSIG}/${f.no}/${tidOf(nm)}`, note0: `نأمل الاطلاع على «${f.t}» والتوقيع عليه من رابط التوقيع.` }) : false; if (ok !== false) n++; }
@@ -316,7 +318,7 @@ export function ExamPlan({ api, ro = false, onBack, tab0 }) {
     const isPr = (n, r) => xpSame(n, pr) || (/فازع/.test(n) && /القرني/.test(n)) || (!String(n || "").trim() && /مدير المدرسة/.test(r || ""));
     let put = 0; const miss = new Set(); const up = {};
     for (const f of fs) { const { L } = signedOf(f); for (const x of L) { const k = tidOf(x.n); if (obj(obj(sigs[f.no])[k]).img) continue;
-      const img = isPr(x.n, x.r) && mgr ? mgr : (xpFind(S.filter(y => y.img), x.n) || {}).img; if (!img) { miss.add(x.n); continue; }
+      const own = Object.values(obj(sigs)).map(F => obj(F)[k]).find(v => v && ok(v.img)); const img = isPr(x.n, x.r) && mgr ? mgr : own ? own.img : (xpFind(S.filter(y => y.img), x.n) || {}).img; if (!img) { miss.add(x.n); continue; }
       const g = { img, at: Date.now(), n: x.n, r: x.r || "", src: "site" }; if (await api.maPut(`${NSIG}/${f.no}/${k}`, g) !== false) { (up[f.no] = up[f.no] || {})[k] = g; put++; } } }
     setSigs(o => { const n = { ...o }; Object.entries(up).forEach(([no, v]) => { n[no] = { ...obj(n[no]), ...v }; }); return n; });
     if (quiet) { if (put) flash(`✍️ أُضيف تلقائياً ${ar(put)} توقيعاً من تواقيع الزملاء المحفوظة في النظام`); return; }
@@ -379,7 +381,7 @@ export function ExamPlan({ api, ro = false, onBack, tab0 }) {
         <button className="xp-b" onClick={() => setCur(null)}>→ كل النماذج</button>
         {(() => { const L = ordered.map(f => f.no); const i = L.indexOf(curF.no); return <><button className="xp-b s" disabled={i <= 0} onClick={() => go(L[i - 1])}>‹ السابق</button><button className="xp-b s" disabled={i >= L.length - 1} onClick={() => go(L[i + 1])}>التالي ›</button></>; })()}
         <span style={{ flex: 1 }} />
-        {!ro && <><button className="xp-b n" onClick={() => setEd(clone(curF))}>✏️ تعديل النموذج</button><button className="xp-b g" onClick={() => print([sheetHtml(curF, ctx)], `نموذج ${curF.no} — ${curF.t}`)}>🖨️ طباعة / PDF</button>
+        {!ro && <><button className="xp-b n" onClick={() => setEd(clone(curF))}>✏️ تعديل النموذج</button><button className="xp-b g" onClick={() => print([sheetHtml(shown(curF), ctx)], `نموذج ${curF.no} — ${curF.t}`)}>🖨️ طباعة / PDF</button>
           <button className="xp-b g" disabled={!!busy} onClick={() => setPick({ f: curF, sel: audOf(curF).length ? audOf(curF) : PERSONAL[curF.no] ? arr(staff).filter(x => x.g === "tch" || /معلم/.test(x.j || "")).map(x => x.n) : [] })}>👥 إرسال للمعلمين للاطلاع والتوقيع{audOf(curF).length ? ` (${ar(audOf(curF).length)})` : ""}</button>
           {PERSONAL[curF.no] && audOf(curF).length > 0 && <button className="xp-b n" onClick={() => print(copiesOf(curF), `${curF.t} — نسخ المعلمين`)}>🖨️ نسخ المعلمين ({ar(audOf(curF).length)})</button>}
           {signedOf(curF).L.length > 0 && <button className="xp-b" disabled={!!busy} onClick={() => sendSig([curF])}>{busy === "sig" ? "⏳" : `📨 إرسال للتوقيع (${ar(signedOf(curF).done)}/${ar(signedOf(curF).L.length)})`}</button>}
