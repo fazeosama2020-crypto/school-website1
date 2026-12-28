@@ -2,7 +2,7 @@
 // 🔢 عرض الرموز الرياضية بأسلوب المناهج السعودية — للعرض فقط (لا يغيّر الأسئلة المحفوظة ولا إجابات الطلاب)
 // • الأرقام عربية: ٠١٢٣٤٥٦٧٨٩ • الفاصلة العشرية «٫» وفاصل الآلاف «٬» • ٪
 // • الأس يسار الأساس كما في الكتاب: ١٠⁴ و 10^4 و 10<sup>4</sup> و \(10^{4}\) تُعرض كلها بالأس يسارًا
-// • الكسر ٣/٤ و ½ و \frac{3}{4} كسر رأسي • الجذر √ بخط علوي • رموز LaTeX (\times \div \le …) تتحول لرموزها
+// • الكسر ٣/٤ و ½ و \frac{3}{4} كسر رأسي • العدد الدوري ٠٫\overline{٣} بخط علوي • الجذر بخط علوي وعلامته يمين المجذور كما في الكتاب • رموز LaTeX (\times \div \le …) تتحول لرموزها
 // • في الرياضيات فقط: المتغيرات x y z … تصبح س ص ع … و f(x) تصبح د(س)
 // الاستعمال: <Mth t={نص} math /> • mthHtml(نص، {math, html, inline}) لنوافذ الطباعة • mthScan(نص) لفحص النماذج
 // ══════════════════════════════════════════════════════════
@@ -86,6 +86,9 @@ function parse(s) {
       out.push(base ? { p: base, e } : { s: e });
       i = j; continue;
     }
+    // الدليل السفلي: ص_٢ ، أ_ن ، أ_{٢٠}
+    if (c === "_" && i > 0 && /[ء-يـA-Za-z٠-٩)]\s*$/.test(buf)) { let j = i + 1, sb = ""; if (s[j] === "{") { const k = matchFwd(s, j); if (k > 0) { sb = s.slice(j + 1, k); j = k + 1; } } else { const m = /^(?:[٠-٩]+|[ء-ي]|[A-Za-z0-9]+)/.exec(s.slice(j)); if (m) { sb = m[0]; j += m[0].length; } }
+      if (sb) { flush(); out.push({ b: parse(toAr(sb)) }); i = j; continue; } }
     // الكسر ٣/٤ (عدد/عدد فقط — لا يمس الوحدات مثل كم/س ولا التواريخ ١٤٤٦/٥/٣)
     if (c === "/") {
       const m1 = NUM_END.exec(buf), m2 = NUM_START.exec(s.slice(i + 1));
@@ -107,6 +110,8 @@ function parse(s) {
         flush(); out.push({ r: parse(body) }); i = k; continue;
       }
     }
+    // الخط العلوي للعدد الدوري: ٠٫\overline{٣}
+    if (c === "\\" && s.startsWith("\\overline{", i)) { const j = i + 9, k = matchFwd(s, j); if (k > 0) { const m = NUM_END.exec(buf); const pre = m ? m[0] : ""; if (m) buf = buf.slice(0, buf.length - pre.length); flush(); out.push({ o: parse(s.slice(j + 1, k)), pre }); i = k + 1; continue; } }
     buf += c; i++;
   }
   flush();
@@ -125,21 +130,26 @@ function rn(nodes, kp = "") {
     const key = kp + i;
     if (typeof n === "string") return <React.Fragment key={key}>{n}</React.Fragment>;
     if (n.s) return <sup key={key} className="mx-e">{rn(n.s, key + "s")}</sup>;
+    if (n.b) return <sub key={key} className="mx-sb">{rn(n.b, key + "b")}</sub>;
     if (n.p) return <span key={key} className="mx-pw"><sup className="mx-e">{rn(n.e, key + "e")}</sup><span className="mx-b">{rn(n.p, key + "b")}</span></span>;
     if (n.f) return <span key={key} className="mx-fr"><span>{rn(n.f[0], key + "n")}</span><span>{rn(n.f[1], key + "d")}</span></span>;
+    if (n.o) return <span key={key} className="mx-pw">{n.pre}<span className="mx-ov">{rn(n.o, key + "o")}</span></span>;
     if (n.r) return <span key={key} className="mx-rt"><span className="mx-rs">√</span><span className="mx-rb">{rn(n.r, key + "r")}</span></span>;
     return null;
   });
 }
 
 export const MX_CSS = `.mx-pw,.mx-rt{display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:nowrap;text-indent:0}
+.mx-rt{direction:rtl}
+.mx-sb{font-size:.62em;vertical-align:-.3em;line-height:0}
 .mx-b,.mx-rb{direction:rtl;unicode-bidi:isolate}
 .mx-e{font-size:.64em;line-height:0;vertical-align:.8em;direction:rtl;unicode-bidi:isolate;margin:0 .04em;font-weight:inherit}
 .mx-fr{display:inline-flex;flex-direction:column;align-items:stretch;vertical-align:middle;text-align:center;line-height:1.12;margin:0 .18em;font-size:.9em;unicode-bidi:isolate;text-indent:0}
 .mx-fr>span{display:block;padding:0 .22em;white-space:nowrap}
 .mx-fr>span:first-child{border-bottom:.09em solid currentColor;padding-bottom:.06em}
 .mx-fr>span:last-child{padding-top:.06em}
-.mx-rs{display:inline-block;transform:scaleY(1.08);margin-left:-.02em}
+.mx-rs{display:inline-block;transform:scaleX(-1) scaleY(1.08);margin-right:-.02em}
+.mx-ov{border-top:.08em solid currentColor;display:inline-block;line-height:1.15;padding:0 .04em;unicode-bidi:isolate}
 .mx-rb{border-top:.08em solid currentColor;padding:0 .12em 0 .08em;margin-top:.12em;display:inline-block;line-height:1.2}`;
 let cssOn = false;
 function ensureCss() { if (cssOn || typeof document === "undefined") return; cssOn = true; const st = document.createElement("style"); st.setAttribute("data-mx", "1"); st.textContent = MX_CSS; document.head.appendChild(st); }
@@ -161,6 +171,10 @@ const IS = {
   fr: "display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.12;margin:0 .18em;font-size:.9em;unicode-bidi:isolate",
   fn: "display:block;padding:0 .22em .06em;border-bottom:.09em solid currentColor;white-space:nowrap",
   fd: "display:block;padding:.06em .22em 0;white-space:nowrap",
+  ov: "border-top:.08em solid currentColor;display:inline-block;line-height:1.15;padding:0 .04em;unicode-bidi:isolate",
+  sb: "font-size:.62em;vertical-align:-.3em;line-height:0",
+  rt: "display:inline-block;direction:rtl;unicode-bidi:isolate;white-space:nowrap",
+  rs: "display:inline-block;transform:scaleX(-1) scaleY(1.08)",
   rb: "direction:rtl;unicode-bidi:isolate;border-top:.08em solid currentColor;padding:0 .12em 0 .08em;display:inline-block;line-height:1.2",
 };
 function hs(nodes, inl, tags) {
@@ -169,9 +183,11 @@ function hs(nodes, inl, tags) {
   return nodes.map(n => {
     if (typeof n === "string") return T(n);
     if (n.s) return `<sup${A("mx-e", "e")}>${hs(n.s, inl, tags)}</sup>`;
+    if (n.b) return `<sub${A("mx-sb", "sb")}>${hs(n.b, inl, tags)}</sub>`;
     if (n.p) return `<span${A("mx-pw", "pw")}><sup${A("mx-e", "e")}>${hs(n.e, inl, tags)}</sup><span${A("mx-b", "b")}>${hs(n.p, inl, tags)}</span></span>`;
     if (n.f) return `<span${A("mx-fr", "fr")}><span${inl ? ` style="${IS.fn}"` : ""}>${hs(n.f[0], inl, tags)}</span><span${inl ? ` style="${IS.fd}"` : ""}>${hs(n.f[1], inl, tags)}</span></span>`;
-    if (n.r) return `<span${A("mx-rt", "pw")}>√<span${A("mx-rb", "rb")}>${hs(n.r, inl, tags)}</span></span>`;
+    if (n.o) return `<span${A("mx-pw", "pw")}>${T(n.pre || "")}<span${A("mx-ov", "ov")}>${hs(n.o, inl, tags)}</span></span>`;
+    if (n.r) return `<span${A("mx-rt", "rt")}><span${A("mx-rs", "rs")}>√</span><span${A("mx-rb", "rb")}>${hs(n.r, inl, tags)}</span></span>`;
     return "";
   }).join("");
 }
