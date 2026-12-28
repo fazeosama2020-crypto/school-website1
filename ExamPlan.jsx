@@ -67,6 +67,48 @@ const colsOf = rows => { const h = arr(rows[0]); const ix = re => h.findIndex(x 
 export const signersOf = (form, team, staff) => { const out = []; arr(form && form.b).forEach(b => { if (b.k === "att") { arr(staff).forEach(x => { if (x && x.n && !out.some(y => y.n === x.n)) out.push({ n: x.n, r: x.j || "عضو" }); }); return; } if (b.k !== "tbl" || arr(b.rows).length < 2) return; const C = colsOf(b.rows); if (C.name < 0 || C.sig < 0) return;
   b.rows.slice(1).forEach(r => { const n = (r[C.name] || "").trim() || (C.work >= 0 ? nameOfRole(team, r[C.work]) : ""); if (n && !out.some(x => x.n === n)) out.push({ n, r: C.role >= 0 ? r[C.role] : C.work >= 0 ? r[C.work] : "" }); }); }); return out; };
 
+// ✍️ لجان التصحيح والمراجعة حسب المادة (رياضيات • لغتي • علوم • إنجليزي) — تُنشأ نماذج مستقلة 61–64 من النموذج 6
+export const CORR = [{ no: 61, k: "math", t: "الرياضيات", i: "📐", re: /رياضيات/ }, { no: 62, k: "arb", t: "لغتي الخالدة", i: "📖", re: /لغتي|عربي/ }, { no: 63, k: "sci", t: "العلوم", i: "🔬", re: /علوم/ }, { no: 64, k: "eng", t: "اللغة الإنجليزية", i: "🔤", re: /انجليز|إنجليز|english/i }];
+const CORR_TASK = ["مصحح ومراجع", "مصحح", "مراجع", "مدقق", "مصحح ومدقق"];
+const corrTeachers = (T, re) => { if (!T || !T.C) return []; const c = {}; Object.values(obj(T.C)).forEach(day => arr(day).forEach(P => arr(P).forEach(x => { if (!Array.isArray(x)) return; const [si, ti] = x; if (ti == null || ti < 0) return; if (!re.test(normN(arr(T.S)[si] || ""))) return; const n = ttClean(arr(T.T)[ti]); if (n) c[n] = (c[n] || 0) + 1; }))); return Object.entries(c).sort((a, b) => b[1] - a[1]).map(x => x[0]); };
+function CorrBuilder({ TT, staff, formsAll, save, flash, sendSig, pullSigs, busy, go }) {
+  const base = formsAll.find(f => f.no === 6) || { b: [] };
+  const nice = n => (arr(staff).find(x => x && x.n && xpSame(x.n, n)) || {}).n || n;
+  const chair0 = (arr(staff).find(x => x && /عوض/.test(x.n || "") && /العمار/.test(x.n || "")) || {}).n || "عوض العماري";
+  const init = () => CORR.map(c => { const F = formsAll.find(f => f.no === c.no); const tb = F && arr(F.b).find(b => b.k === "tbl"); const pl = F && arr(F.b).find(b => b.k === "p" && /ومقرها/.test(b.x || ""));
+    if (tb) { const H = arr(tb.rows[0]); const ti = H.indexOf("المهمة"); const R = tb.rows.slice(1).map(r => ({ n: r[1] || "", task: ti >= 0 ? r[ti] || "" : "" })); return { chair: (R[0] || {}).n || chair0, ct: (R[0] || {}).task || "الإشراف والتدقيق", L: R.slice(1), place: pl ? ((pl.x.match(/ومقرها:\s*(.*?)\s*على النحو/) || [])[1] || "").replace(/^\.+$/, "") : "", made: 1 }; }
+    const L = corrTeachers(TT, c.re).map(nice).filter(n => !xpSame(n, chair0)); while (L.length < 5) L.push(""); return { chair: chair0, ct: "الإشراف والتدقيق", L: L.slice(0, Math.max(5, L.length)).map((n, i) => ({ n, task: i % 2 ? "مراجع" : "مصحح ومراجع" })), place: "", made: 0 }; });
+  const [S, setS] = useState(init); const [open, setOpen] = useState(!CORR.some(c => formsAll.some(f => f.no === c.no)));
+  const up = (i, fn) => setS(o => o.map((x, j) => (j === i ? fn({ ...x, L: x.L.map(y => ({ ...y })) }) : x)));
+  const made = CORR.filter(c => formsAll.some(f => f.no === c.no));
+  const build = async () => { let n = 0; for (const [i, c] of CORR.entries()) { const x = S[i]; const L = x.L.filter(y => y.n.trim()); if (!x.chair.trim() && !L.length) continue;
+      const rows = [["م", "أعضاء اللجنة", "الصفة", "المهمة", "توقيعه"], ["1", x.chair.trim(), "رئيساً", x.ct || "الإشراف والتدقيق", ""], ...L.map((y, j) => [String(j + 2), y.n.trim(), "عضواً", y.task || "مصحح ومراجع", ""])];
+      const b = clone(arr(base.b)).map(B => (B.k === "p" && /يقرر تشكيل لجنة تصحيح/.test(B.x || "") ? { ...B, x: `يقرر تشكيل لجنة تصحيح مادة: ( ${c.t} ) ومقرها: ${x.place.trim() || "............................................"} على النحو التالي:` } : B.k === "tbl" ? { ...B, rows } : B));
+      const v = { custom: 1, g: "pre", t: `قرار تشكيل لجنة تصحيح ومراجعة مادة ${c.t}`, tag: "لجنة تصحيح", b, at: Date.now() }; if (await save(`f/${c.no}`, v)) n++; }
+    flash(`✅ أُنشئت/حُدّثت ${ar(n)} لجان تصحيح — أرسل روابط التوقيع للأعضاء`); };
+  const box = { border: "1.5px solid #e2c56b", borderRadius: 16, padding: 12, background: "#fffdf5", display: "grid", gap: 8 };
+  return <div className="xp-card" style={{ border: "2px solid #c9a227" }}>
+    <div className="xp-h" style={{ cursor: "pointer" }} onClick={() => setOpen(o => !o)}>✍️ لجان التصحيح والمراجعة حسب المادة<span className="xp-pill" style={{ background: made.length ? "#dcfce7" : "#fef3c7", color: made.length ? "#166534" : "#92400e" }}>{made.length ? `${ar(made.length)} لجان منشأة` : "غير منشأة"}</span><span style={{ marginRight: "auto", fontSize: 13 }}>{open ? "▲ إخفاء" : "▼ فتح"}</span></div>
+    {open && <>
+      <p style={{ margin: "4px 0 10px", fontSize: 13.5, fontWeight: 700, color: "#475569", lineHeight: 1.9 }}>لكل مادة لجنة مستقلة: الرئيس + أعضاء من معلمي المادة (من الجدول المدرسي). أضف أي معلم مشارك من قائمة منسوبي المدرسة، وحدد مهمته، ثم احفظ — تظهر اللجان نماذجَ مستقلة في «قبل الاختبارات» وتُرسل للتوقيع بالروابط.</p>
+      <datalist id="xp-corr-st">{arr(staff).filter(x => x && x.n).map(x => <option key={x.n} value={x.n}>{x.j || ""}</option>)}</datalist>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(330px,1fr))", gap: 10 }}>{CORR.map((c, i) => { const x = S[i]; return <div key={c.k} style={box}>
+        <b style={{ fontSize: 16, color: "#0b2d4a" }}>{c.i} لجنة تصحيح {c.t}{made.some(m => m.no === c.no) && <span className="xp-pill" style={{ background: "#dcfce7", color: "#166534", marginRight: 6 }}>منشأة</span>}</b>
+        <label style={{ fontSize: 12.5, fontWeight: 800, color: "#92400e" }}>👑 رئيس اللجنة<input className="xp-in" list="xp-corr-st" value={x.chair} onChange={e => up(i, o => ({ ...o, chair: e.target.value }))} /></label>
+        <label style={{ fontSize: 12.5, fontWeight: 800, color: "#475569" }}>📍 مقر التصحيح<input className="xp-in" placeholder="مثال: غرفة مصادر التعلم" value={x.place} onChange={e => up(i, o => ({ ...o, place: e.target.value }))} /></label>
+        {x.L.map((y, j) => <div key={j} style={{ display: "grid", gridTemplateColumns: "20px minmax(0,1fr) 108px 30px", gap: 5, alignItems: "center" }}><b style={{ color: "#94a3b8", textAlign: "center" }}>{ar(j + 2)}</b><input className="xp-in" list="xp-corr-st" placeholder="اسم المعلم" value={y.n} onChange={e => up(i, o => { o.L[j].n = e.target.value; return o; })} /><select className="xp-in" value={y.task} onChange={e => up(i, o => { o.L[j].task = e.target.value; return o; })}>{CORR_TASK.map(t => <option key={t}>{t}</option>)}</select><button className="xp-b s" title="حذف" onClick={() => up(i, o => { o.L.splice(j, 1); return o; })}>✖</button></div>)}
+        <button className="xp-b s" onClick={() => up(i, o => { o.L.push({ n: "", task: "مصحح ومراجع" }); return o; })}>➕ إضافة عضو</button>
+        {made.some(m => m.no === c.no) && <button className="xp-b s" onClick={() => go(c.no)}>👁️ عرض النموذج</button>}
+      </div>; })}</div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+        <button className="xp-b g" disabled={!!busy} onClick={build}>💾 حفظ وإنشاء لجان التصحيح الأربع</button>
+        <button className="xp-b n" disabled={!!busy || !made.length} onClick={() => pullSigs(made.map(c => formsAll.find(f => f.no === c.no)))}>✍️ جلب التواقيع المحفوظة (منها توقيع الرئيس)</button>
+        <button className="xp-b" disabled={!!busy || !made.length} onClick={() => sendSig(made.map(c => formsAll.find(f => f.no === c.no)))}>📨 إرسال روابط التوقيع لأعضاء اللجان</button>
+        <button className="xp-b s" onClick={() => { if (window.confirm("إعادة تعبئة الأعضاء من الجدول المدرسي؟ (تُفقد التعديلات غير المحفوظة)")) { const o = init(); setS(o.map((x, i) => (formsAll.some(f => f.no === CORR[i].no) ? { ...x, L: corrTeachers(TT, CORR[i].re).map(nice).map((n, j) => ({ n, task: j % 2 ? "مراجع" : "مصحح ومراجع" })) } : x))); } }}>🔄 من الجدول</button>
+      </div></>}
+  </div>;
+}
+
 // ── HTML الورقة (عرض + طباعة)
 const CSS = `@import url("https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;600;700&family=Noto+Kufi+Arabic:wght@600;700;800;900&display=swap");
 .xs{--nv:#0b2d4a;--gd:#c9a227;font-family:'Noto Naskh Arabic','Traditional Arabic','Simplified Arabic','Amiri',serif;direction:rtl;color:#0f172a;background:#fff;position:relative}
@@ -320,6 +362,7 @@ export function ExamPlan({ api, ro = false, onBack, tab0 }) {
       onSave={v => save("team", v).then(ok => ok && flash("✅ حُفظ فريق العمل — وتحدّثت أسماء اللجان في النماذج"))} onSend={() => sendSig(COMM.map(no => forms.find(f => f.no === no)).filter(Boolean))}
       meet={forms.find(f => f.no === MEET_NO)} onMeetSend={() => sendSig([forms.find(f => f.no === MEET_NO)])} onPull={api.tSigs ? () => pullSigs(forms.filter(f => signedOf(f).L.length)) : null} />}
 
+    {tab === "forms" && !ro && !curF && !q && <CorrBuilder key={CORR.map(c => (formsAll.some(f => f.no === c.no) ? 1 : 0)).join("") + (TT ? "t" : "") + (staff.length ? "s" : "")} TT={TT} staff={staff} formsAll={formsAll} save={save} flash={flash} sendSig={sendSig} pullSigs={pullSigs} busy={busy} go={go} />}
     {tab === "forms" && !curF && <div className="xp-card"><div className="xp-h">📋 نماذج خطة الاختبارات<input className="xp-in" style={{ maxWidth: 260, marginRight: "auto" }} placeholder="🔎 ابحث باسم النموذج أو رقمه" value={q} onChange={e => setQ(e.target.value)} /></div>
       {groups.map(g => { const L = g.n.map(n => forms.find(f => f.no === n)).filter(f => f && (!ro || !hide[f.no]) && (!q || f.t.includes(q) || String(f.no) === q.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)))); if (!L.length) return null;
         return <div key={g.k} id={"xg-" + g.k} style={{ marginBottom: 14 }}><div style={{ display: "flex", alignItems: "center", gap: 8, margin: "6px 0 8px", fontWeight: 900, color: g.c, fontSize: 15.5, flexWrap: "wrap" }}><span style={{ fontSize: 20 }}>{g.i}</span>{g.t}<span style={{ flex: 1, height: 2, background: `linear-gradient(90deg,transparent,${g.c}55)` }} />{!ro && <><button className="xp-b s" onClick={() => print([sectionHtml(g, ctx), ...L.filter(f => !hide[f.no]).flatMap(f => copiesOf(f))], `خطة الاختبارات — ${g.t}`)}>🖨️ طباعة القسم</button><button className="xp-b s" onClick={() => addForm(g.k)}>➕ نموذج</button></>}</div>
@@ -327,6 +370,7 @@ export function ExamPlan({ api, ro = false, onBack, tab0 }) {
       {!ro && Object.keys(delM).length > 0 && <details style={{ marginTop: 6 }}><summary style={{ cursor: "pointer", fontWeight: 900, color: "#64748b" }}>🗂️ نماذج محذوفة ({ar(Object.keys(delM).length)}) — استعادة</summary><div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>{formsAll.filter(f => delM[f.no]).map(f => <button key={f.no} className="xp-b s" onClick={() => save(`del/${f.no}`, null).then(() => flash("↺ استُعيد النموذج"))}>↺ {ar(f.no)} — {f.t}</button>)}</div></details>}
     </div>}
 
+    {tab === "forms" && !ro && curF && !ed && (curF.no === 6 || CORR.some(c => c.no === curF.no)) && <CorrBuilder key={CORR.map(c => (formsAll.some(f => f.no === c.no) ? 1 : 0)).join("") + (TT ? "t" : "") + (staff.length ? "s" : "")} TT={TT} staff={staff} formsAll={formsAll} save={save} flash={flash} sendSig={sendSig} pullSigs={pullSigs} busy={busy} go={go} />}
     {tab === "forms" && curF && !ed && <div style={{ display: "grid", gap: 10 }}>
       <div className="xp-card" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", padding: 12 }}>
         <button className="xp-b" onClick={() => setCur(null)}>→ كل النماذج</button>
