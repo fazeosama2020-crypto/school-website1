@@ -382,6 +382,7 @@ const ActMyCards = React.lazy(() => import("./ActCard.jsx").then(m => ({ default
 const actApi = () => ({ maGet, maPut, fbPatch, push: o => pushSend(o), print: (actSignLoad(), actPrint), wrapPrint: h => actPdfBar(actSignHtml(h)), signs: () => actSignLoad(true), clean: inkClean, SigPad: HfxSigPad, school: `${SP.name}`, principal: `${SP.principal}`, mgrSig: async () => { try { return (await vsLoad()).mgr.sig || ""; } catch { return ""; } } });
 const PeriodAdmin = React.lazy(() => import("./Period.jsx").then(m => ({ default: m.PeriodAdmin })));
 const PeriodStudent = React.lazy(() => import("./Period.jsx").then(m => ({ default: m.PeriodStudent })));
+const PeriodTeacher = React.lazy(() => import("./Period.jsx").then(m => ({ default: m.PeriodTeacher })));
 // تقرير الطلاب الغائبين والإحالة للموجه الطلابي — يُمرَّر لملف AbsRef.jsx
 const absRefApi = () => ({ SigPad: HfxSigPad, gov: "مكة المكرمة/جدة", stage: "المتوسطة", mgrSig: async () => { try { return (await vsLoad()).mgr.sig || ""; } catch { return ""; } }, maGet, maPut, fbPatch, fbRange, MA_ROSTER, MA_META, MA_ATT, ABSX, PT_PREP, classes: maClasses, className: maClassName, off: maOff, print: printWindow, logo: SCHOOL_LOGO, moeLogo: MOE_LOGO,
   school: `${SP.name}`, region: `${SP.region}`, principal: `${SP.principal}`,
@@ -392,7 +393,7 @@ const absRefApi = () => ({ SigPad: HfxSigPad, gov: "مكة المكرمة/جدة
       : { ck, date: dk, dayName: maDay(D), hijri: maHijri(D), total, absent: absList, teacher: by, byId: "", savedAt: now.getTime(), time: tm, src: "absref" };
     const ok = await maPut(`${MA_ATT}/${dk}/${ck}`, rec); if (ok) sidxAbs(dk, ck, absList.map(a => a.id), prev ? maArr(prev.absent).map(a => a && a.id) : []).catch(() => {}); return ok; } });
 // تحليل نتائج الفترة (إشعارات نور PDF) — يُمرَّر لملف Period.jsx
-const perApi = () => ({ idSave: pairs => idMapPut(pairs), maGet, maPut, fbPatch, stuHash, MA_ROSTER, pdfLib: nqPdfLib, print: printWindow, logo: SCHOOL_LOGO, school: `${SP.name} (بنين)`, region: `${SP.region}`, principal: `${SP.principal}` });
+const perApi = () => ({ xlsx: () => loadXLSX(), TT: async () => ttFresh(await maGet(TT_NODE)), idSave: pairs => idMapPut(pairs), maGet, maPut, fbPatch, stuHash, MA_ROSTER, pdfLib: nqPdfLib, print: printWindow, logo: SCHOOL_LOGO, school: `${SP.name} (بنين)`, region: `${SP.region}`, principal: `${SP.principal}` });
 // حصر غياب كل طالب في فترة (أيام الغياب، وما صُنّف منها بعذر) — لملف إجراءات معالجة الغياب
 const absApi = () => ({ ...extApi(), school: NQ_SCHOOL, region: `${SP.region}`, absData: async (f, t) => {
   const [ros, meta, att, ax] = await Promise.all([maGet(MA_ROSTER), maGet(MA_META), fbRange(MA_ATT, f, t), fbRange(ABSX, f, t).catch(() => ({}))]);
@@ -5475,6 +5476,7 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
   if (view === "voice" && isStaff) return wrap("🗣️ صوتك مسموع", <React.Suspense fallback={RD_WAIT}><VoiceAdmin api={voiceApi()} me={{ name: me.name }} /></React.Suspense>);
   if (view === "rasd") return wrap("📲 رصد الحضور في منصة مدرستي", <React.Suspense fallback={RD_WAIT}><MdrRasdMine api={rsApi()} me={me} /></React.Suspense>);
   if (view === "duties") return wrap("📜 مهامي وواجباتي الوظيفية", <React.Suspense fallback={RD_WAIT}><DutiesMine api={dtApi()} me={me} /></React.Suspense>);
+  if (view === "perres") return wrap("📈 نتائج الفترتين — طلابي وفصولي", <React.Suspense fallback={RD_WAIT}><PeriodTeacher api={perApi()} me={me} all={isStaff && ["principal", "deputy", "counselor"].includes(me.role)} /></React.Suspense>);
   if (view === "ethics") return wrap("📜 ميثاق أخلاقيات مهنة التعليم", <React.Suspense fallback={RD_WAIT}><EthicsMine api={ethApi()} me={me} /></React.Suspense>);
   if (view === "xplan") return wrap("📋 خطة الاختبارات — توقيعاتي", <React.Suspense fallback={RD_WAIT}><ExamPlanMine api={xpApi()} me={me} /></React.Suspense>);
   if (view === "actmy") return wrap("🏅 مهامي في النشاط الطلابي", <React.Suspense fallback={RD_WAIT}><ActMy api={apApi()} me={{ name: me.name }} /><ActMyCards api={actApi()} me={{ name: me.name }} /><SigReqs me={me} src="actdoc" head="📘 خطة النشاط وملفاته — اعتماد ما يخصك" /><SigReqs me={me} src="xplan" head="📋 خطة الاختبارات — قرارات اللجان" /></React.Suspense>);
@@ -5765,6 +5767,7 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
             {ptTile("forms", "📄", "النماذج — نموذج إبلاغ حماية الطفل", "تعبئة إلكترونية طبق الأصل للنموذج الرسمي تلقائياً من بيانات الطالب وغيابه، مع حفظ PDF ومشاركة واتساب وطباعة", "#0f2847", "#7f1d1d", () => setView("forms"))}
             {ptTile("uniform", "👔", "متابعة الزي المدرسي (الطابور)", "رصد صباحي سريع للالتزام بالثوب والغترة أو الشماغ لكل فصل، يظهر لولي الأمر مباشرة", "#0b2545", "#13315c", () => setView("uniform"))}
             {(remS.has || isStaff) && ptTile("remedial", "📐", "الخطط العلاجية", "أسئلة علاجية لكل طالب في الدروس التي يحتاج تقويتها: متابعة الحل، التصحيح، والتغذية الراجعة", "#1f5f45", "#2e7d5b", () => setView("remedial"), remS.sub ? `🔴 ${maAr(remS.sub)} بانتظار التصحيح` : null)}
+            {ptTile("perres", "📈", "نتائج الفترتين ⭐ جديد", "نتائج طلابك في الفترة الأولى والثانية لكل فصل ومادة: المستوى والتحسن أو الانخفاض، والمهام المطلوبة منك", "#0f7c6c", "#d4a72c", () => setView("perres"))}
             {ptTile("ethics", "📜", "ميثاق أخلاقيات مهنة التعليم", "اطّلع على الميثاق وتصفّح الكتيب الرسمي، ثم وقّع بالإقرار وأضف تعليقك وشواهد التزامك", "#0f2a4a", "#b8923a", () => setView("ethics"))}
             {ptTile("comreg", "📁", "لجاني وفرقي", "اللجان والفرق المدرسية التي أنت عضو فيها: الأهداف والمهام وقرار التشكيل والاجتماعات، والتوقيع الإلكتروني", "#0b2545", "#7a5c12", () => setView("comreg"), srN.com ? `🔴 ${maAr(srN.com)} بانتظار توقيعك` : null)}
             {ptTile("sigreq", "✍️", "طلبات التوقيع", "قرارات تشكيل اللجان والفرق والسجلات (التحصيل الدراسي، الانضباط المدرسي…) المطلوب توقيعك عليها بالعلم", "#991b1b", "#dc2626", () => setView("sigreq"), srN.n ? `🔴 ${maAr(srN.n)} جديد` : null)}
