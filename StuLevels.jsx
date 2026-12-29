@@ -28,12 +28,12 @@ const lvOf = p => LV.findIndex(s => p >= s[1]);
 const SRC = { g: "رصد الدرجات", n: "نافس (القبلي وتمارين المراجع)", c: "الاختبارات المركزية", r: "مراجعة الثاني المتوسط", d: "القراءة الجهرية" };
 const GRN = ["", "الأول", "الثاني", "الثالث"];
 // أساليب المعالجة — حسب المستوى والمادة
-const TREAT = {
+export const TREAT = {
   4: ["خطة علاجية فردية بأهداف أسبوعية قصيرة وقياس قبلي وبعدي", "حصص تقوية في المهارات الأساسية داخل اليوم الدراسي", "تعلّم الأقران: يرافق كل متعثر زميلاً متمكناً", "إشراك ولي الأمر بتقرير أسبوعي ومتابعة منزلية مبسطة", "اختبارات قصيرة متدرجة الصعوبة مع تغذية راجعة فورية"],
   3: ["مجموعات تعلّم صغيرة متجانسة داخل الحصة", "أوراق عمل متدرجة (أساسي ← متوسط ← متقدم)", "التعلّم بالنمذجة: يحل المعلم مثالاً ثم يحل الطالب مثله", "مراجعة دورية للمهارات السابقة في بداية كل حصة (٥ دقائق)"],
   2: ["تدريب منظّم على نماذج نافس والاختبارات المركزية بزمن محدد", "استراتيجيات التفكير: فكّر–زاوج–شارك وحل المشكلات", "تحليل الأخطاء الشائعة ومناقشتها جماعياً"],
   1: ["أنشطة إثرائية ومسائل غير روتينية", "قيادة مجموعات الأقران والإسهام في شرح الدروس", "المشاركة في المسابقات (موهبة، الأولمبياد، تحدي القراءة)"] };
-const TREAT_SUB = {
+export const TREAT_SUB = {
   m: ["المحسوسات والتمثيلات البصرية قبل المجرد", "حل المسائل خطوة بخطوة مع كتابة التبرير", "بنك أسئلة المراجعة في موقع المدرسة (#mr2 و #central) بتصحيح فوري وشرح"],
   s: ["التجارب العملية والمحاكاة الافتراضية", "الخرائط المفاهيمية وربط المفهوم بالحياة اليومية", "التدريب على قراءة الرسوم البيانية والجداول وتفسيرها"],
   a: ["القراءة الجهرية اليومية ١٠ دقائق مع قياس الطلاقة", "استراتيجيات الفهم القرائي: التنبؤ، والتلخيص، والأسئلة الذاتية", "الإملاء المنظور والمسموع، ومسرح القراءة لتعزيز الطلاقة"] };
@@ -56,7 +56,7 @@ const CSS = GB_ND_CSS + `
 .lv-empty{text-align:center;padding:26px;background:#fff;border-radius:20px;border:2px dashed #cbd5e1;font-weight:800;color:#475569;line-height:2}`;
 
 // ═══ حساب مستويات الطلاب في المواد الثلاث من كل مصادر الموقع ═══
-async function lvLoad(api, onStep) {
+export async function lvLoad(api, onStep, SUBS = LV_SUB) {
   const cc = { ...CMD_DEF, ...obj(await api.maGet(CMD_N.CFG)), per: "year" };
   const d = await cmdLoadAll(api, cc, onStep); const R = cmdCompute(d, cc);
   onStep && onStep("الاختبارات المركزية ومراجعة الثاني");
@@ -64,9 +64,9 @@ async function lvLoad(api, onStep) {
   let CXM = {}; try { const m = await import("./CentralX.jsx"); CXM = Object.fromEntries(m.CX_MODELS.map(x => [x.id, x.subj])); } catch {}
   const CXS = {}; Object.entries(obj(cx)).forEach(([mid, byS]) => { const sj = CXM[mid]; if (!sj) return; Object.entries(obj(byS)).forEach(([sid, x]) => { if (!x || !x.of) return; const o = (CXS[sid] = CXS[sid] || {}); (o[sj] = o[sj] || []).push(x.sc / x.of * 100); }); });
   const L = R.list.map(s => { const g = +String(s.ck).split("-")[0] || 0; const S = {};
-    LV_SUB.forEach(sb => { const c = {};
+    SUBS.forEach(sb => { const c = {};
       const gs = s.G && s.G.subj.filter(([k]) => sb.rx.test(k)).map(([, v]) => v); if (gs && gs.length) c.g = avg(gs);
-      const nf = []; if (s.PRE && s.PRE[sb.book] != null) nf.push(s.PRE[sb.book]); let cc2 = 0, tt = 0; Object.entries(obj(s.sk)).forEach(([k, o]) => { if (k.startsWith(sb.book + ":")) { cc2 += o.c; tt += o.t; } }); if (tt >= 5) nf.push(cc2 / tt * 100); if (nf.length) c.n = avg(nf);
+      const nf = []; if (s.PRE && s.PRE[sb.book] != null) nf.push(s.PRE[sb.book]); let cc2 = 0, tt = 0; Object.entries(obj(s.sk)).forEach(([k, o]) => { if (k.startsWith(sb.book + ":") || (k.startsWith("nq:") && o && sb.rx.test(String(o.src || "")))) { cc2 += o.c; tt += o.t; } }); if (tt >= 5) nf.push(cc2 / tt * 100); if (nf.length) c.n = avg(nf);
       if (sb.cx && CXS[s.sid] && CXS[s.sid][sb.cx]) c.c = avg(CXS[s.sid][sb.cx]);
       if (sb.k === "m" && g === 2) { const x = obj(mr2)[s.sid]; if (x && x.d >= 10) c.r = (x.ok || 0) / x.d * 100; }
       if (sb.k === "a" && s.R && s.R.score != null) c.d = +s.R.score;

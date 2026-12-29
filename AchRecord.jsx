@@ -8,6 +8,8 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { cmdLoadAll, cmdCompute, cmdSkillAgg, cmdSkLbl, CMD_DEF, CMD_N } from "./Command.jsx";
 const StuLevels = React.lazy(() => import("./StuLevels.jsx"));
+import PlrIntel, { piPages, PI_SCOPED, piPgSimple } from "./PlrIntel.jsx";
+const ANA_SUB = [["ar", "اللغة العربية", "#d97706", "📖"], ["ma", "الرياضيات", "#1d4ed8", "📐"], ["sc", "العلوم", "#059669", "🔬"], ["en", "اللغة الإنجليزية", "#7c3aed", "🔤"]];
 
 const ACH_AT = { t: 0 };
 const NAVY = "#0b2545", GOLD = "#c9a227", N = { A: "school-ach", SG: "school-ach-sig", SN: "school-ach-snap" };
@@ -70,7 +72,7 @@ const METH = [
 ];
 const GEN = ["تخصيص ٥–١٠ دقائق في نهاية كل حصة للتدريب على القراءة والكتابة وتصويب الأخطاء (توجيه وزاري)", "مجتمعات تعلم مهنية شهرية لتحليل النتائج وتبادل الاستراتيجيات الفاعلة", "شراكة مع الأسرة: رسائل دورية بالمستوى وخطوات الدعم المنزلي", "برنامج تنمية الدافعية للتعلم وتعزيز الانضباط والحضور"];
 
-const CSS = `.ar-po{display:none}
+const CSS = PI_SCOPED + `.ar-po{display:none}
 .ar-x{direction:rtl;color:#0f172a;font-family:inherit}.ar-pg,.ar-pg *{box-sizing:border-box}
 .ar-bar{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:linear-gradient(90deg,${NAVY},#13315c);color:#fff;padding:10px 14px;border-radius:16px;margin-bottom:12px;border-bottom:3px solid ${GOLD}}
 .ar-bar b{font-size:16px}.ar-bar small{opacity:.8}
@@ -129,7 +131,7 @@ function gradeStats(recs) {
 
 export function AchRecord({ api, me = {}, admin }) {
   const year = hYear();
-  const [lvOpen, setLvOpen] = useState(false);
+  const [lvOpen, setLvOpen] = useState(false); const [anaOpen, setAnaOpen] = useState(false); const [anaK, setAnaK] = useState("ma");
   const [names, setNames] = useState([]), [staffX, setStaffX] = useState([]), [pickO, setPickO] = useState(false), [snaps, setSnaps] = useState({}), [cmpW, setCmpW] = useState("");
   const [X, setX] = useState(null), [step, setStep] = useState(""), [err, setErr] = useState(""), [cfg, setCfg] = useState(null), [sig, setSig] = useState({}), [edit, setEdit] = useState(false), [pad, setPad] = useState(null), [msg, setMsg] = useState(""), [z, setZ] = useState(1);
   const wrap = useRef(null);
@@ -184,16 +186,18 @@ export function AchRecord({ api, me = {}, admin }) {
   const Bar = ({ L }) => <div className="ar-bars">{L.map(x => <div key={x.k} className="ar-br"><span>{x.lbl || x.k}</span><i><em style={{ width: `${Math.max(2, x.v || 0)}%`, background: colP(x.v) }} /></i><b style={{ color: colP(x.v) }}>{x.v == null ? "—" : ar(rnd(x.v)) + "٪"}</b></div>)}</div>;
   const SLB = ({ d }) => { const t = d.reduce((a, b) => a + b, 0) || 1; return <><div className="ar-sl">{d.map((n, i) => n ? <i key={i} style={{ width: `${n / t * 100}%`, background: SL[i][2] }}>{n / t > .06 ? `${ar(pc(n, t))}٪` : ""}</i> : null)}</div><div className="ar-leg">{SL.map((s, i) => <span key={i}><i style={{ background: s[2] }} />{s[0]}: <b>{ar(d[i])}</b></span>)}</div></>; };
   let pn = 0; const P = () => ++pn;
-  const sections = [["cover", "الغلاف"], ["team", "فريق العمل"], ["goals", "الأهداف"], ["real1", "حصر الواقع (١)"], ["real2", "حصر الواقع (٢)"], ["cls", "تصنيف الطلاب"], ["week", "المتابعة الأسبوعية"], ["meth", "أساليب المعالجة"], ["plan", "الخطة العلاجية"], ["kpi", "المتابعة والتقويم"], ["sig", "الاطلاع والتوقيع"]];
+  const sections = [["cover", "الغلاف"], ["team", "فريق العمل"], ["goals", "الأهداف"], ["real1", "حصر الواقع (١)"], ["real2", "حصر الواقع (٢)"], ["cls", "تصنيف الطلاب"], ["week", "المتابعة الأسبوعية"], ["meth", "أساليب المعالجة"], ["plan", "الخطة العلاجية"], ["ana", "تحليل المواد"], ["kpi", "المتابعة والتقويم"], ["sig", "الاطلاع والتوقيع"]];
   const go = id => { const el = document.getElementById("ar-" + id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const doPrint = () => { const src = document.getElementById("ar-pages"), cl = src.cloneNode(true); const sel = src.querySelectorAll("select"); cl.querySelectorAll("select").forEach((s, i) => { const o = sel[i] && sel[i].selectedOptions[0]; const sp = document.createElement("span"); sp.className = "ar-st"; sp.textContent = o ? o.textContent : ""; s.replaceWith(sp); }); cl.querySelectorAll("button,.ar-noprint").forEach(b => b.remove()); cl.querySelectorAll(".ar-po").forEach(b => { b.style.display = "inline"; }); const h = cl.innerHTML; const w = window.open("", "_blank"); if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة"); return; } w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>سجل التحصيل الدراسي ${cfg.year}</title><style>${CSS}@page{size:A4;margin:0}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Tajawal,'Noto Kufi Arabic',Tahoma,sans-serif}.ar-pg{box-shadow:none;margin:0;width:210mm;min-height:297mm;page-break-after:always;break-after:page}.ar-pages{display:block}.ar-noprint{display:none!important}</style></head><body><div class="ar-x"><div class="ar-pages">${h}</div></div><script>onload=()=>setTimeout(()=>print(),600)<\/script></body></html>`); w.document.close(); };
   const ST = { "": ["لم يبدأ", "#64748b", "#f1f5f9"], run: ["جارٍ", "#1d4ed8", "#dbeafe"], done: ["منفّذ", "#15803d", "#dcfce7"] };
   return <div className="ar-x"><style>{CSS}</style>
     <div className="ar-bar ar-noprint"><div style={{ flex: 1 }}><b>📚 سجل التحصيل الدراسي</b> <small>• يُحدّث تلقائيًا من نتائج الطلاب في الموقع • {nw(D.nStu, "طالب واحد", "طالبان", "طلاب", "طالبًا")}</small></div>
-      <button className="ar-btn" style={{ background: lvOpen ? "#0b2545" : undefined, color: lvOpen ? "#fde68a" : undefined }} onClick={() => setLvOpen(o => !o)}>🔎 جلسة مراجعة مستويات الطلاب</button>
+      <button className="ar-btn" style={{ background: anaOpen ? "#0b2545" : undefined, color: anaOpen ? "#fde68a" : undefined }} onClick={() => setAnaOpen(o => !o)}>🔬 التحليل الذكي للمواد</button><button className="ar-btn" style={{ background: lvOpen ? "#0b2545" : undefined, color: lvOpen ? "#fde68a" : undefined }} onClick={() => setLvOpen(o => !o)}>🔎 جلسة مراجعة مستويات الطلاب</button>
       {admin && <button className="ar-btn" onClick={() => setEdit(e => !e)}>{edit ? "إغلاق الإعدادات" : "⚙️ فريق العمل والأهداف"}</button>}<button className="ar-btn g" onClick={doPrint}>🖨 طباعة السجل</button></div>
     {msg && <div className="ar-note ar-noprint" style={{ position: "sticky", top: 62, zIndex: 5 }}>{msg}</div>}
     {lvOpen && <div className="ar-noprint" style={{ margin: "10px 0 16px" }}><React.Suspense fallback={<div style={{ textAlign: "center", padding: 20, fontWeight: 800 }}>⏳</div>}><StuLevels api={api} by={me.name} /></React.Suspense></div>}
+    {anaOpen && <div className="ar-noprint" style={{ margin: "10px 0 16px", display: "grid", gap: 10 }}><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{ANA_SUB.map(([k, l, c, ic]) => <button key={k} className="ar-btn" style={{ background: anaK === k ? "#0b2545" : "#fff", color: anaK === k ? "#fde68a" : c, borderColor: anaK === k ? "#0b2545" : c, fontSize: 14 }} onClick={() => setAnaK(k)}>{ic} {l}{obj(cfg.ana)[k] ? " ✓" : ""}</button>)}</div>
+      <PlrIntel api={api} evid={api.plrEvid} k={anaK} label={(ANA_SUB.find(x => x[0] === anaK) || [])[1]} color={(ANA_SUB.find(x => x[0] === anaK) || [])[2]} saved={!!obj(cfg.ana)[anaK]} saveLabel={admin ? "💾 حفظ التحليل في سجل التحصيل" : "—"} onSave={admin ? a2 => saveCfg({ ...cfg, ana: { ...obj(cfg.ana), [anaK]: a2 } }) : null} /></div>}
     <div className="ar-nav ar-noprint">{sections.map(([k, l]) => <button key={k} onClick={() => go(k)}>{l}</button>)}</div>
     {edit && admin && <Settings cfg={cfg} goals={goalsAuto} onSave={saveCfg} names={names} staffX={staffX} />}
     <div ref={wrap} style={{ overflow: "hidden" }}><div id="ar-pages" className="ar-pages" style={{ zoom: z }}>
@@ -270,6 +274,11 @@ export function AchRecord({ api, me = {}, admin }) {
         <table className="ar-t" style={{ fontSize: 11 }}><thead><tr><th>م</th><th>الفجوة</th><th>المؤشر من البيانات</th><th>الإجراء</th><th>المستهدفون</th><th>المسؤول</th><th>المدة</th><th>مؤشر النجاح</th><th>الحالة</th></tr></thead>
           <tbody>{rows.map((r, i) => { const s = stOf(r.k), S2 = ST[s] || ST[""]; return <tr key={r.k}><td>{ar(i + 1)}</td><td className="r"><b>{r.gap}</b></td><td className="r">{r.ev}</td><td className="r">{r.act}</td><td>{ar(r.tg || "—")}</td><td>{r.who}</td><td>{r.when}</td><td>{r.kpi}</td><td>{admin ? <select className="ar-sel" value={s} onChange={e => setRow(r.k, "st", e.target.value)}>{Object.entries(ST).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</select> : <span className="ar-st" style={{ background: S2[2], color: S2[1] }}>{S2[0]}</span>}</td></tr>; })}</tbody></table>
         {D.iv.length > 0 && <><h3>خطط التدخل الجارية في الموقع (من المعلمين ومركز القيادة)</h3><table className="ar-t"><thead><tr><th>الخطة</th><th>المسؤول</th><th>الطلاب</th><th>الحالة</th></tr></thead><tbody>{D.iv.slice(0, 10).map(v => <tr key={v.id}><td className="r">{v.title}</td><td>{v.owner || "—"}</td><td>{ar(arr(v.sids).length)}</td><td>{{ plan: "مخطط", run: "قيد التنفيذ", done: "مكتمل" }[v.st || "plan"]}</td></tr>)}</tbody></table></>}</div>
+      {/* تحليل المواد الذكي (المحفوظ من لوحة التحليل) */}
+      {(() => { const AN = ANA_SUB.filter(([k]) => obj(obj(cfg.ana)[k]).n); if (!AN.length) return admin ? <div className="ar-pg ar-noprint" id="ar-ana" style={{ minHeight: 0, padding: 24 }}><h2><i>✦</i>تحليل المواد</h2><div className="ar-note">افتح «🔬 التحليل الذكي للمواد» من الشريط العلوي، وحلّل كل مادة ثم اضغط «حفظ التحليل في سجل التحصيل» لتظهر صفحاته هنا وفي الطباعة.</div></div> : null;
+        const nmOf = sid => { const s2 = X && X.R && X.R.list.find(x => x.sid === sid); return s2 && s2.name; }; const head = cfg.team[0] || {}; const hs = sig[sgKey(head)];
+        const ctx = (l) => ({ pg: piPgSimple, label: l, names: nmOf, mem: team.filter(m => m.n).slice(0, 8).map(m => ({ n: m.n, role: m.r, img: (sig[sgKey(m)] || {}).img })), sig: () => `<div class="sgr" style="--n:2"><div><b>مقرر اللجنة</b><br>الاسم: .........................<br>التوقيع: .........................</div><div><b>رئيس اللجنة — مدير المدرسة</b><br>الاسم: <b>${esc(head.n || "")}</b><br>التوقيع: ${hs ? `<img src="${hs.img}">` : "........................."}</div></div>` });
+        return AN.map(([k, l], ai) => piPages(cfg.ana[k], ctx(l)).map((h, j) => <div className="ar-pg" key={k + j} id={ai === 0 && j === 0 ? "ar-ana" : undefined}><PH n={P()} t={`تحليل ${l}`} /><div className="pia" dangerouslySetInnerHTML={{ __html: h }} /></div>)); })()}
       {/* المتابعة والتقويم */}
       <div className="ar-pg" id="ar-kpi"><PH n={P()} t="المتابعة والتقويم" /><h2><i>٨</i>المتابعة والتقويم</h2>
         <h3>مؤشرات الأداء: خط الأساس والمستهدف</h3><table className="ar-t"><thead><tr><th>المؤشر</th><th>خط الأساس الحالي</th><th>المستهدف</th><th>أداة القياس</th></tr></thead><tbody>
