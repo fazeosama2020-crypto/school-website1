@@ -100,6 +100,12 @@ function AssessmentPage({ teachers: appTeachers = [] }) {
   const [saved,         setSaved]         = useState(false);
   const [detailRec,     setDetailRec]     = useState(null);
 
+  // معلمو المدرسة الحاليون من قائمة المعلمين في الموقع (لا القائمة القديمة الثابتة)
+  const [LIST, setLIST] = useState([]);
+  useEffect(() => {
+    const toL = a => (Array.isArray(a) ? a : Object.values(a || {})).map(x => typeof x === "string" ? x : (x && x.name)).filter(Boolean).map(n => ({ id: "t:" + n.trim(), name: n.trim(), mobile: "" }));
+    DB.get("school-teachers", []).then(d => { const l = toL(d); setLIST(l.length ? l : toL(appTeachers)); }).catch(() => setLIST(toL(appTeachers)));
+  }, []);
   useEffect(() => {
     DB.get("school-assessments", {}).then(data => {
       if (data && typeof data === "object") setAssessments(data);
@@ -114,7 +120,7 @@ function AssessmentPage({ teachers: appTeachers = [] }) {
   const getVisitCount = (tid) => (assessments[tid] || []).length;
   const hasVisit = (tid) => getVisitCount(tid) > 0;
 
-  const totalVisited = ASSESSMENT_TEACHERS.filter(t => hasVisit(t.id)).length;
+  const totalVisited = LIST.filter(t => hasVisit(t.id)).length;
 
   const setScore = (field, val) => setForm(f => ({...f, scores:{...f.scores,[field]:val}}));
   const calcSectionScore = (fields) => {
@@ -323,7 +329,7 @@ function AssessmentPage({ teachers: appTeachers = [] }) {
     <script>window.onload=()=>window.print()</script></body></html>`);
   };
 
-  const filteredTeachers = ASSESSMENT_TEACHERS.filter(t => {
+  const filteredTeachers = LIST.filter(t => {
     if (search && !t.name.includes(search)) return false;
     if (filter === "visited") return hasVisit(t.id);
     if (filter === "pending") return !hasVisit(t.id);
@@ -818,9 +824,9 @@ function AssessmentPage({ teachers: appTeachers = [] }) {
           <div style={{ fontSize:12, color:"rgba(255,255,255,0.6)" }}>{SP.name}</div>
           <div style={{ display:"flex", gap:12, justifyContent:"center", marginTop:18, flexWrap:"wrap" }}>
             {[
-              {n:ASSESSMENT_TEACHERS.length, l:"إجمالي المعلمين",    c:"#fff"},
+              {n:LIST.length, l:"إجمالي المعلمين",    c:"#fff"},
               {n:totalVisited,               l:"تمت زيارتهم",         c:"#6dffa0"},
-              {n:ASSESSMENT_TEACHERS.length-totalVisited, l:"لم تتم زيارتهم", c:"#ffcf6d"},
+              {n:LIST.length-totalVisited, l:"لم تتم زيارتهم", c:"#ffcf6d"},
             ].map((s,i)=>(
               <div key={i} style={{ background:"rgba(255,255,255,0.1)", border:"1px solid rgba(255,255,255,0.15)",
                 borderRadius:12, padding:"12px 22px", textAlign:"center", minWidth:110 }}>
