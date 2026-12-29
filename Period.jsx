@@ -632,3 +632,14 @@ function AtRisk({ P1, P2, t1, t2 }) { const C = useMemo(() => compare(P1.A, P2.A
   return <div className="pa-card" style={{ display: "grid", gap: 10 }}><b style={{ fontSize: 16 }}>🧭 للموجه الطلابي: متابعة الطلاب بين الفترتين</b>
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{[["risk", `⚠️ نزلوا دون ٦٠٪ (${ar(C.risk.length)})`], ["dn", `📉 انخفضوا (${ar(C.dn.length)})`], ["rec", `✅ تجاوزوا ٦٠٪ (${ar(C.rec.length)})`], ["up", `🚀 تحسّنوا (${ar(C.up.length)})`]].map(([x, l]) => <button key={x} className={`pa-tab ${k === x ? "on" : ""}`} onClick={() => setK(x)}>{l}</button>)}</div>
     <div style={{ display: "grid", gap: 4, maxHeight: 420, overflowY: "auto" }}>{L.map((x, i) => <div key={i} style={{ display: "grid", gridTemplateColumns: "54px minmax(0,1fr) 60px 60px 70px", gap: 8, alignItems: "center", background: i % 2 ? "#fff" : "#f8fafc", borderRadius: 10, padding: "6px 10px", fontSize: 13, fontWeight: 700 }}><span style={{ background: GCOL[x.r.g], color: "#fff", borderRadius: 8, textAlign: "center" }}>{clsL(x.r.ck)}</span><b style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{x.r.n}</b><span style={{ color: "#94a3b8" }}>{pc(x.a)}</span><span>{pc(x.b)}</span><b style={{ color: dCol(x.d), direction: "ltr" }}>{dTxt(x.d)}</b></div>)}{!L.length && <div style={{ color: "#94a3b8", textAlign: "center", padding: 14 }}>لا يوجد</div>}</div></div>; }
+
+// 📊 ملخّص نتائج طلاب كل معلم في آخر فترتين — يُستخدم في المراجعة النصف سنوية للأداء الوظيفي
+export async function teacherStats(api) {
+  const idx = obj(await api.maGet(`${NODE}/idx`)); const L = Object.entries(idx).sort((a, b) => String(a[0]).localeCompare(String(b[0]), "en", { numeric: true })).slice(-2); if (!L.length) return [];
+  const D = await Promise.all(L.map(([k]) => api.maGet(`${NODE}/d/${k}`))); const f = v => Object.fromEntries(Object.entries(obj(v)).map(([k, r]) => [k, fixRec(r)]));
+  const st = L.map(([k, M], i) => ({ k, M, A: analyze(f(D[i])) })); const T = await api.TT();
+  const [P1, P2] = st.length > 1 ? st : [null, st[0]]; const m1 = P1 ? new Map(P1.A.rows.map(r => [r.nh || r.n, r])) : new Map(); const by = {};
+  ttPairs(T).forEach(p => { const R = P2.A.rows.filter(r => r.ck === p.ck && r.S[p.k]); if (!R.length) return; const B = [], A0 = []; R.forEach(r => { const b = sp(r.S[p.k]); if (b != null) B.push(b); const o = m1.get(r.nh || r.n); const a = o ? sp(o.S[p.k]) : null; if (a != null) A0.push(a); });
+    const x = by[p.t] || (by[p.t] = { n: p.t, cards: 0, N: 0, B: [], A: [] }); x.cards++; x.N += R.length; const b = avg(B), a = avg(A0); if (b != null) x.B.push(b); if (a != null) x.A.push(a); });
+  return Object.values(by).map(x => { const b = avg(x.B), a = avg(x.A); return { n: x.n, cards: x.cards, N: x.N, b, a, d: a != null && b != null ? b - a : null }; });
+}
