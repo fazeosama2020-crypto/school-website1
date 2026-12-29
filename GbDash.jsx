@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════════
 // 📊 لوحات تحليل رصد الدرجات — بنفس هوية «الاختبارات التدريبية»: حلقات • توزيع • أعمدة • اتجاه • تحسّن وتدنٍّ
 // ══════════════════════════════════════════════════════════════════
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 const ar = n => String(n ?? "").replace(/\d/g, x => "٠١٢٣٤٥٦٧٨٩"[x]);
 const r0 = v => (v == null || !isFinite(v) ? "—" : ar(Math.round(v)));
 const sg = v => (v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + ar(Math.abs(Math.round(v))));
@@ -16,6 +16,10 @@ const mean = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 const sdev = a => { const m = mean(a); return a.length ? Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length) : 0; };
 const gradeOf = p => (p >= 90 ? "ممتاز" : p >= 80 ? "جيد جداً" : p >= 65 ? "جيد" : p >= 50 ? "مقبول" : "دون المستوى");
+// مستويات أداء المعلم في الفصل — مؤشر الأداء = متوسط آخر اختبار + نصف مقدار التغير منذ أول اختبار (بحد ±١٠ نقاط)
+export const TLV = [["أداء متميّز", 85, "#15803d", "#dcfce7"], ["ممتاز", 75, "#0e7490", "#cffafe"], ["جيد", 65, "#2563eb", "#dbeafe"], ["متوسط", 50, "#b45309", "#fef3c7"], ["منخفض", 0, "#b91c1c", "#fee2e2"]];
+export const tLevel = v => { const x = TLV.find(t => v >= t[1]) || TLV[4]; return { t: x[0], c: x[2], bg: x[3] }; };
+const TChip = ({ lv }) => <span style={{ background: lv.bg, color: lv.c, borderRadius: 99, padding: "3px 11px", fontWeight: 900, fontSize: 12, whiteSpace: "nowrap", border: `1px solid ${lv.c}33` }}>{lv.t}</span>;
 const TH = 5; // فرق ٥ نقاط فأكثر = تحسّن أو تدنٍّ حقيقي
 export const GB_ND_CSS = `
 .nd{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;direction:rtl}
@@ -156,8 +160,8 @@ export function GbRecDash({ r, prev, oth, cn, onPick }) {
   </div>;
 }
 // ── لوحة التحليل العام: المواد • الفصول • الاتجاه • التحسن والتدني بين اختبارين
-export function GbOverview({ all, cn, admin, onOpen }) {
-  const subjL = [...new Set(all.map(r => r.subj))]; const [q, setQ] = useState({ s: "", g: "", a: "", b: "" });
+export function GbOverview({ all, cn, admin, onOpen, onPrint }) {
+  const subjL = [...new Set(all.map(r => r.subj))]; const [q, setQ] = useState({ s: "", g: "", a: "", b: "" }); const [tAll, setTAll] = useState(false); const boxRef = useRef(null);
   const subj = q.s || subjL[0] || ""; const base = all.filter(r => nrm(r.subj) === nrm(subj) && (!q.g || String(r.ck)[0] === q.g));
   // كل اختبار = نوع + عنوان، مرتب بالتاريخ
   const key = r => r.type + (r.title ? " — " + r.title : ""); const tests = [...new Set(base.sort((a, b) => (a.date || "").localeCompare(b.date || "")).map(key))];
@@ -173,20 +177,43 @@ export function GbOverview({ all, cn, admin, onOpen }) {
   const pairs = tA && tB && tA !== tB ? cks.map(ck => { const A = latestOf(ck, tA), B = latestOf(ck, tB); return A && B ? { ck, I: improve(A, B) } : null; }).filter(Boolean) : [];
   const Iall = pairs.length ? (() => { const L = pairs.flatMap(p => p.I.L); return { L, up: L.filter(x => x.d >= TH), dn: L.filter(x => x.d <= -TH), st: L.filter(x => Math.abs(x.d) < TH), avgD: mean(L.map(x => x.d)), rise: pairs.reduce((a, p) => a + p.I.rise, 0), fall: pairs.reduce((a, p) => a + p.I.fall, 0) }; })() : null;
   const subjAll = subjL.map(s => { const L = all.filter(r => r.subj === s); const last = {}; L.forEach(r => { if (!last[r.ck] || (r.date || "") > (last[r.ck].date || "")) last[r.ck] = r; }); const v = Object.values(last).flatMap(r => Object.values(pctMap(r))); return { s, v: mean(v), n: v.length, k: L.length }; }).filter(x => x.v != null).sort((a, b) => b.v - a.v);
+  // توزيع الدرجات والمستويات لآخر اختبار
+  const medB = median(allB), lvB = LV.map(([l, mn, c], i) => ({ l, c, v: allB.filter(p => p >= mn && (i === 0 || p < LV[i - 1][1])).length }));
+  // أداء المعلمين في كل فصل: آخر اختبار + التغير من أول اختبار (للطلاب أنفسهم)
+  const tSrc = all.filter(r => (tAll ? true : nrm(r.subj) === nrm(subj)) && (!q.g || String(r.ck)[0] === q.g) && r.teacher);
+  const tG = {}; tSrc.forEach(r => { const k = r.subj + "|" + nrm(r.teacher) + "|" + r.ck; (tG[k] = tG[k] || []).push(r); });
+  const tRows = Object.values(tG).map(L => { L = [...L].sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.at || 0) - (b.at || 0)); const f = L[0], l = L[L.length - 1]; const pl = Object.values(pctMap(l)); if (!pl.length) return null;
+    const a = mean(pl), pass = pl.filter(p => p >= 50).length / pl.length * 100; const d = L.length > 1 ? improve(f, l).avgD : null; const idx = a + (d == null ? 0 : Math.max(-10, Math.min(10, d / 2)));
+    return { t: l.teacher, s: l.subj, ck: l.ck, n: L.length, a, pass, d, idx, lv: tLevel(idx), f: f.type + (f.title ? " — " + f.title : ""), l: l.type + (l.title ? " — " + l.title : "") }; }).filter(Boolean).sort((x, y) => y.idx - x.idx);
+  const tSum = Object.values(tRows.reduce((o, r) => { const k = nrm(r.t); (o[k] = o[k] || { t: r.t, s: new Set(), L: [] }).L.push(r); o[k].s.add(r.s); return o; }, {})).map(x => { const idx = mean(x.L.map(r => r.idx)); return { t: x.t, s: [...x.s].join("، "), c: x.L.length, idx, lv: tLevel(idx), d: mean(x.L.map(r => r.d).filter(v => v != null)) }; }).sort((a, b) => b.idx - a.idx);
+  const doPrint = () => { if (!onPrint || !boxRef.current) return; const c = boxRef.current.cloneNode(true); c.querySelectorAll("[data-np]").forEach(e => e.remove()); onPrint(`تقرير تحليل نتائج ${subj}${q.g ? ` — الصف ${["", "الأول", "الثاني", "الثالث"][+q.g]} المتوسط` : ""}`, c.innerHTML); };
   if (!subjL.length) return null;
-  return <div className="nd"><style>{GB_ND_CSS}</style>
-    <div className="nd-c"><div className="nd-fl"><b style={{ color: "#0b2545" }}>🔎 التحليل:</b>
+  return <div className="nd" ref={boxRef}><style>{GB_ND_CSS}</style>
+    <div className="nd-c" data-np="1"><div className="nd-fl"><b style={{ color: "#0b2545" }}>🔎 التحليل:</b>
       <select value={subj} onChange={e => setQ({ ...q, s: e.target.value, a: "", b: "" })}>{subjL.map(s => <option key={s}>{s}</option>)}</select>
       <select value={q.g} onChange={e => setQ({ ...q, g: e.target.value })}><option value="">جميع الصفوف</option><option value="1">الأول المتوسط</option><option value="2">الثاني المتوسط</option><option value="3">الثالث المتوسط</option></select>
-      {tests.length > 1 && <><span style={{ fontWeight: 800, fontSize: 13, color: "#64748b" }}>مقارنة</span><select value={tA} onChange={e => setQ({ ...q, a: e.target.value })}>{tests.map(t => <option key={t}>{t}</option>)}</select><span style={{ fontWeight: 900 }}>←</span><select value={tB} onChange={e => setQ({ ...q, b: e.target.value })}>{tests.map(t => <option key={t}>{t}</option>)}</select></>}</div></div>
+      {tests.length > 1 && <><span style={{ fontWeight: 800, fontSize: 13, color: "#64748b" }}>مقارنة</span><select value={tA} onChange={e => setQ({ ...q, a: e.target.value })}>{tests.map(t => <option key={t}>{t}</option>)}</select><span style={{ fontWeight: 900 }}>←</span><select value={tB} onChange={e => setQ({ ...q, b: e.target.value })}>{tests.map(t => <option key={t}>{t}</option>)}</select></>}{onPrint && <button onClick={doPrint} style={{ marginInlineStart: "auto", background: "linear-gradient(135deg,#0b2545,#1e3a8a)", color: "#fde68a", border: 0, borderRadius: 12, padding: "9px 16px", fontWeight: 900, fontFamily: "inherit", cursor: "pointer" }}>🖨️ طباعة التقرير للسجل</button>}</div></div>
     {allB.length > 0 && <div className="nd-hero"><NdRing v={avgB} label="متوسط الأداء" sub={gradeOf(avgB)} />
       <div style={{ minWidth: 0, position: "relative", zIndex: 1 }}><h2>{subj} — {tB}{q.g ? ` • الصف ${["", "الأول", "الثاني", "الثالث"][+q.g]}` : ""}</h2><div className="nd-ch"><span>👥 <b>{ar(allB.length)}</b> طالباً</span><span>🏫 <b>{ar(clsB.length)}</b> فصول</span><span>📍 الوسيط <b>{r0(median(allB))}٪</b></span>{Iall && <span>📈 التغير عن «{tA}» <b>{sg(Iall.avgD)}</b> نقطة</span>}</div>
         <div className="nd-kp"><div><b style={{ color: "#86efac" }}>{r0(passB)}٪</b><small>نسبة النجاح</small></div><div><b style={{ color: "#fde68a" }}>{r0(allB.length ? allB.filter(p => p >= 90).length / allB.length * 100 : 0)}٪</b><small>نسبة التميز</small></div><div><b style={{ color: "#7dd3fc" }}>{Iall ? `${r0(Iall.up.length / Math.max(1, Iall.L.length) * 100)}٪` : "—"}</b><small>معدل التحسّن</small></div><div><b style={{ color: "#fca5a5" }}>{Iall ? `${r0(Iall.dn.length / Math.max(1, Iall.L.length) * 100)}٪` : "—"}</b><small>معدل التدنّي</small></div></div></div></div>}
+    {allB.length > 0 && <div className="nd-g2"><div className="nd-c"><div className="nd-h"><b>🏅 توزيع المستويات</b><small>{tB}</small></div><div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", justifyContent: "center" }}><NdDonut items={lvB} total={allB.length} /><div className="nd-lg" style={{ flex: 1, minWidth: 170 }}>{lvB.map(x => <div key={x.l}><span style={{ background: x.c }} /><b>{x.l}</b><b>{ar(x.v)}</b><em>{r0(x.v / allB.length * 100)}٪</em></div>)}</div></div></div>
+      <div className="nd-c"><div className="nd-h"><b>📈 توزيع الدرجات</b><small>عدد الطلاب في كل فئة</small></div><NdHist pcs={allB} avg={avgB} med={medB} /></div></div>}
     {admin && subjAll.length > 1 && <div className="nd-c"><div className="nd-h"><b>📚 الأداء في كل مادة</b><small>آخر رصد لكل فصل • الخط = ٥٠٪</small></div><div className="nd-sb">{subjAll.map(x => { const [ic, bg, c] = SUBJ_IC(x.s); return <div key={x.s} className="nd-s" style={{ cursor: "pointer" }} onClick={() => setQ({ s: x.s, g: q.g, a: "", b: "" })}><div className="ic" style={{ background: bg }}>{ic}</div><div style={{ minWidth: 0 }}><div className="nm"><span>{x.s}</span><em>{gradeOf(x.v)} • {ar(x.n)} طالباً • {ar(x.k)} رصد</em></div><div className="nd-trk"><i style={{ width: `${x.v}%`, background: `linear-gradient(270deg,${c},${c}99)` }} /><u style={{ right: "50%" }} /></div></div><div className="v" style={{ color: ndCol(x.v) }}>{r0(x.v)}٪</div></div>; })}</div></div>}
     {clsB.length > 0 && <div className="nd-c"><div className="nd-h"><b>🏫 ترتيب الفصول — {tB}</b><small>اضغط العمود لفتح تحليل الفصل</small></div><NdCols items={clsB.map(x => ({ l: cn(x.ck), s: `${ar(x.n)} طالباً`, v: x.v, r: x.r }))} onPick={onOpen ? x => onOpen(x.r) : null} /></div>}
     {tests.length > 1 && <div className="nd-c"><div className="nd-h"><b>📉📈 اتجاه الأداء عبر الاختبارات</b><small>من الأقدم (يمين) إلى الأحدث (يسار) • الخط الكحلي = متوسط الصف</small></div><NdTrend labels={tests} series={[...series, overall]} /><Legend items={[...series, overall]} /></div>}
     {pairs.length > 0 && <div className="nd-c"><div className="nd-h"><b>🏫 التحسّن والتدنّي في كل فصل</b><small>{tA} ← {tB}</small></div>
       <div className="nd-chg">{[...pairs].sort((a, b) => (b.I.avgD || 0) - (a.I.avgD || 0)).map(p => { const mx = Math.max(10, ...pairs.map(z => Math.abs(z.I.avgD || 0))); const d = p.I.avgD || 0; const n = p.I.L.length || 1; return <div key={p.ck} style={{ gridTemplateColumns: "70px minmax(0,2fr) 52px minmax(0,1.2fr)" }}><span>{cn(p.ck)}</span><div className="nd-dv"><u /><i style={d >= 0 ? { left: "50%", width: `${Math.abs(d) / mx * 50}%`, background: "#16a34a" } : { right: "50%", width: `${Math.abs(d) / mx * 50}%`, background: "#dc2626" }} /></div><b style={{ textAlign: "center", color: d >= 0 ? "#15803d" : "#dc2626" }}>{sg(d)}</b><span style={{ fontSize: 11.5, color: "#64748b" }}>⬆️ {ar(Math.round(p.I.up.length / n * 100))}٪ • ⬇️ {ar(Math.round(p.I.dn.length / n * 100))}٪</span></div>; })}</div></div>}
     {Iall && <ImpCard I={Iall} title={`${tA} ← ${tB}`} sub={`${ar(Iall.L.length)} طالباً لهم الدرجتان في ${ar(pairs.length)} فصول`} />}
+    {tRows.length > 0 && <div className="nd-c"><div className="nd-h"><b>👩‍🏫 أداء المعلمين في كل فصل</b><small data-np="1"><label style={{ cursor: "pointer" }}><input type="checkbox" checked={tAll} onChange={e => setTAll(e.target.checked)} /> جميع المواد</label></small></div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>{tSum.map(x => <div key={x.t} style={{ border: `1.5px solid ${x.lv.c}44`, background: x.lv.bg + "88", borderRadius: 14, padding: "8px 12px", minWidth: 170, flex: "1 1 170px" }}>
+        <div style={{ fontWeight: 900, color: "#0f172a", fontSize: 14 }}>{x.t}</div><div style={{ fontSize: 11.5, color: "#64748b", fontWeight: 700 }}>{x.s} • {ar(x.c)} فصول</div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6 }}><TChip lv={x.lv} /><b style={{ color: x.lv.c, fontSize: 18 }}>{r0(x.idx)}</b></div></div>)}</div>
+      <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}><thead><tr style={{ background: "#0b2545", color: "#fde68a" }}>{["المعلم", "المادة", "الفصل", "الاختبارات", "من ← إلى", "متوسط آخر اختبار", "نسبة النجاح", "التغير", "مؤشر الأداء", "المستوى"].map(h => <th key={h} style={{ padding: "8px 6px", fontWeight: 900, whiteSpace: "nowrap" }}>{h}</th>)}</tr></thead>
+        <tbody>{tRows.map((r, i) => <tr key={i} style={{ background: i % 2 ? "#f8fafc" : "#fff", borderBottom: "1px solid #eef2f7" }}><td style={{ padding: "7px 6px", fontWeight: 900 }}>{r.t}</td><td style={{ textAlign: "center" }}>{r.s}</td><td style={{ textAlign: "center", fontWeight: 800 }}>{cn(r.ck)}</td><td style={{ textAlign: "center" }}>{ar(r.n)}</td>
+          <td style={{ fontSize: 11.5, color: "#64748b", textAlign: "center" }}>{r.n > 1 ? `${r.f} ← ${r.l}` : r.l}</td><td style={{ textAlign: "center", fontWeight: 900 }}>{r0(r.a)}٪</td><td style={{ textAlign: "center" }}>{r0(r.pass)}٪</td>
+          <td style={{ textAlign: "center", fontWeight: 900, color: r.d == null ? "#94a3b8" : r.d >= TH ? "#15803d" : r.d <= -TH ? "#b91c1c" : "#64748b" }}>{r.d == null ? "—" : `${r.d >= TH ? "▲" : r.d <= -TH ? "▼" : "●"} ${sg(r.d)}`}</td>
+          <td style={{ textAlign: "center", fontWeight: 900, color: r.lv.c }}>{r0(r.idx)}</td><td style={{ textAlign: "center" }}><TChip lv={r.lv} /></td></tr>)}</tbody></table></div>
+      <div className="nd-key" style={{ marginTop: 10 }}>{TLV.map(t => <span key={t[0]}><i style={{ background: t[2] }} />{t[0]} {t[1] ? `(${ar(t[1])} فأكثر)` : `(أقل من ${ar(50)})`}</span>)}</div>
+      <p style={{ fontSize: 11.5, color: "#64748b", margin: "8px 0 0", lineHeight: 1.8 }}>مؤشر الأداء = متوسط درجات الطلاب في آخر اختبار + نصف مقدار تغيّرهم منذ أول اختبار رُصد للفصل (للطلاب أنفسهم، وبحد أقصى ±١٠ نقاط)؛ فيجمع بين مستوى التحصيل ومقدار التحسن. وهو مؤشر استرشادي لنتائج الطلاب، لا يحل محل تقويم الأداء الوظيفي.</p></div>}
   </div>;
 }

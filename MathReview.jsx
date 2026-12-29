@@ -4,6 +4,7 @@
 // تُحمَّل صورة الفصل فقط عند فتحه (١٠٠–٢٦٠ ك.ب) — الحل والشرح نص خفيف
 // ══════════════════════════════════════════════════════════════════
 import React, { useEffect, useMemo, useState } from "react";
+import { Mth } from "./mathAr.jsx";
 import { MR2_Q, MR2_LES, MR2_DEF } from "./MathReviewData.js";
 
 const ar = n => String(n ?? "").replace(/\d/g, x => "٠١٢٣٤٥٦٧٨٩"[x]);
@@ -92,7 +93,7 @@ export default function MathReview({ onBack, api }) {
         <QImg q={q} zoom={zoom} /><div style={{ textAlign: "left", marginTop: 4 }}><button type="button" onClick={() => setZoom(z => !z)} className="mr-pill" style={{ border: 0, cursor: "pointer", fontFamily: "inherit" }}>{zoom ? "🔍 حجم عادي" : "🔍 تكبير السؤال"}</button></div>
         <div className="mr-op">{LET.map(L => <button key={L} disabled={!!ans} className={ans ? (L === q[2] ? "ok" : L === ans ? "no" : "") : ""} onClick={() => pick(L)}>{L}</button>)}</div>
         {!ans ? <div style={{ textAlign: "center", fontSize: 12.5, fontWeight: 800, color: "#64748b" }}>اختر الإجابة الصحيحة (أ، ب، ج، د) كما في السؤال</div>
-          : <div className="mr-ex" style={{ background: ans === q[2] ? "#f0fdf4" : "#fef2f2", border: `1px solid ${ans === q[2] ? "#bbf7d0" : "#fecaca"}` }}><b style={{ color: ans === q[2] ? "#15803d" : "#b91c1c" }}>{ans === q[2] ? "✔ إجابة صحيحة! " : `✘ الإجابة الصحيحة: (${q[2]}) `}</b><br />💡 <b>الشرح:</b> {q[6]}</div>}
+          : <div className="mr-ex" style={{ background: ans === q[2] ? "#f0fdf4" : "#fef2f2", border: `1px solid ${ans === q[2] ? "#bbf7d0" : "#fecaca"}` }}><b style={{ color: ans === q[2] ? "#15803d" : "#b91c1c" }}>{ans === q[2] ? "✔ إجابة صحيحة! " : `✘ الإجابة الصحيحة: (${q[2]}) `}</b><br />💡 <b>الشرح:</b> <Mth t={q[6]} math /></div>}
         <div className="mr-nav"><button disabled={i === 0} onClick={() => setI(Math.max(0, i - 1))}>→ السابق</button><button className="g" disabled={i >= list.length - 1} onClick={() => setI(i + 1)}>التالي ←</button></div>
         <div className="mr-dots">{list.map((x, k) => <button key={x[0]} className={`${P[x[0]] ? (P[x[0]] === x[2] ? "ok" : "no") : ""} ${k === i ? "cur" : ""}`} onClick={() => setI(k)}>{ar(x[0])}</button>)}</div></>}
       {S.d > 0 && <div className="mr-tip"><b>📊 نتيجتك في هذا الفصل:</b> {ar(S.ok)} من {ar(S.d)} ({ar(Math.round(S.ok / S.d * 100))}٪).{weak.length > 0 && <> راجع هذه الدروس: {weak.slice(0, 4).map(([k, n]) => `(${ar(k.replace("-", " – "))}) ${MR2_LES[k]}`).join("، ")}.</>} <button type="button" onClick={reset} style={{ fontFamily: "inherit", border: 0, background: "none", color: "#b91c1c", fontWeight: 900, cursor: "pointer", textDecoration: "underline" }}>البدء من جديد</button></div>}

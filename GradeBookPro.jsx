@@ -6,7 +6,7 @@
 // ══════════════════════════════════════════════════════════════════
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { rdFixRec, rdTokens } from "./reading/rdEngine.js";
-import { GbRecDash, GbOverview } from "./GbDash.jsx";
+import { GbRecDash, GbOverview, GB_ND_CSS } from "./GbDash.jsx";
 
 const NODE = "school-grades";
 const CFG = "school-grades-cfg"; // { req: { type, title, max, date } } — الاختبار المطلوب رصده (يظهر للمعلم عبر الرابط المباشر ‎#teacher:grades‎)
@@ -275,7 +275,7 @@ export function GradeBook({ api, me, admin = false }) {
       ${api.sig(by, "وكيل الشؤون التعليمية")}</section>`, `مقارنة ${subj}`, PCSS);
     if (!subjL.length) return <div className="gb-card" style={{ textAlign: "center", fontWeight: 800, color: "#64748b" }}>احفظ رصداً واحداً على الأقل لتظهر المقارنات</div>;
     return <div style={{ display: "grid", gap: 12 }}>
-      <GbOverview all={all.filter(r => admin || myRec(r))} cn={api.maClassName} admin={admin} onOpen={x => setView(x)} />
+      <GbOverview all={all.filter(r => admin || myRec(r))} cn={api.maClassName} admin={admin} onOpen={x => setView(x)} onPrint={(t, html) => api.print(`<section class="pg cv">${api.hdr("سجل تحليل نتائج الاختبارات")}<div class="cvb"><div class="cvk">العام الدراسي ١٤٤٨هـ</div><h1>${esc(t)}</h1><p>تحليل الدرجات وتوزيعها، ومقارنة الفصول، وتتبّع التقدم من الأقدم إلى الأحدث، ومستوى أداء المعلمين في كل فصل</p><div class="cvd">تاريخ الإصدار: ${dAr(today())}</div></div></section><section class="pg">${api.hdr(esc(t))}<div class="nd">${html}</div><div class="sgx"><div>وكيل الشؤون التعليمية<br><br>التوقيع: ......................</div><div>مدير المدرسة<br>${esc(me?.name || "")}<br>التوقيع: ......................</div></div></section>`, t, PCSS + GB_ND_CSS + `*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.nd{display:block}.nd>*{margin-bottom:10px}.nd-c,.nd-hero,.nd-g2,tr{break-inside:avoid}.nd-c{box-shadow:none}.nd-g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cv{display:flex;flex-direction:column}.cvb{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:60px 20px}.cvb h1{font-size:30px;color:${NAVY};margin:14px 0;line-height:1.6}.cvb p{font-size:15px;color:#475569;line-height:2}.cvk{display:inline-block;margin:0 auto;background:${GOLD};color:#fff;border-radius:30px;padding:4px 22px;font-weight:800}.cvd{margin-top:24px;color:${NAVY};font-weight:800}.sgx{display:flex;justify-content:space-between;margin-top:22px;font-weight:800;color:${NAVY};line-height:2}`)} />
       <div className="gb-card" style={{ fontWeight: 900, color: NAVY, padding: 10 }}>📋 الجداول التفصيلية</div>
       <div className="gb-card" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
         <select className="gb-inp" style={{ width: 180 }} value={subj} onChange={e => setCs({ ...cs, subj: e.target.value, type: "" })}>{subjL.map(s => <option key={s}>{s}</option>)}</select>
