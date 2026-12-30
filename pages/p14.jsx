@@ -1928,4 +1928,5 @@ function WpFlipBook({ pages }) {
 }
 
 
+export async function trpYear() { const [f, t] = inPeriod("year"); return trpBuild(await trpLoad(f, t)).list; }
 export { TeacherReportPage, TeacherReportsAdminPage, TeacherSelfEval, TeacherTtNotes, TeacherVisitsView, TermPlanPage, TimetablePage, TrashPage, TrepAdmin, TrepMine, TtCellModal, TtCountModal, TtEditor, TtNowBoard, UrgentAlertAdmin, WeeklyPlanPage, WeeklyPlanPublic, WpFlipBook };

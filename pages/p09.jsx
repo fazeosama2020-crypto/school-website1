@@ -1,6 +1,7 @@
 // ⚙️ صفحات مُستخرجة من App.jsx تُحمَّل عند فتحها فقط (تخفيف الموقع)
 import React, { useEffect, useRef, useState } from "react";
-import { lvApi, DB, DEFAULT_TEACHERS_WITH_IDS, EXR_CSS, FIREBASE_URL, HD_T, HFX_SCHOOL, HfxSigPad, ImageLightbox, LIC_NODE, MA_CSS, MA_LV, MA_ROSTER, MOE_LOGO, MessagesPage, ND_CAT, ND_PRI, ND_PROV, NdTag, PERFORMANCE_DOMAINS, PERF_RATINGS, PG_CAT, PG_CSS, PG_DK, PG_GD, PG_INK, PG_NODE, PG_RANKS, PG_SOFT, PH_NODE, PLRS_ADD_T, PLR_BG, PLR_CSS, PLR_G, PLR_G2, PLR_GD, PLR_NODE, PLR_ST, PLR_SUB, PNX_CSS, PNX_EV, PNX_S, PNX_T, PT_CSS, PT_ROLES, PT_ROLE_LBL, PT_STAFF, PT_STAFF_ROLES, PX4_Q, PX4_SC, PX_CRIT, PX_GRP, PX_INK, PX_NODE, PX_NV, PX_SC, PageVisitorCounter, PgTable, PnxEv, PxForm, PxResults, SCHOOL_LOGO, SDX_SCHOOL, SP, SPX_WD, SUBJECTS, SdxCount, StaffPermsPanel, TT_CFG, TT_DEF_TIMES, TT_LOG, TT_NODE, TT_ORD, TT_SAMPLE, TT_ST, TT_SUBC, TtCellModal, TtClock, VsSigCfg, WaBtn, asmK, crStaff, cvMatch, cvNorm, cx, dgF, hdK, hfxHijTxt, licHash, licNormId, licParseStaffFile, loadXLSX, maAr, maArr, maClassName, maDate, maDay, maGet, maGreg, maHijri, maKey, maOff, maOffName, maPut, mlFmtT, mlToMin, ndOf, ndSuggest, ndYears, nqCompress, pgAutoGroups, pgDay, pgHij, pgHours, pgId, pgLoad, pgSpecOf, phOf, plrEvidence, plrLoad, plrMeets, plrMem, plrNm, plrSameName, plrSigOf, pnxAt, pnxCompute, pnxLoad, pnxRT, pnxReportHTML, pnxStudentHTML, printWindow, ptEsc, ptGuessRole, ptId, ptNameN, ptObj, ptSeedSync, ptVals, ptWhen, pushSend, px4Html, pxDone, pxEvOf, pxFormHtml, pxGrpL, pxHead, pxIsS4, pxLoad, pxLvl, pxOpen, pxRes, pxTm, pxTmV, pxVisits, sdxShort, spxRange, sttFindMe, stuHash, ttClean, ttDayIdx, ttFresh, ttK, ttParseWorkbook, ttShort, ttStOf, ttStamp, ttTimesOn, usePnxLive, vsGet, vsLoad, vsRow, waUrl, xcCover, xcIdxHead } from "../App.jsx";
+import { PerfReviewMine } from "../PerfReview.jsx";
+import { prvApi, lvApi, DB, DEFAULT_TEACHERS_WITH_IDS, EXR_CSS, FIREBASE_URL, HD_T, HFX_SCHOOL, HfxSigPad, ImageLightbox, LIC_NODE, MA_CSS, MA_LV, MA_ROSTER, MOE_LOGO, MessagesPage, ND_CAT, ND_PRI, ND_PROV, NdTag, PERFORMANCE_DOMAINS, PERF_RATINGS, PG_CAT, PG_CSS, PG_DK, PG_GD, PG_INK, PG_NODE, PG_RANKS, PG_SOFT, PH_NODE, PLRS_ADD_T, PLR_BG, PLR_CSS, PLR_G, PLR_G2, PLR_GD, PLR_NODE, PLR_ST, PLR_SUB, PNX_CSS, PNX_EV, PNX_S, PNX_T, PT_CSS, PT_ROLES, PT_ROLE_LBL, PT_STAFF, PT_STAFF_ROLES, PX4_Q, PX4_SC, PX_CRIT, PX_GRP, PX_INK, PX_NODE, PX_NV, PX_SC, PageVisitorCounter, PgTable, PnxEv, PxForm, PxResults, SCHOOL_LOGO, SDX_SCHOOL, SP, SPX_WD, SUBJECTS, SdxCount, StaffPermsPanel, TT_CFG, TT_DEF_TIMES, TT_LOG, TT_NODE, TT_ORD, TT_SAMPLE, TT_ST, TT_SUBC, TtCellModal, TtClock, VsSigCfg, WaBtn, asmK, crStaff, cvMatch, cvNorm, cx, dgF, hdK, hfxHijTxt, licHash, licNormId, licParseStaffFile, loadXLSX, maAr, maArr, maClassName, maDate, maDay, maGet, maGreg, maHijri, maKey, maOff, maOffName, maPut, mlFmtT, mlToMin, ndOf, ndSuggest, ndYears, nqCompress, pgAutoGroups, pgDay, pgHij, pgHours, pgId, pgLoad, pgSpecOf, phOf, plrEvidence, plrLoad, plrMeets, plrMem, plrNm, plrSameName, plrSigOf, pnxAt, pnxCompute, pnxLoad, pnxRT, pnxReportHTML, pnxStudentHTML, printWindow, ptEsc, ptGuessRole, ptId, ptNameN, ptObj, ptSeedSync, ptVals, ptWhen, pushSend, px4Html, pxDone, pxEvOf, pxFormHtml, pxGrpL, pxHead, pxIsS4, pxLoad, pxLvl, pxOpen, pxRes, pxTm, pxTmV, pxVisits, sdxShort, spxRange, sttFindMe, stuHash, ttClean, ttDayIdx, ttFresh, ttK, ttParseWorkbook, ttShort, ttStOf, ttStamp, ttTimesOn, usePnxLive, vsGet, vsLoad, vsRow, waUrl, xcCover, xcIdxHead } from "../App.jsx";
 import PlrIntel, { piPages } from "../PlrIntel.jsx";
 
 function ParentPortal({ classList, setClassList, saveClass, messages, setMessages, saveMessages, surveys, setSurveys, saveSurveys, siteFont, onBack, onSuggestions, initialStudentId }) {
@@ -1077,13 +1078,8 @@ function PerformanceStandardsPortal({ siteFont, onBack }) {
     if (!id) { setLoginError("أدخل رقم الهوية الوطنية"); return; }
     const teacher = teachersList.find(t => t.id === id);
     if (!teacher) { setLoginError("رقم الهوية غير مسجل. تواصل مع الإدارة."); return; }
-    DB.get("school-perf-results", []).then(results => {
-      const prev = Array.isArray(results) ? results.find(r => r.teacherId === id) : null;
-      setCurrentTeacher(teacher);
-      if (prev) { setSavedResult(prev); setStep("results"); }
-      else      { setStep("assessment"); setActiveDomain(0); setRatings({}); setEvidence({}); setNotes({}); }
-      setLoginError("");
-    });
+    // ١٤٤٨: الدخول يفتح المراجعة النصف سنوية الجديدة (سجلات المدرسة السابقة مؤرشفة ولا تُعرض)
+    setCurrentTeacher(teacher); setStep("prv"); setLoginError("");
   };
 
   // ─── حساب الدرجات ───
@@ -1148,6 +1144,11 @@ function PerformanceStandardsPortal({ siteFont, onBack }) {
     </div>
   );
 
+  if (step === "prv" && currentTeacher) return (
+    <div dir="rtl" className="min-h-screen pb-16" style={{ fontFamily: siteFont, background: "linear-gradient(135deg,#f8fafc,#eef2ff)" }}>
+      <div className="sticky top-0 z-40 shadow-lg" style={{ background: "linear-gradient(135deg,#0b2545,#1e3a8a)" }}><div className="flex items-center justify-between px-4 h-14 text-white"><div className="font-black text-sm">📊 المراجعة النصف سنوية للأداء الوظيفي — ١٤٤٨هـ</div>
+        <button onClick={() => { setStep("login"); setCurrentTeacher(null); setLoginId(""); }} className="text-xs font-bold" style={{ color: "#fde68a" }}>خروج</button></div></div>
+      <div className="p-3"><PerfReviewMine api={prvApi()} me={{ name: currentTeacher.name, id: currentTeacher.id }} /></div></div>);
   if (step === "login") return (
     <div dir="rtl" className="min-h-screen" style={{ fontFamily:siteFont, background:"linear-gradient(135deg,#0f172a 0%,#1e3a5f 50%,#1d4ed8 100%)" }}>
       <div className="flex flex-col items-center justify-center min-h-screen p-4">
@@ -1155,7 +1156,7 @@ function PerformanceStandardsPortal({ siteFont, onBack }) {
           <div className="text-center text-white mb-8">
             <div className="w-20 h-20 rounded-3xl flex items-center justify-center text-4xl mx-auto mb-4 shadow-2xl" style={{ background:"rgba(255,255,255,0.12)", backdropFilter:"blur(10px)", border:"1px solid rgba(255,255,255,0.2)" }}>📊</div>
             <h1 className="text-2xl font-black mb-2">{SP.name}</h1>
-            <p className="text-sm opacity-70 bg-white/10 rounded-full px-5 py-2 inline-block">بطاقة التقويم الذاتي لعناصر الأداء الوظيفي</p>
+            <p className="text-sm opacity-70 bg-white/10 rounded-full px-5 py-2 inline-block">المراجعة النصف سنوية للأداء الوظيفي للمعلمين — ١٤٤٨هـ</p>
             <div className="mt-2"><PageVisitorCounter pageKey="self-assessment" label="زيارة" /></div>
           </div>
 
