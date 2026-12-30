@@ -395,7 +395,11 @@ const absRefApi = () => ({ SigPad: HfxSigPad, gov: "مكة المكرمة/جدة
       : { ck, date: dk, dayName: maDay(D), hijri: maHijri(D), total, absent: absList, teacher: by, byId: "", savedAt: now.getTime(), time: tm, src: "absref" };
     const ok = await maPut(`${MA_ATT}/${dk}/${ck}`, rec); if (ok) sidxAbs(dk, ck, absList.map(a => a.id), prev ? maArr(prev.absent).map(a => a && a.id) : []).catch(() => {}); return ok; } });
 // تحليل نتائج الفترة (إشعارات نور PDF) — يُمرَّر لملف Period.jsx
-const prvApi = () => ({ DOM: PERFORMANCE_DOMAINS, RT: PERF_RATINGS, maGet, maPut, fbPatch, PR_NODE, prCompute, disc: async () => (await import("./pages/p14.jsx")).trpYear(), perStats: async () => (await import("./Period.jsx")).teacherStats(perApi()), print: printWindow, logo: SCHOOL_LOGO, school: `${SP.name} (بنين)`, region: `${SP.region}`, principal: `${SP.principal}` });
+// ⏰ انضباط المعلمين من نظام «حضوري» لكامل الفصل (كل الأيام المرصودة حتى اليوم)
+async function prvHd() { const [all, nm, cfg0] = await Promise.all([maGet(HD_NODE), maGet(HD_T), maGet(HD_CFG)]); const cfg = ptObj(cfg0); const t = maKey(new Date());
+  return Object.entries(ptObj(all)).map(([hk, r]) => { const N = ptObj(ptObj(nm)[hk]); if (!N.n) return null; const g = hdAgg(r, cfg, "", t); if (!g.days) return null; const ks = g.L.map(x => x.k).sort();
+    return { n: N.n, n4: String(N.n4 || ""), job: N.job || "", avg: g.avg, days: g.days, work: g.work, abs: g.abs, perm: g.perm, late: g.late, lateDays: g.lateDays, early: g.early, earlyDays: g.earlyDays, onTime: g.onTime, f: ks[0], t: ks[ks.length - 1] }; }).filter(Boolean); }
+const prvApi = () => ({ hd: prvHd, DOM: PERFORMANCE_DOMAINS, RT: PERF_RATINGS, maGet, maPut, fbPatch, PR_NODE, prCompute, disc: async () => (await import("./pages/p14.jsx")).trpYear(), perStats: async () => (await import("./Period.jsx")).teacherStats(perApi()), print: printWindow, logo: SCHOOL_LOGO, school: `${SP.name} (بنين)`, region: `${SP.region}`, principal: `${SP.principal}` });
 const perApi = () => ({ xlsx: () => loadXLSX(), TT: async () => ttFresh(await maGet(TT_NODE)), idSave: pairs => idMapPut(pairs), maGet, maPut, fbPatch, stuHash, MA_ROSTER, pdfLib: nqPdfLib, print: printWindow, logo: SCHOOL_LOGO, school: `${SP.name} (بنين)`, region: `${SP.region}`, principal: `${SP.principal}` });
 // حصر غياب كل طالب في فترة (أيام الغياب، وما صُنّف منها بعذر) — لملف إجراءات معالجة الغياب
 const absApi = () => ({ ...extApi(), school: NQ_SCHOOL, region: `${SP.region}`, absData: async (f, t) => {
