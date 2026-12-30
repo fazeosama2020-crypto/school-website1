@@ -181,7 +181,7 @@ export function TStatTab({ api }) {
     const [a, b] = await Promise.all([api.maGet(`${TS}/${last}`), wk ? api.maGet(`${TS}/${wk}`) : null]); setS({ ...obj(a), dk: last }); setPv(b ? { ...obj(b), dk: wk } : null); };
   useEffect(() => { load(); const iv = setInterval(load, 90000); return () => clearInterval(iv); }, []);
   const A = useMemo(() => { if (!S || !S.T) return null; const pv = {}; Object.values(obj(Pv && Pv.T)).forEach(t => { pv[nn(t.n)] = t; });
-    const L = Object.values(obj(S.T)).map(t => { const v = {}; MET.forEach(m => { v[m.k] = mval(t.tot, m) || 0; }); const o = pv[nn(t.n)]; const dv = {}; if (o) MET.forEach(m => { dv[m.k] = v[m.k] - (mval(o.tot, m) || 0); }); return { n: t.n, subs: arr(t.subs), tot: arr(t.tot), v, dv: o ? dv : null, nSub: arr(t.subs).length }; });
+    const L = Object.values(obj(S.T)).map(t => { const v = {}; MET.forEach(m => { v[m.k] = mval(t.tot, m) || 0; }); const o = pv[nn(t.n)]; const dv = {}; if (o) MET.forEach(m => { dv[m.k] = v[m.k] - (mval(o.tot, m) || 0); }); return { n: t.n, subs: arr(t.subs), tot: arr(t.tot), v, dv: o ? dv : null, nSub: arr(t.subs).length }; }).filter(x => x.nSub > 0); if (!L.length) return null;
     const mx = {}; MET.forEach(m => { mx[m.k] = Math.max(1, ...L.map(x => x.v[m.k])); });
     L.forEach(x => { x.idx = Math.round(MET.reduce((a, m) => a + m.w * Math.min(1, x.v[m.k] / mx[m.k]), 0)); });
     const sum = {}; MET.forEach(m => { sum[m.k] = L.reduce((a, x) => a + x.v[m.k], 0); }); const dsum = Pv ? Object.fromEntries(MET.map(m => [m.k, L.reduce((a, x) => a + (x.dv ? x.dv[m.k] : 0), 0)])) : null;
