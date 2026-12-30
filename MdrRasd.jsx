@@ -7,7 +7,7 @@
 import { GradeGapTab } from "./GradeGap.jsx";
 import React, { useEffect, useMemo, useState } from "react";
 import { StuAbs } from "./StuAbs.jsx";
-import { EnrichTab, BulkTab } from "./Enrich.jsx";
+import { EnrichTab, BulkTab, TStatTab } from "./Enrich.jsx";
 
 const NODE = "school-rasd", CFG = "school-rasd-cfg";
 export const MDR_URL = "https://schools.madrasati.sa";
@@ -199,7 +199,9 @@ function MdrBoard({ api, dk, D, R, grace, M0, dayName, flash, cfg, onCfg }) {
   const [LV, setLV] = useState({});
   useEffect(() => { let off = false; const go = async () => { const [b, pr] = await Promise.all([api.maGet(`school-rasd-bulk/${dk}`), api.maGet(`school-rasd-prep/${dk}`)]); const o = {};
       arr(b).forEach(x => arr(x.L).forEach(l => { if (!l.ck || !l.p) return; const k = `${l.ck}_${l.p - 1}`; if (!o[k] || o[k].at < x.at) o[k] = { st: 1, at: x.at, t: x.t || "", src: "b" }; }));
-      arr(pr).forEach(x => arr(x.L).forEach(l => { if (!l.ck || !l.no || (l.rec !== 0 && l.rec !== 1)) return; const k = `${l.ck}_${l.no - 1}`; if (!o[k] || o[k].at < x.at) o[k] = { st: l.rec, at: x.at, t: x.n || "", src: "p" }; }));
+      // جدول المعلم في مدرستي: «تم رصد الحضور» = مرصودة • بلا حالة وقد بدأت وقت القراءة = لم تُرصد
+      const mAt = t => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); }; const mTm = v => { const m = String(v || "").match(/(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
+      arr(pr).forEach(x => arr(x.L).forEach(l => { if (!l.ck || !l.no) return; let st = l.rec; if (st !== 0 && st !== 1) { const tm = mTm(l.tm); if (tm == null || tm + 5 > mAt(x.at)) return; st = 0; } const k = `${l.ck}_${l.no - 1}`; if (!o[k] || o[k].at < x.at) o[k] = { st, at: x.at, t: x.n || "", src: "p" }; }));
       if (!off) setLV(o); }; go(); const iv = dk === dkOf(new Date()) ? setInterval(go, 60000) : null; return () => { off = true; if (iv) clearInterval(iv); }; }, [dk]);
   const M = useMemo(() => { const base = M0 && arr(M0.rows).length ? M0 : mdrFromT(D, R, dk, grace); if (base.fb) return base; const t0 = base.at || 0; let n = 0;
     const rows = arr(base.rows).map(r => { const c = { ...obj(r.c) }; Object.entries(LV).forEach(([k, v]) => { const [ck, p] = k.split("_"); if (ck !== r.ck || v.at <= t0) return; const x = c[p]; if (x && x.st === 1 && v.st === 1) return; c[p] = { ...(x || { t: v.t, s: "" }), st: v.st, live: 1 }; n++; }); return { ...r, c }; });
@@ -467,13 +469,13 @@ export function MdrRasdAdmin({ api }) {
   if (!D) return <div className="rs" style={{ textAlign: "center", padding: 30, fontWeight: 800, color: "#94a3b8" }}><style>{CSS}</style>⏳ جارٍ تحميل الجدول ورصد اليوم…</div>;
   return <div className="rs" style={{ display: "grid", gap: 12 }}><style>{CSS}</style>
     <div className="rs-hero"><h2>📲 متابعة رصد الحضور في منصة «مدرستي»</h2><p>كل معلم يرصد حضور الطلاب وغيابهم في بداية كل حصة، ويؤكد الرصد بلمسة من رابطه — وتتابع الإدارة الاكتمال لحظياً من الجدول المدرسي.</p>
-      {!["board", "rep", "tch", "stu", "prep", "grd", "bulk", "enr"].includes(tab) && <div className="rs-kp"><div><b>{ar(due.length)}</b><small>حصص انتهت/بدأت</small></div><div><b style={{ color: "#86efac" }}>{ar(okN)}</b><small>رُصدت</small></div><div><b style={{ color: "#fde68a" }}>{ar(pct)}٪</b><small>نسبة الاكتمال</small></div><div><b style={{ color: miss.length ? "#fca5a5" : "#fff" }}>{ar(miss.length)}</b><small>لم تُرصد ({ar(missT.length)} معلماً)</small></div><div><b>{ar(full)}</b><small>معلمون مكتملون</small></div></div>}</div>
+      {!["board", "rep", "tch", "stu", "prep", "grd", "bulk", "enr", "tstat"].includes(tab) && <div className="rs-kp"><div><b>{ar(due.length)}</b><small>حصص انتهت/بدأت</small></div><div><b style={{ color: "#86efac" }}>{ar(okN)}</b><small>رُصدت</small></div><div><b style={{ color: "#fde68a" }}>{ar(pct)}٪</b><small>نسبة الاكتمال</small></div><div><b style={{ color: miss.length ? "#fca5a5" : "#fff" }}>{ar(miss.length)}</b><small>لم تُرصد ({ar(missT.length)} معلماً)</small></div><div><b>{ar(full)}</b><small>معلمون مكتملون</small></div></div>}</div>
     <div className="rs-card" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
       <input type="date" className="rs-in" value={dk} onChange={e => e.target.value && setDk(e.target.value)} /><button className="rs-b" onClick={() => setDk(dkOf(new Date()))}>اليوم</button><button className="rs-b" onClick={() => setDk(addD(dk, -1))}>→ السابق</button><button className="rs-b" onClick={() => setDk(addD(dk, 1))}>التالي ←</button>
-      <span style={{ flex: 1 }} />{[["board", "🗂️ لوحة الرصد"], ["bulk", "⚡ الرصد المبدئي"], ["enr", "📚 إثراءات المعلمين"], ["prep", "📝 تحضير الدروس"], ["grd", "📊 الدرجات غير المرصودة"], ["stu", "🎒 الغياب بالأسماء"], ["tch", "👨‍🏫 تقرير المعلم"], ["rep", "📊 تقرير اليوم والغياب"], ["imp", "📥 بيانات مدرستي"], ["week", "📊 التقرير الأسبوعي"], ["link", "🔗 رابط المعلمين"]].map(([k, t]) => <button key={k} className={`rs-b ${tab === k ? "g" : ""}`} onClick={() => setTab(k)}>{t}</button>)}
+      <span style={{ flex: 1 }} />{[["board", "🗂️ لوحة الرصد"], ["bulk", "⚡ الرصد المبدئي"], ["tstat", "📊 أداء المعلمين"], ["enr", "📚 إثراءات المعلمين"], ["prep", "📝 تحضير الدروس"], ["grd", "📊 الدرجات غير المرصودة"], ["stu", "🎒 الغياب بالأسماء"], ["tch", "👨‍🏫 تقرير المعلم"], ["rep", "📊 تقرير اليوم والغياب"], ["imp", "📥 بيانات مدرستي"], ["week", "📊 التقرير الأسبوعي"], ["link", "🔗 رابط المعلمين"]].map(([k, t]) => <button key={k} className={`rs-b ${tab === k ? "g" : ""}`} onClick={() => setTab(k)}>{t}</button>)}
       <a className="rs-b" href={MDR_URL} target="_blank" rel="noreferrer">🔗 مدرستي</a></div>
     {msg && <div className="rs-card" style={{ background: "#f0fdf4", borderColor: "#bbf7d0", fontWeight: 900, color: "#166534" }}>{msg}</div>}
-    {D.di < 0 && !M && !["grd", "enr", "bulk"].includes(tab) && <div className="rs-card" style={{ textAlign: "center", fontWeight: 900, color: "#64748b" }}>🌙 لا يوجد دوام في هذا اليوم حسب الجدول</div>}
+    {D.di < 0 && !M && !["grd", "enr", "bulk", "tstat"].includes(tab) && <div className="rs-card" style={{ textAlign: "center", fontWeight: 900, color: "#64748b" }}>🌙 لا يوجد دوام في هذا اليوم حسب الجدول</div>}
     {tab === "day" && D.di >= 0 && <>
       {missT.length > 0 && <div className="rs-card" style={{ borderColor: "#fecaca" }}><div className="rs-h" style={{ color: "#b91c1c" }}>⚠️ لم يُرصد الحضور ({ar(miss.length)} حصة — {ar(missT.length)} معلماً)<span style={{ flex: 1 }} /><button className="rs-b g" onClick={pushAll}>🔔 تذكير الجميع بإشعار</button></div>
         <div style={{ display: "grid", gap: 6 }}>{missT.map(t => { const L = miss.filter(s => s.t === t); return <div key={t} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", background: "#fef2f2", borderRadius: 12, padding: "6px 10px" }}><b style={{ flex: "1 1 200px" }}>{t} <small style={{ color: "#991b1b", fontWeight: 800 }}>— {L.map(s => `ح${ar(s.p + 1)} ${api.className(s.ck)}`).join(" • ")}</small></b><button className="rs-b" onClick={() => pushOne(t)}>🔔 إشعار</button><a className="rs-b w" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(remindTxt(t))}`}>🟢 واتساب</a></div>; })}</div></div>}
@@ -493,6 +495,7 @@ export function MdrRasdAdmin({ api }) {
     {tab === "prep" && <PrepTab api={api} dk={dk} D={D} />}
     {tab === "grd" && <GradeGapTab api={api} />}
     {tab === "enr" && <EnrichTab api={api} D={D} />}
+    {tab === "tstat" && <TStatTab api={api} />}
     {tab === "bulk" && <BulkTab api={api} dk={dk} D={D} />}
     {tab === "week" && <div className="rs-card"><div className="rs-h">📊 التزام المعلمين بالرصد — الأسبوع<span style={{ flex: 1 }} /><button className="rs-b g" disabled={!W || W === "…"} onClick={printWeek}>🖨️ طباعة التقرير / PDF</button></div>
       {!W || W === "…" ? <div style={{ fontWeight: 800, color: "#94a3b8" }}>⏳ جارٍ الحساب…</div> : <div style={{ display: "grid", gap: 5 }}>{W.L.map(x => { const p = Math.round(x.ok / x.tot * 100); const c = p >= 95 ? "#15803d" : p >= 80 ? "#b45309" : "#b91c1c";

@@ -161,3 +161,66 @@ export function BulkTab({ api, dk, D }) {
         <div style={{ fontSize: 12, color: "#64748b", fontWeight: 700, marginTop: 8 }}>«لا غياب بعد» في فصل كبير قد يعني أن المعلم لم يعدّل الغائبين — تُحدَّث بعد قراءة الإضافة لحضور الحصص.</div></div>}
   </div>;
 }
+
+// ═══════════════════════ 📊 أداء المعلمين في «مدرستي» (من «تقرير المعلم» مباشرة) ═══════════════════════
+// school-rasd-tstat/{dk} = { at, sem, n, ok, T:{ tX:{ n, subs:[{s, v:[[عنوان, عدد]]}], tot:[[عنوان, عدد]] } } }
+const TS = "school-rasd-tstat";
+const MET = [
+  { k: "enr", l: "الإثراءات", ic: "📚", c: "#7c3aed", m: ["عدد الاثراءات"], w: 25 },
+  { k: "asy", l: "دروس غير متزامنة", ic: "🧩", c: "#0e7490", m: ["الدروس غير المتزامنه"], w: 20 },
+  { k: "syn", l: "دروس متزامنة", ic: "🎥", c: "#2563eb", m: ["الدروس المتزامنه"], w: 5 },
+  { k: "hw", l: "الواجبات", ic: "📝", c: "#c2410c", m: ["عدد الواجبات"], w: 15 },
+  { k: "hwc", l: "واجبات مصححة", ic: "✅", c: "#15803d", m: ["واجبات الحصص المصححه", "واجبات منشوره مصححه", "واجبات الحصص الاضافيه المصححه"], w: 15 },
+  { k: "ex", l: "الاختبارات", ic: "🧪", c: "#be185d", m: ["عدد الاختبارات"], w: 10 },
+  { k: "act", l: "الأنشطة", ic: "🎯", c: "#a16207", m: ["عدد الانشطه الكليه"], w: 10 },
+];
+const mval = (pairs, m) => { let s = 0, f = false; arr(pairs).forEach(([k, v]) => { const t = nn(k); if (m.m.some(x => t === x)) { s += +v || 0; f = true; } }); return f ? s : null; };
+export function TStatTab({ api }) {
+  const [S, setS] = useState(null), [Pv, setPv] = useState(null), [sort, setSort] = useState("idx"), [q, setQ] = useState(""), [sel, setSel] = useState(null), [msg, setMsg] = useState("");
+  const load = async () => { const keys = Object.keys(obj(api.shallow ? await api.shallow(TS) : null)).filter(k => /^\d{4}-\d\d-\d\d$/.test(k)).sort(); if (!keys.length) { setS({}); return; } const last = keys[keys.length - 1]; const wk = keys.filter(k => k <= addD(last, -6)).pop() || (keys.length > 1 ? keys[0] : null);
+    const [a, b] = await Promise.all([api.maGet(`${TS}/${last}`), wk ? api.maGet(`${TS}/${wk}`) : null]); setS({ ...obj(a), dk: last }); setPv(b ? { ...obj(b), dk: wk } : null); };
+  useEffect(() => { load(); const iv = setInterval(load, 90000); return () => clearInterval(iv); }, []);
+  const A = useMemo(() => { if (!S || !S.T) return null; const pv = {}; Object.values(obj(Pv && Pv.T)).forEach(t => { pv[nn(t.n)] = t; });
+    const L = Object.values(obj(S.T)).map(t => { const v = {}; MET.forEach(m => { v[m.k] = mval(t.tot, m) || 0; }); const o = pv[nn(t.n)]; const dv = {}; if (o) MET.forEach(m => { dv[m.k] = v[m.k] - (mval(o.tot, m) || 0); }); return { n: t.n, subs: arr(t.subs), tot: arr(t.tot), v, dv: o ? dv : null, nSub: arr(t.subs).length }; });
+    const mx = {}; MET.forEach(m => { mx[m.k] = Math.max(1, ...L.map(x => x.v[m.k])); });
+    L.forEach(x => { x.idx = Math.round(MET.reduce((a, m) => a + m.w * Math.min(1, x.v[m.k] / mx[m.k]), 0)); });
+    const sum = {}; MET.forEach(m => { sum[m.k] = L.reduce((a, x) => a + x.v[m.k], 0); }); const dsum = Pv ? Object.fromEntries(MET.map(m => [m.k, L.reduce((a, x) => a + (x.dv ? x.dv[m.k] : 0), 0)])) : null;
+    return { L, mx, sum, dsum }; }, [S, Pv]);
+  const lvl = i => i >= 70 ? ["متميّز", "#15803d", "#dcfce7"] : i >= 45 ? ["جيد", "#0e7490", "#cffafe"] : i >= 20 ? ["متوسط", "#b45309", "#fef3c7"] : ["يحتاج دعماً", "#b91c1c", "#fee2e2"];
+  const refresh = async () => { await api.maPut("school-rasd-cmd/tstat", Date.now()); setMsg("🔄 طُلب التحديث — يصل خلال دقيقتين إن كانت منصة مدرستي مفتوحة في حاسوب الإضافة"); setTimeout(() => setMsg(""), 8000); };
+  if (!S) return <div className="en-c" style={{ textAlign: "center", color: "#94a3b8", fontWeight: 800 }}><style>{CSS}</style>⏳ جارٍ التحميل…</div>;
+  if (!A) return <div className="en"><style>{CSS}</style><div className="en-hero"><h3>📊 أداء المعلمين في «مدرستي»</h3><p>لم تصل بيانات بعد.</p></div><div className="en-c" style={{ lineHeight: 2, fontWeight: 700 }}>ثبّت إضافة «راصد مدرستي» ٣٫١ وافتح مدرستي — تُجلب «تقارير المعلمين» وحدها خلال دقيقة، أو اضغط <button className="en-b g" onClick={refresh}>🔄 تحديث الآن</button></div></div>;
+  const vis = A.L.filter(x => !q || nn(x.n).includes(nn(q))).sort((a, b) => sort === "idx" ? b.idx - a.idx : (b.v[sort] - a.v[sort]) || b.idx - a.idx);
+  const sm = MET.find(m => m.k === sort);
+  const print = () => { const h = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير أداء المعلمين في منصة مدرستي</title><style>@page{size:A4 landscape;margin:10mm}body{font-family:Tajawal,'Segoe UI',Tahoma,sans-serif;direction:rtl;color:#0f172a;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-bottom:3px solid #c9a227;padding-bottom:6px;margin-bottom:8px;font-weight:800;font-size:12px;color:#0b2545}.hd img{height:56px}.hd .l{text-align:left}.tt{background:linear-gradient(135deg,#0b2545,#1e3a8a);color:#fde68a;border-radius:12px;padding:8px;text-align:center;font-weight:900;font-size:16px}.k{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0}.k span{border:1.5px solid #e2e8f0;border-radius:10px;padding:4px 10px;font-weight:900;font-size:11.5px}table{width:100%;border-collapse:collapse;font-size:11px}th{background:#0b2545;color:#fff;padding:5px 3px}td{border:1px solid #d6dee8;padding:4px 3px;text-align:center}td.n{text-align:right;font-weight:800}tr:nth-child(even) td{background:#f8fafc}.sg{display:flex;justify-content:space-between;margin-top:20px;font-weight:900;color:#0b2545}</style></head><body>
+    <div class="hd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>${esc(api.school || "")}</div><div>${api.moeLogo ? `<img src="${api.moeLogo}">` : ""}</div><div class="l">العام الدراسي ١٤٤٨هـ<br>بيانات ${hij(S.dk)}</div></div>
+    <div class="tt">تقرير أداء المعلمين في منصة «مدرستي»</div><div class="k">${MET.map(m => `<span>${m.l}: ${ar(A.sum[m.k])}</span>`).join("")}</div>
+    <table><thead><tr><th>م</th><th>المعلم</th><th>المقررات</th>${MET.map(m => `<th>${m.l}</th>`).join("")}<th>المؤشر</th><th>المستوى</th></tr></thead><tbody>${A.L.slice().sort((a, b) => b.idx - a.idx).map((x, i) => `<tr><td>${ar(i + 1)}</td><td class="n">${esc(x.n)}</td><td>${ar(x.nSub)}</td>${MET.map(m => `<td>${ar(x.v[m.k])}</td>`).join("")}<td><b>${ar(x.idx)}</b></td><td style="color:${lvl(x.idx)[1]};font-weight:900">${lvl(x.idx)[0]}</td></tr>`).join("")}</tbody></table>
+    <div class="sg"><span>وكيل الشؤون التعليمية: ................................</span><span>مدير المدرسة: ${esc(api.principal || "................................")}</span></div></body></html>`; api.print(h); };
+  if (sel) { const x = A.L.find(t => t.n === sel); if (x) { const l = lvl(x.idx); return <div className="en"><style>{CSS}</style><div><button className="en-b" onClick={() => setSel(null)}>→ رجوع لكل المعلمين</button></div>
+    <div className="en-hero"><div style={{ display: "flex", gap: 10, alignItems: "center" }}><Av n={x.n} /><div style={{ flex: 1 }}><h3>{x.n}</h3><p>{ar(x.nSub)} مقرراً • مؤشر الأداء {ar(x.idx)} • {l[0]}</p></div></div>
+      <div className="en-k">{MET.map(m => <div key={m.k}><b>{ar(x.v[m.k])}</b><small>{m.ic} {m.l}{x.dv && x.dv[m.k] ? ` (${x.dv[m.k] > 0 ? "+" : ""}${ar(x.dv[m.k])} أسبوعياً)` : ""}</small></div>)}</div></div>
+    {x.subs.map((s, i) => <div key={i} className="en-c"><div className="en-h">📘 {s.s.split(" - ").slice(1).filter(t => !/مقررات العام/.test(t)).join(" • ")}</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(190px,1fr))", gap: 6 }}>{arr(s.v).map(([k, v]) => <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 6, background: +v ? "#f5f3ff" : "#f8fafc", border: "1px solid #ede9fe", borderRadius: 10, padding: "6px 9px", fontWeight: 800, fontSize: 12.5 }}><span style={{ color: "#475569" }}>{k}</span><b style={{ color: +v ? "#5b21b6" : "#94a3b8" }}>{ar(v)}</b></div>)}</div></div>)}</div>; } }
+  return <div className="en"><style>{CSS}</style>
+    <div className="en-hero"><h3>📊 أداء المعلمين في منصة «مدرستي»</h3><p>من «تقرير المعلم» في مدرستي مباشرة لكل المعلمين • آخر تحديث {hij(S.dk)} {tmS(S.at)} • {ar(S.ok || A.L.length)} معلماً{Pv ? ` • التغيّر مقارنة بـ ${hij(Pv.dk)}` : ""}</p>
+      <div className="en-k">{MET.map(m => <div key={m.k}><b>{ar(A.sum[m.k])}</b><small>{m.ic} {m.l}{A.dsum && A.dsum[m.k] ? <span style={{ color: "#86efac" }}> +{ar(A.dsum[m.k])}</span> : ""}</small></div>)}</div></div>
+    {msg && <div className="en-c" style={{ background: "#f0fdf4", color: "#166534", fontWeight: 900 }}>{msg}</div>}
+    <div className="en-c" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+      <input className="en-in" style={{ flex: "1 1 160px" }} value={q} onChange={e => setQ(e.target.value)} placeholder="🔍 بحث باسم المعلم" />
+      <span style={{ fontWeight: 800, color: "#64748b", fontSize: 12.5 }}>ترتيب حسب:</span>
+      {[["idx", "⭐ المؤشر العام"], ...MET.map(m => [m.k, `${m.ic} ${m.l}`])].map(([k, l]) => <button key={k} className={`en-b ${sort === k ? "on" : ""}`} onClick={() => setSort(k)}>{l}</button>)}
+      <span style={{ flex: 1 }} /><button className="en-b" onClick={refresh}>🔄 تحديث الآن</button><button className="en-b g" onClick={print}>🖨️ طباعة التقرير</button></div>
+    <div className="en-c"><div className="en-h">{sm ? `${sm.ic} ترتيب المعلمين في «${sm.l}»` : "⭐ ترتيب المعلمين في المؤشر العام"} <small style={{ color: "#94a3b8" }}>(المؤشر: الإثراءات ٢٥٪ • غير المتزامنة ٢٠٪ • الواجبات ١٥٪ • المصحح ١٥٪ • الاختبارات ١٠٪ • الأنشطة ١٠٪ • المتزامنة ٥٪ — نسبةً لأعلى معلم)</small></div>
+      <div style={{ display: "grid", gap: 5 }}>{vis.map((x, i) => { const v = sm ? x.v[sm.k] : x.idx, M = sm ? A.mx[sm.k] : 100; const l = lvl(x.idx); return <div key={x.n} onClick={() => setSel(x.n)} style={{ cursor: "pointer", display: "grid", gridTemplateColumns: "26px minmax(120px,230px) 1fr 70px", gap: 8, alignItems: "center", fontWeight: 800, fontSize: 13 }}>
+        <span style={{ color: "#94a3b8", textAlign: "center" }}>{ar(i + 1)}</span><span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{x.n}</span>
+        <div style={{ height: 14, borderRadius: 99, background: "#eef2f7", overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${Math.max(2, v / M * 100)}%`, borderRadius: 99, background: sm ? sm.c : `linear-gradient(90deg,${l[1]},#c9a227)` }} /></div>
+        <b style={{ color: sm ? sm.c : l[1], textAlign: "left" }}>{ar(v)}{!sm ? "" : x.dv && x.dv[sm.k] ? <small style={{ color: "#15803d" }}> +{ar(x.dv[sm.k])}</small> : ""}</b></div>; })}</div></div>
+    <div className="en-c" style={{ overflowX: "auto" }}><div className="en-h">📋 الجدول التفصيلي <small style={{ color: "#94a3b8" }}>اضغط اسم المعلم لعرض مقرراته</small></div>
+      <table className="en-t"><thead><tr><th>م</th><th style={{ textAlign: "right" }}>المعلم</th><th>المقررات</th>{MET.map(m => <th key={m.k}>{m.ic} {m.l}</th>)}<th>المؤشر</th><th>المستوى</th></tr></thead>
+        <tbody>{vis.map((x, i) => { const l = lvl(x.idx); return <tr key={x.n} style={{ cursor: "pointer" }} onClick={() => setSel(x.n)}><td>{ar(i + 1)}</td><td className="n"><span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}><Av n={x.n} />{x.n}</span></td><td>{ar(x.nSub)}</td>
+          {MET.map(m => { const v = x.v[m.k]; const z = v === 0; return <td key={m.k} style={{ color: z ? "#dc2626" : "#0b2545", background: z ? "#fef2f2" : v === A.mx[m.k] ? "#fef9c3" : undefined }}>{ar(v)}{x.dv && x.dv[m.k] > 0 ? <small style={{ color: "#15803d", display: "block", fontSize: 10.5 }}>+{ar(x.dv[m.k])}</small> : null}</td>; })}
+          <td><b>{ar(x.idx)}</b></td><td><span className="en-tag" style={{ background: l[2], color: l[1] }}>{l[0]}</span></td></tr>; })}</tbody></table>
+      <div style={{ fontSize: 12, color: "#64748b", fontWeight: 700, marginTop: 8 }}>🟨 الأعلى في المدرسة • 🟥 صفر — يحتاج متابعة. الأرقام تراكمية للفصل الدراسي كما في «تقرير المعلم» بمنصة مدرستي.</div></div>
+  </div>;
+}
