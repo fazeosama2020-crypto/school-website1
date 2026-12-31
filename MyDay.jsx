@@ -45,7 +45,7 @@ async function teacherActions(api, me) {
   const A = []; const name = me.name;
   const [cr, sr, tk, act] = await Promise.all([
     safe(() => api.crMine(me), []),
-    safe(() => api.maGet(`${api.SIGREQ}/${api.sigTk(name)}`), {}),
+    safe(() => api.sigLoad(name), {}),
     safe(() => api.maGet("school-tasks"), {}),
     safe(async () => { const m = await import("./ActTeach.jsx"); return m.myActStatus ? await m.myActStatus(api.actApi(), name) : null; }, null)]);
   const cU = arr(cr).filter(c => !(c.my && c.my.at)); if (cU.length) A.push({ lv: 3, ic: "📜", t: `${pl(cU.length, "تعميم ينتظر", "تعاميم تنتظر", "تعميماً تنتظر")} توقيعك بالاطلاع`, d: cU.slice(0, 2).map(c => c.title || c.t || "").filter(Boolean).join(" • "), go: "circ" });
@@ -63,7 +63,7 @@ async function leaderActions(api, name) {
   const A = []; const t = api.maWorkDay();
   const [idx, meta, late, exc, notes, sr, act, sbx] = await Promise.all([
     safe(() => api.maGet(`${api.MA_IDX}/${t}`), {}), safe(() => api.maGet(api.MA_META), {}), safe(() => api.maGet(`${api.MA_LATE}/${t}`), {}),
-    safe(() => api.maGet(api.PT_EXC), {}), safe(() => api.maGet(api.PT_NOTES), {}), safe(() => name ? api.maGet(`${api.SIGREQ}/${api.sigTk(name)}`) : {}, {}),
+    safe(() => api.maGet(api.PT_EXC), {}), safe(() => api.maGet(api.PT_NOTES), {}), safe(() => name ? api.sigLoad(name) : {}, {}),
     safe(async () => { const m = await import("./ActTeach.jsx"); return m.actAlertsCount ? await m.actAlertsCount(api.actApi()) : null; }, null),
     safe(() => api.maGet(`${api.TT_LOG}/${dk0()}`), {})]);
   const cnt = meta && Array.isArray(meta.counts) ? meta.counts.reduce((a, b) => a + (+b || 0), 0) : 0; const done = +(idx && idx.classes) || 0;
