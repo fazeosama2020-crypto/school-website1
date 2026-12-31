@@ -8,7 +8,7 @@ import { GradeGapTab } from "./GradeGap.jsx";
 import React, { useEffect, useMemo, useState } from "react";
 import { StuAbs } from "./StuAbs.jsx";
 import { EnrichTab, BulkTab, TStatTab } from "./Enrich.jsx";
-import { PrepBoard, prepBoard } from "./PrepBoard.jsx";
+import { PrepBoard, prepBoard, PrepDetail } from "./PrepBoard.jsx";
 
 const NODE = "school-rasd", CFG = "school-rasd-cfg";
 export const MDR_URL = "https://schools.madrasati.sa";
@@ -539,16 +539,16 @@ export function PrepTab({ api, dk, D }) {
   useEffect(() => { setC(undefined); api.maGet(`${PREP}/${dk}`).then(v => setC(obj(v))).catch(() => setC({})); }, [dk]);
   const M = useMemo(() => C && D && D.di >= 0 ? prepMatch(api, D, C) : null, [C, D]);
   const dayName = k => { try { return new Date(k + "T12:00:00").toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { weekday: "long", day: "numeric", month: "long" }); } catch { return k; } };
-  const [R0, setR0] = useState(() => addD(dk, -27)), [R1, setR1] = useState(dk), [RG, setRG] = useState(null);
+  const [R0, setR0] = useState(() => addD(dk, -45)), [R1, setR1] = useState(dk), [RG, setRG] = useState(null);
   const loadKs = async ks => { const m = {}; const rs = [];
     for (let i = 0; i < ks.length; i += 6) rs.push(...await Promise.all(ks.slice(i, i + 6).map(k => Promise.all([null, api.maGet(`${PREP}/${k}`).catch(() => ({})), api.maGet(`school-rasd-mdr/${k}`).catch(() => null)]))));
-    rs.forEach(([x, c, mm], i) => { const b = prepBoard(obj(c), mm); b.T.forEach(r => { if (!r.tot) return; const o = (m[r.n] = m[r.n] || { n: r.n, d: {}, ok: 0, tot: 0, rd: 0, sd: 0 }); o.sd++; o.rd++; o.d[ks[i]] = [r.ok, r.tot]; o.ok += r.ok; o.tot += r.tot; }); });
+    rs.forEach(([x, c, mm], i) => { const b = prepBoard(obj(c), mm); b.T.forEach(r => { if (!r.tot) return; const o = (m[r.id] = m[r.id] || { n: r.n, d: {}, ok: 0, tot: 0, rd: 0, sd: 0 }); if (!/لم يظهر اسمه/.test(r.n) && (/لم يظهر اسمه/.test(o.n) || r.n.length > o.n.length)) o.n = r.n; o.sd++; o.rd++; o.d[ks[i]] = [r.ok, r.tot]; o.ok += r.ok; o.tot += r.tot; }); });
     return { ks, L: Object.values(m).sort((a, b) => (a.tot ? a.ok / a.tot : 2) - (b.tot ? b.ok / b.tot : 2) || a.n.localeCompare(b.n, "ar")) }; };
   const loadRange = async (a = R0, b = R1) => { if (!a || !b || a > b) return; setRG("…"); const ks = []; const R1 = b; for (let k = a; k <= R1 && ks.length < 90; k = addD(k, 1)) { const wd = new Date(k + "T12:00:00").getDay(); if (wd <= 4) ks.push(k); } setRG(await loadKs(ks)); };
   useEffect(() => { if (mode === "range" && D && !RG) loadRange(); }, [mode, D]);
   const loadWeek = async () => { setW("…"); const d0 = new Date(dk + "T12:00:00"); const ks = Array.from({ length: 5 }, (_, i) => addD(dk, -d0.getDay() + i)); const m = {};
     const rs = await Promise.all(ks.map(k => Promise.all([null, api.maGet(`${PREP}/${k}`).catch(() => ({})), api.maGet(`school-rasd-mdr/${k}`).catch(() => null)])));
-    rs.forEach(([x, c, mm], i) => { prepBoard(obj(c), mm).T.forEach(r => { if (!r.tot) return; const o = (m[r.n] = m[r.n] || { n: r.n, d: {}, ok: 0, tot: 0, rd: 0 }); o.d[ks[i]] = [r.ok, r.tot]; o.ok += r.ok; o.tot += r.tot; o.rd++; }); });
+    rs.forEach(([x, c, mm], i) => { prepBoard(obj(c), mm).T.forEach(r => { if (!r.tot) return; const o = (m[r.id] = m[r.id] || { n: r.n, d: {}, ok: 0, tot: 0, rd: 0 }); if (!/لم يظهر اسمه/.test(r.n) && (/لم يظهر اسمه/.test(o.n) || r.n.length > o.n.length)) o.n = r.n; o.d[ks[i]] = [r.ok, r.tot]; o.ok += r.ok; o.tot += r.tot; o.rd++; }); });
     setW({ ks, L: Object.values(m).sort((a, b) => (a.tot ? a.ok / a.tot : 2) - (b.tot ? b.ok / b.tot : 2) || a.n.localeCompare(b.n, "ar")) }); };
   useEffect(() => { if (mode === "week" && D) loadWeek(); }, [mode, dk, D]);
   const modeBar = <div className="rs-card" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><b style={{ color: "#0b2d4a" }}>📝 تحضير الدروس في مدرستي</b><span style={{ flex: 1 }} /><button className={`rs-b ${mode === "board" ? "g" : ""}`} onClick={() => setMode("board")}>🟢 لوحة اليوم</button><button className={`rs-b ${mode === "day" ? "g" : ""}`} onClick={() => setMode("day")}>📅 مقارنة بجدول الموقع</button><button className={`rs-b ${mode === "week" ? "g" : ""}`} onClick={() => setMode("week")}>🗓️ الأسبوع</button><button className={`rs-b ${mode === "range" ? "g" : ""}`} onClick={() => setMode("range")}>📆 فترة أحددها</button></div>;
@@ -603,7 +603,9 @@ export function PrepTab({ api, dk, D }) {
             return <div key={x.n} style={{ display: "grid", gridTemplateColumns: "minmax(140px,1.2fr) 2fr 90px", gap: 8, alignItems: "center", fontSize: 13, fontWeight: 800 }}><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.n}</span><div style={{ height: 14, background: "#f1f5f9", borderRadius: 99, overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${Math.max(2, p)}%`, background: c, borderRadius: 99 }} /></div><b style={{ color: c, textAlign: "center" }}>{ar(p)}٪ <small style={{ color: "#94a3b8" }}>{ar(x.ok)}/{ar(x.tot)}</small></b></div>; })}</div></div>
           <div className="rs-card" style={{ overflowX: "auto" }}><table className="rs-grid"><thead><tr><th>م</th><th style={{ textAlign: "right" }}>المعلم</th>{WK.map((w, i) => <th key={w}>الأسبوع {ar(i + 1)}<br /><small style={{ fontWeight: 700, opacity: .8 }}>{dayName(w).split("،").slice(1).join("،")}</small></th>)}<th>أيام مقروءة</th><th>المحضّر / الحصص</th><th>النسبة</th></tr></thead>
             <tbody>{RG.L.map((x, i) => <tr key={x.n}><td>{ar(i + 1)}</td><td className="n">{x.n}</td>{WK.map(w => { const v = wkVal(x, w); return <td key={w} style={{ fontWeight: 800, color: v == null ? "#cbd5e1" : v >= 90 ? "#15803d" : v >= 60 ? "#b45309" : "#b91c1c" }}>{v == null ? "—" : `${ar(v)}٪`}</td>; })}<td>{ar(x.rd)} / {ar(x.sd)}</td><td>{x.tot ? `${ar(x.ok)} / ${ar(x.tot)}` : "—"}</td><td style={{ fontWeight: 900 }}>{x.tot ? `${ar(Math.round(x.ok / x.tot * 100))}٪` : "لم يُقرأ"}</td></tr>)}</tbody></table></div></>; })()}
+      <PrepDetail api={api} ks={RG.ks} dayName={dayName} />
     </>}
+    {mode === "week" && W && W !== "…" && <PrepDetail api={api} ks={W.ks} dayName={dayName} />}
     {mode === "week" && <div className="rs-card">{W === "…" || !W ? <div style={{ textAlign: "center", color: "#94a3b8", fontWeight: 800 }}>⏳ جارٍ حساب الأسبوع…</div> : <div style={{ overflowX: "auto" }}><table className="rs-grid"><thead><tr><th>م</th><th style={{ textAlign: "right" }}>المعلم</th>{W.ks.map(k => <th key={k}>{dayName(k).split("،")[0]}</th>)}<th>المحضّر / الحصص</th><th>النسبة</th></tr></thead>
       <tbody>{W.L.map((x, i) => <tr key={x.n}><td>{ar(i + 1)}</td><td className="n">{x.n}</td>{W.ks.map(k => { const v = x.d[k]; return <td key={k} style={{ color: !v ? "#cbd5e1" : v[0] === "?" ? "#94a3b8" : v[0] === v[1] ? "#15803d" : "#b91c1c", fontWeight: 800 }}>{!v ? "—" : v[0] === "?" ? `⏳ ${ar(v[1])}` : `${ar(v[0])} / ${ar(v[1])}`}</td>; })}<td>{x.tot ? `${ar(x.ok)} / ${ar(x.tot)}` : "—"}</td><td style={{ fontWeight: 900 }}>{x.tot ? `${ar(Math.round(x.ok / x.tot * 100))}٪` : "لم يُقرأ"}</td></tr>)}</tbody></table></div>}</div>}
   </>;

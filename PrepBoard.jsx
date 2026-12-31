@@ -36,7 +36,7 @@ export function prepBoard(C, M) {
       const mx = MX[`${x.ck}|${p}`]; if (mx) { vote[mx.t] = (vote[mx.t] || 0) + 1; if (mx.s && !/نشاط/.test(mx.s)) subj[mx.s] = (subj[mx.s] || 0) + 1; }
       cells[p] = { st, ck: x.ck || "", t: x.t || "", rec: x.rec, s: mx ? mx.s : "" }; });
     const top = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0];
-    const sn = top(vote) ? top(vote)[0] : ""; return { id: g.id, n: g.n || sn || "معلم (لم يظهر اسمه)", sn, s: top(subj) ? top(subj)[0] : "", at: g.at, cells, none: arr(g.v.none) }; });
+    const BADN = /مرصود|رصدت|تبدا|تبدأ|لم يتم|تم الرصد|قادمه|قادمة/; Object.keys(vote).forEach(k => { if (BADN.test(nn(k))) delete vote[k]; }); const sn = top(vote) ? top(vote)[0] : ""; return { id: g.id, n: g.n || sn || "معلم (لم يظهر اسمه)", sn, s: top(subj) ? top(subj)[0] : "", at: g.at, cells, none: arr(g.v.none) }; });
   // حصص مسندة في مدرستي (متابعة الرصد) ولا درس لها في جدول المعلم
   const covered = new Set(); T.forEach(t => Object.entries(t.cells).forEach(([p, z]) => covered.add(`${z.ck}|${p}`)));
   const unread = {};
@@ -122,5 +122,39 @@ export function PrepBoard({ api, dk, dayName, isToday }) {
       <tbody>{CK.map(ck => <tr key={ck}><td className="n">{cn(ck)}</td>{P.map(q => { const z = byCk[`${ck}|${q.p}`]; if (!z) return <td key={q.p} className="e" />; const s = ST[z.st]; return <td key={q.p} title={z.t} style={{ background: s.b, color: s.c, borderColor: s.bd }}>{s.i} {z.n}<span className="t">{z.st === "ok" ? z.t : z.st === "act" ? "نشاط" : "لم يُعدّ درس"}</span></td>; })}</tr>)}</tbody></table></div>}
     <div className="pb-bar" style={{ marginTop: 10 }}><div className="pb-lg">{["ok", "no", "act"].map(k => <span key={k} style={{ background: ST[k].b, color: ST[k].c, borderColor: ST[k].bd }}>{ST[k].i} {ST[k].l}</span>)}</div></div>
     {B.U.length > 0 && <div className="pb-note" style={{ background: "#f8fafc", borderColor: "#e2e8f0", color: "#475569" }}>⏳ لم يُقرأ جدولهم في مدرستي بعد ({ar(B.U.length)}): {B.U.map(u => `${u.n} (${ar(u.L.length)} حصص)`).join("، ")}</div>}
+  </div>;
+}
+
+// ══ 📚 تفاصيل الدروس لفترة: كل معلم ← كل يوم ← كل حصة (الدرس والفصل والحالة) + طباعة ══
+export function PrepDetail({ api, ks, dayName }) {
+  const [D, setD] = useState(null); const [sel, setSel] = useState(""); const [onlyBad, setOnlyBad] = useState(false);
+  const key = (ks || []).join(",");
+  useEffect(() => { let on = true; setD(null); (async () => { const out = []; for (let i = 0; i < ks.length; i += 6) { const part = await Promise.all(ks.slice(i, i + 6).map(k => Promise.all([api.maGet(`school-rasd-prep/${k}`).catch(() => ({})), api.maGet(`school-rasd-mdr/${k}`).catch(() => null)]))); part.forEach(([c, m], j) => out.push([ks[i + j], prepBoard(obj(c), m)])); }
+    const T = {}; const good = n => n && !/لم يظهر اسمه/.test(n); out.forEach(([k, b]) => b.T.forEach(t => { const o = (T[t.id] = T[t.id] || { n: t.n, s: t.s, rows: [], ok: 0, tot: 0 }); if (good(t.n) && (!good(o.n) || t.n.length > o.n.length)) o.n = t.n; if (!o.s && t.s) o.s = t.s; b.P.forEach(q => { const z = t.cells[q.p]; if (!z) return; o.rows.push({ k, l: q.l, tm: q.tm, ...z }); }); o.ok += t.ok; o.tot += t.tot; }));
+    if (on) setD({ T: Object.values(T).sort((a, b) => a.n.localeCompare(b.n, "ar")), read: out.filter(([, b]) => b.T.length).length }); })(); return () => { on = false; }; }, [key]);
+  if (!D) return <div className="rs-card" style={{ textAlign: "center", color: "#94a3b8", fontWeight: 800 }}>⏳ جارٍ تجميع تفاصيل الدروس…</div>;
+  const cn = ck => ck ? api.className(ck) : "";
+  const list = D.T.filter(t => !sel || t.n === sel);
+  const rowsOf = t => t.rows.filter(r => !onlyBad || r.st === "no" || r.st === "miss");
+  const label = r => r.st === "ok" ? r.t : r.st === "act" ? "نشاط" : "لم يُعدّ درس في المنصة";
+  const printIt = () => { const body = list.map(t => { const R = rowsOf(t); if (!R.length) return ""; return `<section><div class="th"><b>${esc(t.n)}</b><span>${esc(t.s || "")}</span><span class="pc">${t.tot ? ar(Math.round(t.ok / t.tot * 100)) + "٪" : "—"} (${ar(t.ok)} من ${ar(t.tot)})</span></div>
+      <table><thead><tr><th style="width:150px">اليوم والتاريخ</th><th style="width:70px">الحصة</th><th style="width:110px">الفصل</th><th>الدرس</th><th style="width:90px">الحالة</th></tr></thead><tbody>${R.map(r => `<tr><td>${esc(dayName(r.k))}</td><td>${esc(r.l)}</td><td>${esc(cn(r.ck))}</td><td style="text-align:right">${esc(label(r))}</td><td style="background:${ST[r.st].b};color:${ST[r.st].c};font-weight:900">${ST[r.st].i} ${ST[r.st].l}</td></tr>`).join("")}</tbody></table></section>`; }).join("");
+    api.print(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تفاصيل تحضير الدروس</title><style>@page{size:A4;margin:10mm}body{font-family:Tajawal,'Segoe UI',Tahoma,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#0f172a}
+      .hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-weight:800;font-size:11px;color:#334155}.hd img{height:50px}.hd .l{text-align:left}h1{background:#0b2d4a;color:#fff;border-radius:12px;padding:8px 14px;font-size:17px;margin:8px 0}h1 small{color:#fde68a;font-size:12px;display:block}
+      section{break-inside:avoid-page;margin-bottom:10px}.th{display:flex;gap:10px;align-items:center;border-bottom:2px solid #c9a227;padding:4px 2px;font-size:13px}.th b{color:#0b2d4a;font-size:14px}.th .pc{margin-inline-start:auto;font-weight:900;color:#0b2d4a}
+      table{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:4px}th{background:#0b2d4a;color:#fff;padding:4px;font-weight:900}td{border:1px solid #e2e8f0;padding:3px 5px;text-align:center}tr:nth-child(even) td{background:#f8fafc}.sg{display:flex;justify-content:space-between;margin-top:16px;font-weight:900;font-size:12px}</style></head><body>
+      <div class="hd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>${esc(api.school || "")}</div><div>${api.moeLogo ? `<img src="${api.moeLogo}">` : ""}</div><div class="l">تقرير تفصيلي</div></div>
+      <h1>تفاصيل تحضير الدروس في منصة «مدرستي»${onlyBad ? " — الحصص غير المحضّرة" : ""}<small>من ${esc(dayName(ks[0]))} إلى ${esc(dayName(ks[ks.length - 1]))}</small></h1>${body || "<p>لا بيانات</p>"}
+      <div class="sg"><span>وكيل الشؤون التعليمية: ............................</span><span>مدير المدرسة: ${esc(api.principal || "............................")}</span></div></body></html>`); };
+  return <div className="rs-card"><style>{CSS}</style>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}><b style={{ color: "#0b2d4a" }}>📚 تفاصيل الدروس لكل معلم</b><small style={{ color: "#64748b", fontWeight: 800 }}>({ar(D.read)} يوم فيه قراءة من {ar(ks.length)})</small><span style={{ flex: 1 }} />
+      <select className="rs-in" value={sel} onChange={e => setSel(e.target.value)} style={{ minWidth: 200 }}><option value="">كل المعلمين</option>{D.T.map(t => <option key={t.n} value={t.n}>{t.n}</option>)}</select>
+      <label style={{ fontWeight: 800, fontSize: 13 }}><input type="checkbox" checked={onlyBad} onChange={e => setOnlyBad(e.target.checked)} /> غير المحضّر فقط</label>
+      <button className="pb-btn gd" onClick={printIt}>🖨️ طباعة التفاصيل</button></div>
+    {!D.T.length && <div className="pb-note">لا توجد قراءات تحضير في هذه الفترة بعد.</div>}
+    {list.map(t => { const R = rowsOf(t); if (!R.length) return null; return <details key={t.n} open={!!sel} style={{ border: "1px solid #e2e8f0", borderRadius: 14, padding: "8px 12px", marginTop: 8 }}>
+      <summary style={{ cursor: "pointer", fontWeight: 900, color: "#0b2d4a", display: "flex", gap: 8, alignItems: "center" }}>{t.n}<small style={{ color: "#64748b" }}>{t.s}</small><span style={{ marginInlineStart: "auto", color: t.tot && t.ok === t.tot ? "#15803d" : "#b91c1c" }}>{t.tot ? `${ar(Math.round(t.ok / t.tot * 100))}٪ (${ar(t.ok)} / ${ar(t.tot)})` : "—"}</span></summary>
+      <div style={{ overflowX: "auto" }}><table className="rs-grid" style={{ marginTop: 6 }}><thead><tr><th>اليوم</th><th>الحصة</th><th>الفصل</th><th style={{ textAlign: "right" }}>الدرس</th><th>الحالة</th></tr></thead>
+        <tbody>{R.map((r, i) => <tr key={i}><td style={{ whiteSpace: "nowrap" }}>{dayName(r.k)}</td><td>{r.l}</td><td style={{ whiteSpace: "nowrap" }}>{cn(r.ck)}</td><td style={{ textAlign: "right" }}>{label(r)}</td><td style={{ background: ST[r.st].b, color: ST[r.st].c, fontWeight: 900, whiteSpace: "nowrap" }}>{ST[r.st].i} {ST[r.st].l}</td></tr>)}</tbody></table></div></details>; })}
   </div>;
 }
