@@ -6,6 +6,7 @@
 //   التواقيع والختم لا تُخزَّن في الشاهد؛ تُدرج وقت العرض من «التواقيع والترويسة»
 // ═══════════════════════════════════════════════════════════════════════
 import React, { useEffect, useState } from "react";
+import { mkOpEv, OP_XP } from "./OpEvid.js";
 
 const AD = "٠١٢٣٤٥٦٧٨٩"; const ar = n => String(n ?? "").replace(/\d/g, d => AD[d]);
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -232,6 +233,7 @@ const B_ACK = {
   } };
 
 export const EV_B = {
+  ...mkOpEv({ kpis, bars, cols, table, chip, ar, esc, obj, arr, pct, fx, hij, hijS, kOf, LV }),
   voice: B_VOICE, ack: B_ACK,
   att: B_ATT, perfect: B_PERFECT, staff: B_STAFF, excel: B_EXCEL, opp: B_OPP, supeval: B_SUPEVAL, rem: B_REM, circ: B_CIRC, act: B_ACT,
   "g:ip": genB("ip", "🎯", "خطة التحسين المدرسي", "school-ip/w", "أسبوع"), "g:trep": genB("trep", "📑", "التقارير الدورية للمعلمين", "school-trep/idx", "تقرير"),
@@ -254,7 +256,7 @@ export const evMatch = (key, I) => (I.e || []).map((x, i) => (KW[key] && KW[key]
 export const evForInd = I => [...new Set([...(XI[I.id] || []), ...(I.w || []).flatMap(k => KB[k] || []), ...["voice", "ack"].filter(k => evMatch(k, I).length)])].filter(k => EV_B[k]);
 // برامج الخطة التشغيلية ← المولّدات
 const XP = { k1_1: ["att", "perfect"], k1_2: ["rem"], k2_1: ["act", "excel"], k3_3: ["supeval", "g:duty"], k3_4: ["supeval"], k4_1: ["act", "perfect"], k4_2: ["act"], k4_3: ["act"], k5_1: ["supeval", "perfect"], k6_1: ["rem"], k6_2: ["rem"], k7_1: ["circ", "opp"], k7_3: ["act"], k8_2: ["g:prep"], k9_1: ["g:stlog"], k9_2: ["g:stlog"], k10_1: ["circ", "opp", "staff"], k10_2: ["opp"] };
-export const evForProg = p => { const s = XP[p.id] || []; if (s.length) return s; const t = String((p.t || "") + (p.ind || "") + (p.goal || "")); const o = []; if (/غياب|حضور|انضباط|تأخر/.test(t)) o.push("att"); if (/علاج|متعثر|ضعف/.test(t)) o.push("rem"); if (/نشاط|فعالي|موهب|تطوع/.test(t)) o.push("act"); if (/معلم|تدريب|مهني/.test(t)) o.push("staff"); return o; };
+export const evForProg = p => { const s = OP_XP[p.id] || XP[p.id] || []; if (OP_XP[p.id]) return s.filter(k => EV_B[k]); if (s.length) return s; const t = String((p.t || "") + (p.ind || "") + (p.goal || "")); const o = []; if (/غياب|حضور|انضباط|تأخر/.test(t)) o.push("att"); if (/علاج|متعثر|ضعف/.test(t)) o.push("rem"); if (/نشاط|فعالي|موهب|تطوع/.test(t)) o.push("act"); if (/معلم|تدريب|مهني/.test(t)) o.push("staff"); return o; };
 
 // ═════════════ القالب والطباعة ═════════════
 export const EG_CSS = `.eg-pg{box-sizing:border-box;width:210mm;min-height:297mm;margin:0 auto 6mm;background:#fff;position:relative;padding:10mm 11mm 18mm;page-break-after:always;font-family:Cairo,Tahoma,sans-serif;direction:rtl;color:#0f172a;-webkit-print-color-adjust:exact;print-color-adjust:exact}
