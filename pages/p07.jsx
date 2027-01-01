@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 const XtBannerL = React.lazy(() => import("../XTable.jsx").then(m => ({ default: m.XtBanner })));
 import { AbsAction, BK2, BK2_LBL, BK2_META, BK2_NODES, BN_DEF, BN_NODE, DB, DC_STU, FG_TEACHERS_DEFAULT, FIREBASE_URL, HD_CFG, HD_DEF, HD_NODE, HD_T, HIJRI_MONTHS, HdUpReminder, IN_CFG, IN_DEF, IN_LV, InBar, LIC_CSS, LIC_IMG_NODE, LIC_NODE, LIC_REASONS, LIC_SPECS, LV_DEF, LV_NODE, LV_TERMS, MA_ATT, MA_CSS, MA_IDX, MA_LATE, MA_LV, MA_META, MA_ROSTER, MOE_LOGO, MaOffCard, NQ_SCHOOL, PAM_EDU_SVG, PAM_QUOTES, PT_PREP, PeriodStudent, RD_WAIT, ROS_LEFT, ROS_LOG, RetentionAlert, SCHOOL_LOGO, SC_DIMS, SD_CR, SIDX, SIDX_META, SP, SchoolLogo, TT_ABS, TT_LOG, TT_NODE, absApi, asmHij, bk2Run, bnCat, cx, dbFirebasePut, fbPatch, fbRange, hdDay, hdDur, hdFarisMark, hdWeekDays, hdWeekLbl, hdWeekOf, hdWeekStars, hubShade, idMapGet, idMapPut, inBadges, inCertHTML, inCompute, inHdr, inLvChip, inOpen, inPct, inPortal, inSig, ldLoad, licCompressImage, licGet, licHash, licId, licNormId, licParseStaffFile, licStatus, licToAr, loadXLSX, maAr, maArr, maClassName, maClasses, maDate, maDay, maGet, maGreg, maHijri, maId, maKey, maNormDay, maOff, maPad, maPut, maWorkDay, mlFmtT, mlToMin, pLabel, perApi, printWindow, ptCan, ptEsc, ptObj, ptReadRosters, ptStaffLogin, ptVals, ptWhen, pushSend, readFileAsync, rosAllOf, rosApply, rosItems, rosLog, rosNN, rosPlan, rosSum, sdDate, sdIn, sdPL, sdRange, sidxAbs, sidxRebuild, sttFindMe, sttPlan, sttWkLoad, stuHash, trPrintCss, trWho, ttAbsRng, ttDayIdx, ttFresh, ttK, weekLabel, wkEnd, wkStart } from "../App.jsx";
+const AbsBoardL = React.lazy(() => import("../StuAnal.jsx").then(m => ({ default: m.AbsBoard })));
 const StuAllResultsL = React.lazy(() => import("./p06.jsx").then(m => ({ default: m.StuAllResults })));
 
 function InRank({ D, by }) {
@@ -34,24 +35,6 @@ function InRank({ D, by }) {
   );
 }
 
-
-function InTrend({ s, f, t }) {
-  // أعمدة أسبوعية: غياب (أحمر) وتأخر (برتقالي)
-  const W = []; let d = maDate(wkStart(f)); const end = maDate(t);
-  while (d <= end && W.length < 45) { const k = maKey(d); const e = wkEnd(k); W.push({ k, e, a: s.abs.filter(x => x >= k && x <= e).length, l: s.late.filter(x => x.dk >= k && x.dk <= e).length }); d.setDate(d.getDate() + 7); }
-  const mx = Math.max(2, ...W.map(w => Math.max(w.a, w.l))); const bw = 20, slot = 74, H = 110, top = 16; const TW = Math.max(320, W.length * slot + 20);
-  return (
-    <div style={{ overflowX: "auto" }}>
-      <svg width={TW} height={H + top + 36} style={{ direction: "ltr", display: "block", marginInlineStart: "auto" }}>
-        {W.map((w, i) => { const x = TW - 10 - (i + 1) * slot + (slot - bw * 2) / 2; const ha = w.a / mx * H, hl = w.l / mx * H; return (
-          <g key={w.k}><rect x={x} y={top + H - ha} width={bw - 3} height={Math.max(ha, 1.5)} rx="5" fill={w.a ? "#ef4444" : "#e2e8f0"} /><rect x={x + bw} y={top + H - hl} width={bw - 3} height={Math.max(hl, 1.5)} rx="5" fill={w.l ? "#f59e0b" : "#e2e8f0"} />
-            {w.a ? <text x={x + bw / 2 - 1} y={top + H - ha - 4} fontSize="11" textAnchor="middle" fontWeight="900" fill="#b91c1c">{maAr(w.a)}</text> : null}{w.l ? <text x={x + bw * 1.5 - 1} y={top + H - hl - 4} fontSize="11" textAnchor="middle" fontWeight="900" fill="#b45309">{maAr(w.l)}</text> : null}
-            <text x={x + bw} y={top + H + 16} fontSize="10" textAnchor="middle" fill="#64748b" fontWeight="800">{maHijri(maDate(w.k)).split(" ").slice(0, 2).join(" ")}</text><text x={x + bw} y={top + H + 29} fontSize="9" textAnchor="middle" fill="#94a3b8" fontWeight="700">أسبوع</text></g>); })}
-      </svg>
-      <div className="flex gap-3" style={{ fontSize: 11.5, fontWeight: 800, color: "#64748b" }}><span><i style={{ display: "inline-block", width: 10, height: 10, borderRadius: 3, background: "#ef4444" }} /> غياب</span><span><i style={{ display: "inline-block", width: 10, height: 10, borderRadius: 3, background: "#f59e0b" }} /> تأخر</span><span>(كل عمودين = أسبوع)</span></div>
-    </div>
-  );
-}
 
 function InStudent({ D, sid, setSid, by }) {
   const { S, days } = D.R; const [q, setQ] = useState(""); const [idm, setIdm] = useState(idMapGet); const [imp, setImp] = useState("");
@@ -107,41 +90,33 @@ function InStudent({ D, sid, setSid, by }) {
           <div className="flex gap-1 flex-wrap"><button className="ma-btn" onClick={() => setSid(null)}>🔍 طالب آخر</button><button className="ma-btn pri" onClick={print}>🖨️ طباعة الملف</button>{B.length > 0 && <button className="ma-btn gold" onClick={cert}>🏅 شهادة تميّز</button>}</div>
         </div>
         <div className="pt-kpis mt-3">
-          <div className="pt-kpi" style={{ "--c": "#dc2626" }}><b>{maAr(s.abs.length)}</b><small>🚫 أيام الغياب{s.abs.length ? ` (بعذر ${maAr(absE)})` : ""}</small></div>
           <div className="pt-kpi" style={{ "--c": "#7c3aed" }}><b>{maAr(dcL.length + s.bn.length)}</b><small>📝 مخالفات وملاحظات سلوكية</small></div>
-          <div className="pt-kpi" style={{ "--c": "#ea580c" }}><b>{maAr(s.late.length)}</b><small>⏰ مرات التأخر ({maAr(s.lateMins)} د)</small></div>
           <div className="pt-kpi" style={{ "--c": "#15803d" }}><b>{maAr(s.sd.pos)}</b><small>📒 ملاحظة إيجابية</small></div>
           <div className="pt-kpi" style={{ "--c": "#b91c1c" }}><b>{maAr(s.sd.neg)}</b><small>📒 تحتاج اهتماماً</small></div>
         </div>
         {s.flags.length > 0 && <div className="flex gap-1 flex-wrap mt-3">{s.flags.map((x, i) => <span key={i} className="in-fl" style={{ background: x[2] === "r" ? "#fee2e2" : "#fef3c7", color: x[2] === "r" ? "#b91c1c" : "#92400e" }}>{x[0]} {x[1]}</span>)}</div>}
       </div>
       {B.length > 0 && <div className="ma-card p-4"><b style={{ fontSize: 15 }}>🏅 الأوسمة خلال الفترة</b><div className="flex gap-2 flex-wrap mt-3">{B.map(b => <div key={b[1]} className="in-badge" style={{ "--c": b[3] }}><span>{b[0]}</span><b>{b[1]}</b><small>{b[2]}</small></div>)}</div></div>}
-      <div className="ma-card p-4"><b style={{ fontSize: 15 }}>📈 مسار الحضور أسبوعاً بأسبوع</b><div className="mt-3"><InTrend s={s} f={D.f} t={D.t} /></div></div>
+      <React.Suspense fallback={RD_WAIT}><AbsBoardL key={"ab" + s.sid} s={s} D={D} h={{ maHijri }} /></React.Suspense>
       <React.Suspense fallback={RD_WAIT}><StuAllResultsL key={s.sid} school me={{ sid: s.sid, ck: s.ck, nh: s.nh, name: s.name }} /></React.Suspense>
+      {(!s.bn.length || !dcL.length || !s.sc) && <div className="ma-card p-3 flex gap-2 flex-wrap items-center">{!s.bn.length && <span className="in-fl" style={{ background: "#dcfce7", color: "#166534", fontSize: 13 }}>🌟 لا ملاحظات سلوكية</span>}{!dcL.length && <span className="in-fl" style={{ background: "#dcfce7", color: "#166534", fontSize: 13 }}>🌟 لا مخالفات داخل الفصل</span>}{!s.sc && <span className="in-fl" style={{ background: "#f1f5f9", color: "#475569", fontSize: 13 }}>🏷️ لم يصنّفه المعلمون بعد</span>}</div>}
       <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))" }}>
-        <div className="ma-card p-4"><b style={{ fontSize: 15 }}>🏷️ تصنيف المعلمين</b>
+        {s.sc && <div className="ma-card p-4"><b style={{ fontSize: 15 }}>🏷️ تصنيف المعلمين</b>
           {s.sc ? <div className="grid gap-2 mt-3">{SC_DIMS.map(dm => { const v = s.sc[dm.k]; const L = v != null ? dm.lv[v] : null; return <div key={dm.k} className="flex items-center gap-2" style={{ background: dm.soft, borderRadius: 12, padding: "7px 10px" }}><b style={{ color: dm.ac, flex: 1 }}>{dm.ic} {dm.t}</b>{L ? <span className="sc-badge" style={{ background: L[2], color: L[1] }}>{L[0]}</span> : "—"}</div>; })}
             <div className="grid gap-1 mt-1">{s.sc.subj.slice(0, 8).map((r, i) => <div key={i} style={{ fontSize: 11.5, fontWeight: 700, color: "#475569" }}>📚 {r.subject} — 👤 {r.teacher} <small style={{ color: "#7c3aed" }}>{pLabel(r.pm, r.pk)}</small></div>)}</div>
             {s.sc.notes.slice(0, 6).map((n, i) => <div key={i} style={{ fontSize: 12.5, fontWeight: 700, background: "#f8fafc", borderRadius: 10, padding: "6px 9px" }}>📝 {n.subject} ({n.dim}): {n.txt}</div>)}</div>
-            : <div style={{ color: "#94a3b8", fontWeight: 800, marginTop: 8 }}>لم يُصنَّف بعد</div>}
-        </div>
-        <div className="ma-card p-4"><b style={{ fontSize: 15 }}>📒 المتابعة اليومية</b>
+            : null}
+        </div>}
+        {SD_CR.some(cr => s.sd.k[cr.k].length) && <div className="ma-card p-4"><b style={{ fontSize: 15 }}>📒 المتابعة اليومية</b>
           <div className="grid gap-2 mt-3">{SD_CR.map(cr => { const a = s.sd.k[cr.k]; const good = a.filter(v => v === 0).length; return <div key={cr.k}><div className="flex justify-between" style={{ fontSize: 12.5, fontWeight: 800 }}><span>{cr.ic} {cr.t}</span><span style={{ color: "#64748b" }}>{a.length ? `${maAr(good)} من ${maAr(a.length)} ممتاز` : "—"}</span></div><InBar v={good} max={a.length || 1} c={cr.ac} /></div>; })}</div>
           <div className="grid gap-1 mt-3" style={{ maxHeight: 220, overflow: "auto" }}>{[...s.sd.notes].reverse().slice(0, 20).map((n, i) => <div key={i} style={{ fontSize: 12, fontWeight: 700, borderRight: "3px solid #0d9488", padding: "4px 8px", background: "#f0fdfa", borderRadius: 8 }}><small style={{ color: "#64748b" }}>{sdPL(n.dk)} • {n.subject}</small><div>{n.txt}</div></div>)}</div>
-        </div>
-        <div className="ma-card p-4"><b style={{ fontSize: 15 }}>📝 الملاحظات السلوكية ({maAr(s.bn.length)})</b>
-          <div className="grid gap-1 mt-3" style={{ maxHeight: 260, overflow: "auto" }}>{[...s.bn].sort((a, b) => (b.at || 0) - (a.at || 0)).map(r => { const c = bnCat(D.bcats || BN_DEF, r.cat); return <div key={r.id} style={{ fontSize: 12.5, fontWeight: 700, background: c.c + "12", borderRight: `3px solid ${c.c}`, borderRadius: 10, padding: "6px 9px" }}>{c.ic} {c.t}{r.note ? " — " + r.note : ""}<div style={{ fontSize: 11, color: "#64748b" }}>{maDay(maDate(r.dk))} {maHijri(maDate(r.dk))} • {r.by}</div></div>; })}{!s.bn.length && <div style={{ color: "#15803d", fontWeight: 900 }}>🌟 لا ملاحظات سلوكية</div>}</div>
-        </div>
-        <div className="ma-card p-4"><b style={{ fontSize: 15 }}>🏫 المخالفات داخل الفصل ({maAr(dcL.length)})</b>
-          <div className="grid gap-1 mt-3" style={{ maxHeight: 260, overflow: "auto" }}>{dcL.map(r => <div key={r.id} style={{ fontSize: 12.5, fontWeight: 700, background: "#faf5ff", borderRight: "3px solid #7c3aed", borderRadius: 8, padding: "5px 9px" }}><small style={{ color: "#64748b" }}>{maDay(maDate(r.dk))} {maHijri(maDate(r.dk))}{r.per ? ` • الحصة ${maAr(r.per)}` : ""}{r.by ? ` • ${r.by}` : ""}</small><div>{dcCat(r)}{r.note ? ` — ${r.note}` : ""}</div></div>)}{!dcL.length && <div style={{ color: "#15803d", fontWeight: 900 }}>🌟 لا توجد مخالفات</div>}</div>
-        </div>
-        <div className="ma-card p-4"><b style={{ fontSize: 15 }}>⏰ التأخر والغياب</b>
-          <div className="grid gap-1 mt-3" style={{ maxHeight: 260, overflow: "auto" }}>
-            {lastLate.map((r, i) => <div key={"l" + i} style={{ fontSize: 12.5, fontWeight: 700, background: "#fff7ed", borderRadius: 10, padding: "6px 9px" }}>⏰ {maDay(maDate(r.dk))} {maHijri(maDate(r.dk))} — {r.time} ({maAr(+r.mins || 0)} د) {r.reason ? "• " + r.reason : ""}</div>)}
-            {[...s.abs].sort().reverse().map(k => <div key={"a" + k} style={{ fontSize: 12.5, fontWeight: 700, background: isE(k) ? "#f0fdf4" : "#fef2f2", borderRadius: 10, padding: "6px 9px" }}>🚫 غياب {maDay(maDate(k))} {maHijri(maDate(k))} <b style={{ color: isE(k) ? "#15803d" : "#b91c1c" }}>{isE(k) ? "بعذر" : "بدون عذر"}</b></div>)}
-            {!lastLate.length && !s.abs.length && <div style={{ color: "#15803d", fontWeight: 900 }}>🌟 لا غياب ولا تأخر</div>}
-          </div>
-        </div>
+        </div>}
+        {s.bn.length > 0 && <div className="ma-card p-4"><b style={{ fontSize: 15 }}>📝 الملاحظات السلوكية ({maAr(s.bn.length)})</b>
+          <div className="grid gap-1 mt-3" style={{ maxHeight: 260, overflow: "auto" }}>{[...s.bn].sort((a, b) => (b.at || 0) - (a.at || 0)).map(r => { const c = bnCat(D.bcats || BN_DEF, r.cat); return <div key={r.id} style={{ fontSize: 12.5, fontWeight: 700, background: c.c + "12", borderRight: `3px solid ${c.c}`, borderRadius: 10, padding: "6px 9px" }}>{c.ic} {c.t}{r.note ? " — " + r.note : ""}<div style={{ fontSize: 11, color: "#64748b" }}>{maDay(maDate(r.dk))} {maHijri(maDate(r.dk))} • {r.by}</div></div>; })}</div>
+        </div>}
+        {dcL.length > 0 && <div className="ma-card p-4"><b style={{ fontSize: 15 }}>🏫 المخالفات داخل الفصل ({maAr(dcL.length)})</b>
+          <div className="grid gap-1 mt-3" style={{ maxHeight: 260, overflow: "auto" }}>{dcL.map(r => <div key={r.id} style={{ fontSize: 12.5, fontWeight: 700, background: "#faf5ff", borderRight: "3px solid #7c3aed", borderRadius: 8, padding: "5px 9px" }}><small style={{ color: "#64748b" }}>{maDay(maDate(r.dk))} {maHijri(maDate(r.dk))}{r.per ? ` • الحصة ${maAr(r.per)}` : ""}{r.by ? ` • ${r.by}` : ""}</small><div>{dcCat(r)}{r.note ? ` — ${r.note}` : ""}</div></div>)}</div>
+        </div>}
       </div>
     </div>
   );
