@@ -383,9 +383,9 @@ body{margin:0;background:#fff;font-family:Cairo,Tahoma,sans-serif;color:#0f172a}
 table.pp-t{width:100%;border-collapse:separate;border-spacing:0;font-size:9pt;border:.4mm solid #cbd5e1;border-radius:3mm;overflow:hidden}
 .pp-t th{background:${NAVY};color:#fff;padding:1.8mm;font-weight:900}.pp-t td{padding:1.6mm 2.5mm;border-top:.3mm solid #e2e8f0;font-weight:700}.pp-t tr:nth-child(even) td{background:#fafaf5}.pp-t tr{break-inside:avoid}
 .pp-ok{display:inline-block;border-radius:999px;padding:.3mm 3mm;font-size:8pt;font-weight:900}
-.pp-ph{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-top:2mm}
-.pp-ph figure{margin:0;break-inside:avoid;background:#fff;border-radius:4mm;padding:1.6mm;box-shadow:0 0 0 .45mm ${GOLD},0 0 0 1.2mm #fff,0 0 0 1.5mm ${NAVY}}
-.pp-ph .im{height:62mm;border-radius:3mm;overflow:hidden;background:#f1f5f9}.pp-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.pp-ph{display:grid;grid-template-columns:1fr 1fr;gap:2mm 5mm;margin-top:2mm}
+.pp-ph figure{margin:2mm 0;break-inside:avoid;background:#fff;border-radius:4mm;padding:1.6mm;box-shadow:0 0 0 .45mm ${GOLD},0 0 0 1.2mm #fff,0 0 0 1.5mm ${NAVY}}
+.pp-ph .im{height:62mm;border-radius:3mm;overflow:hidden;background:#f1f5f9}.pp-ph img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
 .pp-ph figcaption{text-align:center;font-size:8.5pt;font-weight:800;color:${NAVY};padding:1.6mm 1mm .4mm;line-height:1.5}
 .pp-ph figcaption::before{content:"";display:block;width:14mm;height:.6mm;background:${GOLD};margin:0 auto 1mm;border-radius:2px}
 .pp-sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm;margin:7mm 2mm 2mm;text-align:center;font-size:9pt;font-weight:800;break-inside:avoid}.pp-sg b{display:block;color:${NAVY}}.pp-sg i{display:block;height:8mm;border-bottom:.3mm dashed #94a3b8;margin-bottom:1mm}
@@ -424,7 +424,7 @@ async function printPro(api, list, cfg) {
   const out = []; const sign = api.evSign ? await api.evSign().catch(() => ({})) : {};
   for (const p of list) { const src = Object.keys(obj(p.imgs)).length ? obj(await api.maGet(`${N.IMG}/${p.id}`)) : {}; out.push(proHtml(api, p, cfg, src));
     for (const k of Object.keys(obj(p.evg))) { const g = await api.maGet(`${EV_NODE}/${k}`).catch(() => null); if (g && g.body) out.push(evPage(g, { school: api.school, principal: api.mgr, logo: api.logo, moe: api.moe, inds: [`برنامج الخطة التشغيلية: ${p.t}`] }, sign)); } }
-  api.print(out.join(""), list.length === 1 ? `تقرير برنامج — ${list[0].t}` : "تقارير البرامج", PCSS2 + EG_CSS);
+  api.print(out.join(""), list.length === 1 ? `تقرير برنامج — ${list[0].t}` : "تقارير البرامج", PCSS2 + EG_CSS + "@page{size:A4;margin:9mm 0 11mm}@page ev{size:A4;margin:0}.eg-pg{page:ev;break-before:page;page-break-after:auto;margin:0}");
 }
 
 // ══════════ الصفحة الرئيسية ══════════
