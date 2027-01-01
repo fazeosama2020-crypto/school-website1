@@ -515,6 +515,7 @@ const MdrRasdAdmin = React.lazy(() => import("./MdrRasd.jsx").then(m => ({ defau
 const MdrRasdMine = React.lazy(() => import("./MdrRasd.jsx").then(m => ({ default: m.MdrRasdMine })));
 const MathReview = React.lazy(() => import("./MathReview.jsx"));
 const ExamPlan = React.lazy(() => import("./ExamPlan.jsx").then(m => ({ default: m.ExamPlan })));
+const ExamDutyMini = React.lazy(() => import("./ExamPlan.jsx").then(m => ({ default: m.ExamDutyMini })));
 const ExamPlanMine = React.lazy(() => import("./ExamPlan.jsx").then(m => ({ default: m.ExamPlanMine })));
 const EthicsAdmin = React.lazy(() => import("./Ethics.jsx").then(m => ({ default: m.EthicsAdmin })));
 const EthicsMine = React.lazy(() => import("./Ethics.jsx").then(m => ({ default: m.EthicsMine })));
@@ -5698,6 +5699,7 @@ function StaffHub({ kind = "teacher", initView = null, onBack, classList = [], s
         ) : (
           <div className="grid gap-5">
           <React.Suspense fallback={null}><ExcCert api={excApi()} me={me} pop /></React.Suspense>
+          <React.Suspense fallback={null}><ExamDutyMini api={xpApi()} me={me} onOpen={() => setView("xplan")} /></React.Suspense>
           <MyDay api={myDayApi()} me={me} mode="teacher" go={v => setView(v)} />
           {me.hash && <React.Suspense fallback={null}><DwMini api={dwApi()} hk={hdK(me.hash)} onOpen={() => setView("hd")} /></React.Suspense>}
           <React.Suspense fallback={null}><TvBanner api={tvApi()} me={{ name: me.name }} onOpen={() => setView("tvoice")} /></React.Suspense>
