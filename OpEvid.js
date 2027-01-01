@@ -13,7 +13,7 @@ export function mkOpEv({ kpis, bars, cols, table, chip, ar, esc, obj, arr, pct, 
   const avg = L => (L.length ? Math.round(L.reduce((s, x) => s + x, 0) / L.length * 10) / 10 : null);
   const inR = (k, f, t) => !k || (k >= f && k <= t);
 
-  const MX = 16;
+  const MX = 11;
   // ── بطاقات البرامج والمسابقات المعتمدة من رائد النشاط ──
   const cards = (ic, t, re, win, read) => ({
     ic, t,
@@ -45,7 +45,7 @@ export function mkOpEv({ kpis, bars, cols, table, chip, ar, esc, obj, arr, pct, 
       if (!n) return { empty: 1 }; const A1 = avg(rows.flatMap(r => r[5])); const lv = "info";
       const body = kpis([[ar(rows.length), "اختباراً تدريبياً"], [ar(n), "محاولة مصححة آلياً"], [ar(stu.size), "طالباً مشاركاً", "#0e7490"], [`${fx(A1)}٪`, "متوسط الأداء", LV[lv][1]]])
         + `<div class="eg-2">${bars("توزيع المحاولات حسب المستوى", [["٨٠٪ فأكثر", B.a, "#15803d"], ["٦٥ – ٧٩٪", B.b, "#0f766e"], ["٥٠ – ٦٤٪", B.c, "#c9a227"], ["دون ٥٠٪ (دعم علاجي)", B.d, "#dc2626"]], { u: "" })}${bars("متوسط الأداء حسب المادة", Object.entries(S).filter(([k]) => !only || k === only).map(([k, v]) => [k, avg(v) || 0]), { max: 100, u: "٪" })}</div>`
-        + table("سجل الاختبارات التدريبية ونتائجها", ["الاختبار", "التاريخ", "المشاركون", "المتوسط", "نسبة ٥٠٪ فأكثر"], rows.map(r => r.slice(0, 5)), { r: 1, w: ["48%", "12%", "12%", "13%", "15%"] })
+        + table(rows.length > 9 ? `أحدث ${ar(9)} اختبارات تدريبية ونتائجها` : "سجل الاختبارات التدريبية ونتائجها", ["الاختبار", "التاريخ", "المشاركون", "المتوسط", "نسبة ٥٠٪ فأكثر"], rows.slice(-9).map(r => r.slice(0, 5)), { r: 1, w: ["48%", "12%", "12%", "13%", "15%"] })
         + rd(`نفّذت المدرسة ${pn(rows.length, "اختبارات تدريبية إلكترونية", "اختباراً تدريبياً إلكترونياً")} شارك فيها ${ar(stu.size)} طالباً${grade ? " من الصف الثالث المتوسط" : ""} بمتوسط أداء <b>${fx(A1)}٪</b>. ${B.d ? `وسُجلت ${ar(B.d)} محاولة دون ٥٠٪، ويُوجَّه أصحابها إلى الخطط العلاجية.` : ""} هذه نتائج تدريبية داخلية، ولا تُعد بديلاً عن نتائج نافس الرسمية.`);
       return { body, lv, val: A1, sum: `${pn(rows.length, "اختبارات", "اختباراً")} • ${ar(stu.size)} طالباً • متوسط ${fx(A1)}٪` };
     } });
@@ -82,7 +82,7 @@ export function mkOpEv({ kpis, bars, cols, table, chip, ar, esc, obj, arr, pct, 
         const E = id => Object.values(obj(obj(X.ev)[id])).filter(x => x && (x.fin || x.at)); const done = P.filter(p => E(p.id).length); const ev = P.reduce((s, p) => s + E(p.id).length, 0); const r = pct(done.length, P.length); const by = {}; P.forEach(p => { const g = G[p.g] || "أخرى"; const o = by[g] = by[g] || [0, 0]; o[0]++; if (E(p.id).length) o[1]++; }); const lv = R(r, 90, 60);
         const body = kpis([[ar(P.length), "زيارة مجدولة"], [ar(done.length), "زيارة موثقة التقييم", "#15803d"], [`${fx(r)}٪`, "نسبة التنفيذ الموثق", LV[lv][1]], [ar(ev), "استمارة زيارة معبأة", "#c9a227"]])
           + bars("نسبة الزيارات الموثقة حسب التخصص", Object.entries(by).map(([g, [a, b]]) => [`${g} (${ar(b)} من ${ar(a)})`, Math.round(b / a * 100)]), { max: 100, u: "٪" })
-          + table("بيان الزيارات الموثقة", ["التاريخ", "التخصص", "المعلم المستضيف", "موضوع الدرس", "الاستمارات"], done.slice(-14).map(p => { const e = E(p.id); return [hijS(p.date), esc(G[p.g] || "—"), esc(obj(p.host).n || "—"), esc((e.find(x => x.topic) || {}).topic || "—"), ar(e.length)]; }))
+          + table(done.length > 11 ? `أحدث ${ar(11)} زيارة موثقة` : "بيان الزيارات الموثقة", ["التاريخ", "التخصص", "المعلم المستضيف", "موضوع الدرس", "الاستمارات"], done.slice(-11).map(p => { const e = E(p.id); return [hijS(p.date), esc(G[p.g] || "—"), esc(obj(p.host).n || "—"), esc((e.find(x => x.topic) || {}).topic || "—"), ar(e.length)]; }))
           + rd(`جدولت المدرسة ${ar(P.length)} زيارة تبادلية ووُثّق تقييم ${ar(done.length)} منها (${fx(r)}٪) بـ${ar(ev)} استمارة إلكترونية. المستهدف تنفيذ ٩٠٪ من الزيارات المجدولة${r >= 90 ? " وقد تحقق" : "؛ وتُستكمل الزيارات المتبقية حتى نهاية البرنامج"}.`);
         return { body, lv, val: r, sum: `${ar(done.length)} من ${ar(P.length)} زيارة (${fx(r)}٪)` }; } },
 
@@ -147,7 +147,7 @@ export function mkOpEv({ kpis, bars, cols, table, chip, ar, esc, obj, arr, pct, 
     "o:svy": { ic: "🗳️", t: "استطلاعات الرأي الإلكترونية ونتائجها", all: 1,
       async run(A) {
         const [X, Rs] = await Promise.all([A.maGet("school-svx"), A.maGet("school-svx-resp")]); const L = arr(X).filter(s => s.title && Object.keys(obj(obj(Rs)[s.id])).length).sort((a, b) => a.at - b.at); if (!L.length) return { empty: 1 }; const tot = L.reduce((s, x) => s + Object.keys(obj(obj(Rs)[x.id])).length, 0);
-        const q1 = s => { if (!/أولياء/.test(s.title)) return ""; const V = arr(obj(Rs)[s.id]); return arr(s.qs).filter(q => (q.t === "single" || q.t === "multi" || q.t === "yesno")).slice(0, 2).map(q => { const o = q.t === "yesno" ? ["نعم", "لا"] : arr(q.opts); const c = o.map(() => 0); let n = 0; V.forEach(v => { const a = obj(v.a)[q.id]; if (a == null || a === "") return; n++; (Array.isArray(a) ? a : [a === "yes" ? 0 : a === "no" ? 1 : a]).forEach(i => { if (c[i] != null) c[i]++; }); }); return n ? bars(`${q.text} (${ar(n)} إجابة)`, o.map((x, i) => [String(x).slice(0, 60), Math.round(c[i] / n * 100)]).sort((a, b) => b[1] - a[1]).slice(0, 5), { max: 100, u: "٪" }) : ""; }).join(""); };
+        const q1 = s => { if (!/أولياء/.test(s.title)) return ""; const V = arr(obj(Rs)[s.id]); return arr(s.qs).filter(q => (q.t === "single" || q.t === "multi" || q.t === "yesno")).slice(0, 2).map(q => { const o = q.t === "yesno" ? ["نعم", "لا"] : arr(q.opts); const c = o.map(() => 0); let n = 0; V.forEach(v => { const a = obj(v.a)[q.id]; if (a == null || a === "") return; n++; (Array.isArray(a) ? a : [a === "yes" ? 0 : a === "no" ? 1 : a]).forEach(i => { if (c[i] != null) c[i]++; }); }); return n ? bars(`${q.text} (${ar(n)} إجابة)`, o.map((x, i) => [String(x).slice(0, 60), Math.round(c[i] / n * 100)]).sort((a, b) => b[1] - a[1]).slice(0, 3), { max: 100, u: "٪" }) : ""; }).join(""); };
         const body = kpis([[ar(L.length), "استطلاعات منفذة"], [ar(tot), "استجابة إلكترونية", "#15803d"]]) + table("الاستطلاعات وعدد المشاركين", ["الاستطلاع", "تاريخ الإطلاق", "المشاركون"], L.map(s => [esc(s.title), esc(hijS(kOf(new Date(s.at)))), `<b>${ar(Object.keys(obj(obj(Rs)[s.id])).length)}</b>`]), { r: 1 })
           + L.map(q1).join("") + rd(`استطلعت المدرسة آراء أولياء الأمور والمعلمين بـ${ar(L.length)} استبانات إلكترونية شارك فيها ${ar(tot)}، وتناولت غياب يوم الخميس وبيئة العمل ومجلس الآباء عن بُعد.`);
         return { body, lv: "ok", sum: `${ar(L.length)} استطلاعات • ${ar(tot)} استجابة` }; } },
