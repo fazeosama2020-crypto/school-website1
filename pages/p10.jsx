@@ -1,5 +1,5 @@
 // ⚙️ صفحات مُستخرجة من App.jsx تُحمَّل عند فتحها فقط (تخفيف الموقع)
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ANN_FX_CSS, AnnFxPanel, CreativeAnnouncementsView, DB, DEFAULT_USERS, FIREBASE_URL, FONTS, GdIco, HD_CFG, HD_CSS, HFX_SCHOOL, LIC_CSS, LIC_IMG_NODE, LIC_NODE, LIC_REASONS, LIC_SPECS, LOGO_URL, MA_ROSTER, MOE_LOGO, PH_NODE, PR_CSS, PR_DN, PR_LV, PR_NODE, PT_IDX, PUSH_LOG, PUSH_NODE, PX4_Q, PX4_SC, PX_CRIT, PX_FB, PX_INK, PX_NODE, PX_SC, PhoneBook, PrFilters, PrSvg, PrTeacherCard, RMT, RMT_CSS, RMT_DEF, RW_LV, RW_NODE, RW_PS, RW_STG, RW_T, SB_NODE, SCHOOL_LOGO, SP, TR_CSS, TT_CFG, TT_LOG, TT_NODE, TT_ORD, TT_PDF, WaBtn, asmHij, atNotify, cvNorm, cx, dbFirebasePut, fbPatch, hdMin, hdRem, hdRemDay, inHdr, inOpen, inSig, licCompressImage, licGet, licHash, licId, licNormId, licParseStaffFile, licStatus, licToAr, loadXLSX, maAr, maArr, maClassName, maDate, maDay, maGet, maHijri, maKey, maPad, maPut, mlFmtT, phOf, prCell, prCompute, prFmt, prK, prPC, prPct, prPrintTeacher, prR, printWindow, ptEsc, ptIdxSync, ptObj, ptVals, pushSend, px4Res, pxEvOf, pxFormHtml, pxGrpL, pxIsS4, pxLvl, pxOpen, pxRes, pxTmV, readFileAsync, rmtCkSort, rmtEff, rmtF, rmtHM, rmtNP, rmtNow, rmtPlan, rmtStu, rmtTimes, sbMin, sbOf, sttFindMe, trPrintCss, trUseRoster, trUseSaver, ttClean, ttDayIdx, ttFixTimes, ttFresh, ttK, ttTimesOn, vsGet, vsLoad, wpPdfToImages } from "../App.jsx";
 
 const PS_NODE = "school-designs", PS_IDX = "school-designs-idx";
@@ -3508,7 +3508,9 @@ function RwMeasure({ s, ck, rec, by, onSave, onClose }) {
 }
 
 
-function SMSPage({ teachers, attendance, week, classList }) {
+function SMSPage({ teachers, attendance, week: weekIn, classList }) {
+  // الأسبوع يُحفظ ككائن { days: [...] } وأيامه باسم name
+  const week = useMemo(() => { const d = Array.isArray(weekIn) ? weekIn : Object.values(weekIn?.days || {}); return d.filter(Boolean).map(x => ({ ...x, day: x.day || x.name || "" })); }, [weekIn]);
   const [tab, setTab] = useState("contacts");
   const [apiKey, setApiKey] = useState(() => localStorage.getItem("sms_apikey") || "");
   const [sender, setSender] = useState(() => localStorage.getItem("sms_sender") || "School1");
@@ -3628,7 +3630,8 @@ function SMSPage({ teachers, attendance, week, classList }) {
     let msg = `📋 تقرير حضور ${dayLabel} ${dateLabel}\n${SP.name}\n\n`;
     if (absents.length) msg += `❌ الغائبون (${absents.length}):\n${absents.join("\n")}\n\n`;
     if (lates.length) msg += `🕐 المتأخرون (${lates.length}):\n${lates.join("\n")}\n`;
-    if (!absents.length && !lates.length) msg += `✅ جميع المعلمين حاضرون`;
+    const has = teachers.some((_, ti) => attendance?.[ti]?.[di]?.status);
+    if (!absents.length && !lates.length) msg += has ? `✅ جميع المعلمين حاضرون` : `⚠️ لم يُرصد حضور المعلمين لهذا اليوم`;
     setAbsentMsg(msg);
   }, [selectedDay, teachers, attendance, week]);
 
@@ -3719,7 +3722,7 @@ function SMSPage({ teachers, attendance, week, classList }) {
       <div className="flex gap-1 bg-gray-100 p-1 rounded-2xl overflow-x-auto">
         {TABS.map(t => (
           <button key={t.id} onClick={() => { setTab(t.id); setResult(null); }}
-            className={`flex-1 whitespace-nowrap py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${tab === t.id ? "bg-white shadow text-teal-700" : "text-gray-500 hover:text-gray-700"}`}>
+            style={{ flex: "1 0 auto" }} className={`flex-1 whitespace-nowrap py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${tab === t.id ? "bg-white shadow text-teal-700" : "text-gray-500 hover:text-gray-700"}`}>
             {t.icon} {t.label}
           </button>
         ))}

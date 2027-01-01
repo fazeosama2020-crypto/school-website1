@@ -1646,6 +1646,19 @@ function TeacherEvalPage({ teachers = [] }) {
   /* ═══════════════════════════════════════════
      🔐 بوابة دخول المعلم
   ═══════════════════════════════════════════ */
+  const handleTeacherLogin = () => {
+    const id = loginId.trim();
+    if (!id) { setLoginErr("أدخل رقم الهوية"); return; }
+    const found = teacherAccounts.find(t => t.id === id);
+    if (!found) { setLoginErr("رقم الهوية غير مسجّل — تواصل مع الإدارة"); return; }
+    setCurrentTeacher(found);
+    const existing = records.find(r => r.teacherId === found.id);
+    if (existing) { setFormData(existing.data); }
+    else { setFormData({}); }
+    setStep(0);
+    setView("teacherForm");
+  };
+
   if (view === "teacherLogin") return (
     <div dir="rtl" style={{ minHeight:"100vh", display:"flex", alignItems:"center", justifyContent:"center",
       background:"linear-gradient(135deg,#1e293b,#0f172a,#1e1b4b)", padding:20, fontFamily:"'Cairo','Noto Naskh Arabic',sans-serif" }}>
@@ -1683,19 +1696,6 @@ function TeacherEvalPage({ teachers = [] }) {
       </div>
     </div>
   );
-
-  const handleTeacherLogin = () => {
-    const id = loginId.trim();
-    if (!id) { setLoginErr("أدخل رقم الهوية"); return; }
-    const found = teacherAccounts.find(t => t.id === id);
-    if (!found) { setLoginErr("رقم الهوية غير مسجّل — تواصل مع الإدارة"); return; }
-    setCurrentTeacher(found);
-    const existing = records.find(r => r.teacherId === found.id);
-    if (existing) { setFormData(existing.data); }
-    else { setFormData({}); }
-    setStep(0);
-    setView("teacherForm");
-  };
 
   /* ═══════════════════════════════════════════
      📝 نموذج التقييم الذاتي — خطوة بخطوة

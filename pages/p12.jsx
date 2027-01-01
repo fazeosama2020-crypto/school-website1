@@ -1687,7 +1687,8 @@ function LgExcHistory({ student, year }) {
 }
 
 function StudentExcusePortal({ onBack, siteFont, isAdmin = false }) {
-  const YEAR_KEY = new Date().getFullYear();
+  // مفتاح العام الدراسي (سنة بدايته) حتى لا تنقسم أعذار العام الواحد عند دخول يناير
+  const YEAR_KEY = new Date().getFullYear() - (new Date().getMonth() < 6 ? 1 : 0);
   const SITE_URL = window.location.origin + window.location.pathname;
   const EXCUSE_URL = SITE_URL + "#excuses";
 
@@ -2180,7 +2181,7 @@ function StudentExcusePortal({ onBack, siteFont, isAdmin = false }) {
           <div style={{ flex:1 }}>
             <div style={{ fontWeight:900, fontSize:15 }}>إدارة أعذار الطلاب</div>
             <div style={{ opacity:.7, fontSize:11 }}>
-              {archiveYear ? `أرشيف ${archiveYear}` : `العام الحالي ${YEAR_KEY}`} · {totalSizeKB}KB
+              {archiveYear ? `أرشيف ${archiveYear}-${archiveYear + 1}` : `العام الدراسي ${YEAR_KEY}-${YEAR_KEY + 1}`} · {totalSizeKB}KB
             </div>
           </div>
           <button onClick={()=>printAllExcuses(filteredExcuses)}
@@ -2205,7 +2206,7 @@ function StudentExcusePortal({ onBack, siteFont, isAdmin = false }) {
                      background:"rgba(255,255,255,0.15)", color:"#fff",
                      fontFamily:"'Cairo',sans-serif", fontSize:12, cursor:"pointer" }}>
             {YEAR_KEYS.map(y => <option key={y} value={y} style={{ background:"#1e3a5f" }}>
-              {y === YEAR_KEY ? `${y} (الحالي)` : `${y} (أرشيف)`}
+              {y === YEAR_KEY ? `${y}-${y + 1} (الحالي)` : `${y}-${y + 1} (أرشيف)`}
             </option>)}
           </select>
           <span style={{ ...S.btn, background:"rgba(16,185,129,0.25)", color:"#fff", fontSize:11, padding:"7px 12px", cursor:"default" }} title="الأسماء تُحدَّث تلقائياً من كشوف الفصول المشتركة">
@@ -2286,7 +2287,7 @@ function StudentExcusePortal({ onBack, siteFont, isAdmin = false }) {
                         </thead>
                         <tbody>
                           {filtered.map((s,i) => (
-                            <tr key={s.nationalId||s.id} style={{ borderBottom:"1px solid #f1f5f9",
+                            <tr key={s.id||s.nationalId} style={{ borderBottom:"1px solid #f1f5f9",
                               background: i%2===0 ? "#fff" : "#f8fafc" }}>
                               <td style={{ padding:"7px 10px", color:"#94a3b8", fontWeight:700 }}>{i+1}</td>
                               <td style={{ padding:"7px 10px", fontWeight:700, color:"#1e293b" }}>{s.name}</td>

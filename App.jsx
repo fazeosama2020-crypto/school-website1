@@ -112,7 +112,6 @@ const TeacherAccountsSection = lzC(() => import("./pages/p13.jsx"), "TeacherAcco
 const TeacherPerfEvalView = lzC(() => import("./pages/p13.jsx"), "TeacherPerfEvalView");
 const TeacherProfilePortal = lzC(() => import("./pages/p13.jsx"), "TeacherProfilePortal");
 const TeacherAnalyticsTab = lzC(() => import("./pages/p13.jsx"), "TeacherAnalyticsTab");
-const TeacherReportsAdminPage = lzC(() => import("./pages/p14.jsx"), "TeacherReportsAdminPage");
 const SuggestionsPortal = lzC(() => import("./pages/p12.jsx"), "SuggestionsPortal");
 const SuggestionsAdminPage = lzC(() => import("./pages/p12.jsx"), "SuggestionsAdminPage");
 const LicenseTeacherPortal = lzC(() => import("./pages/p07.jsx"), "LicenseTeacherPortal");
@@ -1569,7 +1568,7 @@ const HUB_GROUPS = [
   { title:"الطلاب", desc:"إدارة شؤون الطلاب والتقارير والبيانات", icon:"🎓", c:"#7c3aed", tint:"#f0e7ff",
     tools:[{id:"stunotes",label:"حصر الطلاب ذوي الملاحظات",icon:"🎓"},{id:"diag",label:"الاختبارات التشخيصية (قبلي/بعدي)",icon:"🧪"},{id:"dplan",label:"خطة وسجل الانضباط المدرسي",icon:"📘"},{id:"nafes",label:"منصة الاختبارات التدريبية",icon:"🎯"},{id:"treasureadm",label:"رحلة الكنز إلى نافس",icon:"🗺️"},{id:"nafsbooks",label:"مراجع نافس – متابعة الإنجاز",icon:"📚"},{id:"studentperf",label:"متابعة أداء الطلاب",icon:"🎓"},{id:"behavior",label:"الملاحظات السلوكية اليومية",icon:"📝"},{id:"conduct",label:"متابعة السلوك اليومي",icon:"🚸"},{id:"students",label:"تقييم الطلاب",icon:"🎓"},{id:"formative",label:"التقويم التكويني",icon:"📘"},{id:"studentclassify",label:"تصنيف الطلاب",icon:"🏷️"},{id:"stulevels",label:"سجل مستويات الطلاب",icon:"📊"},{id:"stlogins",label:"سجل دخول الطلاب",icon:"🪪"},{id:"readweak",label:"حصر الضعف القرائي",icon:"📖"},{id:"weeklyplan",label:"الخطة الأسبوعية",icon:"🗓️"},{id:"termplan",label:"الخطة الفصلية",icon:"📚"},{id:"gradeanalysis",label:"تحليل درجات الطلاب",icon:"📈"},{id:"assessment",label:"بطاقة التشخيص",icon:"🔍"},{id:"lessonrecommend",label:"الخطط العلاجية",icon:"🩺"},{id:"quiz",label:"اختبارات الطلاب",icon:"📝"},{id:"dailyquiz",label:"الاختبار اليومي",icon:"🎯"},{id:"honorboard",label:"لوحة الشرف",icon:"🌟"},{id:"certificates",label:"الشهادات الرقمية",icon:"🏅"},{id:"raffle",label:"سحب الطلاب",icon:"🎰"},{id:"luckywheel",label:"عجلة الحظ",icon:"🎡"}] },
   { title:"المعلمون", desc:"إدارة شؤون المعلمين والأداء المهني", icon:"👨‍🏫", c:"#059669", tint:"#d6f5e6",
-    tools:[{id:"plcr",label:"مجتمعات التعلّم المهنية",icon:"🤝"},{id:"pgrec",label:"سجل النمو المهني",icon:"📗"},{id:"classvisits",label:"الزيارات الصفية ١٤٤٨",icon:"🎯"},{id:"peerx",label:"تبادل الزيارات بين المعلمين",icon:"🤝"},{id:"prepadm",label:"تحليل تحضير المعلمين",icon:"📘"},{id:"teacherperfeval",label:"استمارة أداء المعلم",icon:"📋"},{id:"perfresults",label:"تقويم الأداء",icon:"📈"},{id:"teachereval",label:"قياس أداء المعلم",icon:"🎖️"},{id:"poll",label:"تميّز المعلم",icon:"🏆"},{id:"teacherreports",label:"ملفات المعلمين",icon:"🗄️"},{id:"prolicense",label:"الرخصة المهنية",icon:"🎫"},{id:"aiteacher",label:"مساعد المعلم الذكي",icon:"🤖"},{id:"lessonprep",label:"تحضير الدرس الذكي",icon:"✏️"},{id:"strategies",label:"الاستراتيجيات",icon:"🧠"}] },
+    tools:[{id:"plcr",label:"مجتمعات التعلّم المهنية",icon:"🤝"},{id:"pgrec",label:"سجل النمو المهني",icon:"📗"},{id:"classvisits",label:"الزيارات الصفية ١٤٤٨",icon:"🎯"},{id:"peerx",label:"تبادل الزيارات بين المعلمين",icon:"🤝"},{id:"prepadm",label:"تحليل تحضير المعلمين",icon:"📘"},{id:"teacherperfeval",label:"استمارة أداء المعلم",icon:"📋"},{id:"perfresults",label:"تقويم الأداء",icon:"📈"},{id:"teachereval",label:"قياس أداء المعلم",icon:"🎖️"},{id:"poll",label:"تميّز المعلم",icon:"🏆"},{id:"pfadm",label:"ملفات الأداء الوظيفي",icon:"🏅"},{id:"prolicense",label:"الرخصة المهنية",icon:"🎫"},{id:"aiteacher",label:"مساعد المعلم الذكي",icon:"🤖"},{id:"lessonprep",label:"تحضير الدرس الذكي",icon:"✏️"},{id:"strategies",label:"الاستراتيجيات",icon:"🧠"}] },
   { title:"التواصل والإعلام", desc:"الرسائل والإعلانات والبث المدرسي", icon:"📣", c:"#d97706", tint:"#ffedd5",
     tools:[{id:"parentinbox",label:"طلبات أولياء الأمور",icon:"📨"},{id:"portals",label:"بوابات الدخول والصلاحيات",icon:"🔐"},{id:"announcements",label:"الإعلانات",icon:"📣"},{id:"messages",label:"رسائل الأهالي",icon:"💌"},{id:"sms",label:"رسائل SMS",icon:"📲"},{id:"broadcast",label:"الإذاعة المدرسية",icon:"🎙️"},{id:"suggestions",label:"آراء ومقترحات",icon:"💬"}] },
   { title:"الأنشطة والفعاليات", desc:"إدارة الأنشطة والبرامج والفعاليات", icon:"🎉", c:"#e11d48", tint:"#ffe4ea",
@@ -3990,7 +3989,7 @@ const NAV_TOOL_DESC = {
   lessonrecommend:"خطط علاجية مقترحة", quiz:"بناء اختبارات الطلاب", dailyquiz:"سؤال يومي تفاعلي",
   honorboard:"تكريم المتميزين", certificates:"إصدار شهادات رقمية", raffle:"سحب عشوائي للطلاب", luckywheel:"عجلة تحفيزية للفصل",
   teacherperfeval:"استمارة الأداء الوظيفي", perfresults:"نتائج تقويم الأداء", teachereval:"قياس الأداء بالمعايير",
-  poll:"تصويت المعلم المتميز", teacherreports:"ملفات وتقارير المعلمين", prolicense:"متابعة الرخصة المهنية",
+  poll:"تصويت المعلم المتميز", prolicense:"متابعة الرخصة المهنية",
   aiteacher:"مساعد ذكي للمعلم", lessonprep:"تحضير الدروس بالذكاء", strategies:"استراتيجيات التدريس",
   announcements:"إعلانات وتعاميم المدرسة", messages:"التواصل مع أولياء الأمور", sms:"إرسال رسائل نصية",
   broadcast:"برامج الإذاعة الصباحية", suggestions:"آراء ومقترحات المجتمع",
@@ -11799,7 +11798,7 @@ function SchoolWebsiteInner() {
       if (hash === "teacherportal") { setTeacherProfilePortal(true); return; }
       if (hash === "cxadm") { setTeacherProfilePortal(false); setPage("central"); return; }
       if (hash === "show" || hash.startsWith("show=")) { setPage("show"); return; }
-      if (["duties","ethics","rasd","dbm","sigbank","stulv","xplan","xlj","xtk","mr2","hfx","hdisc","dwm","stdtests","schoolstats","brief","quickadd","excel","statshub","perfect","supeval","home","strategies","forms","uniform","remedial","eesup","stunotes","tchreport","moesheet","talent","voice","madrasati","command","schoolsetup","datahealth","initiatives","stumeet","stuvisits","pulse","attendance","announcements","activities","healthplan","absaction","settings","students","messages","surveys","qiyas","sms","report","gradeanalysis","monthlyreport","absencestats","attendancereport","student-absence","strategies","gallery","certificates","poll","raffle","broadcast","quiz","luckywheel","timetable","smarttt","lcover","sbsign","comreg","pfadm","tint","achrec","honorboard","dailyquiz","aiteacher","lessonprep","lessonrecommend","meetings","committeemeeting","teachereval","assessment","studentexcuses","perfresults","teacherreports","suggestions","dailyattend","teacherperfeval","staffdisc","studentperf","periodnotes"].concat(["readlab","gradebook","nafes","treasureadm","nafsbooks","liveops","audit","stlogins","duty","asmfollow","termplan","classvisits","insights","behavior","conduct","alreport","trash","ttnow","morningboard","periodfollow","admtasks","prepadm","morninglate","weeklyplan","portals","parentinbox","dplan","peerx","holidays","diag","pgrec","plcr","studentclassify","stulevels","stlogins","readweak","morningattend","attendstats","formative","prolicense","perfresults","suggestions","dailyattend","teacherreports","admin-attendance","hfx","hdisc","circulars","circdaily","trepadm","absxadm","exteval","opplan","ipadmin","stusearch","notices","period","absref","absfix","rmtadm","execweek","actcards","quran","ualerts"]).includes(hash)) { setTeacherProfilePortal(false); setPage(hash); }
+      if (["duties","ethics","rasd","dbm","sigbank","stulv","xplan","xlj","xtk","mr2","hfx","hdisc","dwm","stdtests","schoolstats","brief","quickadd","excel","statshub","perfect","supeval","home","strategies","forms","uniform","remedial","eesup","stunotes","tchreport","moesheet","talent","voice","madrasati","command","schoolsetup","datahealth","initiatives","stumeet","stuvisits","pulse","attendance","announcements","activities","healthplan","absaction","settings","students","messages","surveys","qiyas","sms","report","gradeanalysis","monthlyreport","absencestats","attendancereport","student-absence","strategies","gallery","certificates","poll","raffle","broadcast","quiz","luckywheel","timetable","smarttt","lcover","sbsign","comreg","pfadm","tint","achrec","honorboard","dailyquiz","aiteacher","lessonprep","lessonrecommend","meetings","committeemeeting","teachereval","assessment","studentexcuses","perfresults","suggestions","dailyattend","teacherperfeval","staffdisc","studentperf","periodnotes"].concat(["readlab","gradebook","nafes","treasureadm","nafsbooks","liveops","audit","stlogins","duty","asmfollow","termplan","classvisits","insights","behavior","conduct","alreport","trash","ttnow","morningboard","periodfollow","admtasks","prepadm","morninglate","weeklyplan","portals","parentinbox","dplan","peerx","holidays","diag","pgrec","plcr","studentclassify","stulevels","stlogins","readweak","morningattend","attendstats","formative","prolicense","perfresults","suggestions","dailyattend","admin-attendance","hfx","hdisc","circulars","circdaily","trepadm","absxadm","exteval","opplan","ipadmin","stusearch","notices","period","absref","absfix","rmtadm","execweek","actcards","quran","ualerts"]).includes(hash)) { setTeacherProfilePortal(false); setPage(hash); }
     };
     window.addEventListener("hashchange", h); h();
     return () => window.removeEventListener("hashchange", h);
@@ -12272,7 +12271,6 @@ function SchoolWebsiteInner() {
     { id: "teachereval",    label: "قياس أداء المعلم",     icon: "🎖️" },
     { id: "suggestions",    label: "آراء ومقترحات",        icon: "💬" },
     { id: "prolicense",     label: "الرخصة المهنية",         icon: "🏅" },
-    { id: "teacherreports", label: "ملفات المعلمين",       icon: "🗄️" },
     { id: "classvisits", label: "الزيارات الصفية", icon: "🎯" },
     { id: "peerx", label: "تبادل الزيارات بين المعلمين", icon: "🤝" },
     { id: "holidays", label: "الإجازات والأيام المستثناة", icon: "🏖️" },
@@ -12294,7 +12292,7 @@ function SchoolWebsiteInner() {
     { title:"التقويم الخارجي والتشغيلية والتحسين", icon:"🎯", color:"#c9a227", ids:["exteval","opplan","ipadmin","eesup","supeval","initiatives"], feat:1 },
     { title:"الاختبارات والتدريبات ونتائج الطلاب", icon:"📝", color:"#e11d48", ids:["xplan","xlj","xtk","mr2","central","stdtests","nafes","nafsbooks","treasureadm","diag","assessment","quiz","dailyquiz","readlab","readweak","remedial","gradebook","formative","moesheet","gradeanalysis","stulevels"] },
     { title:"الخطط", icon:"📘", color:"#16a34a", ids:["weeklyplan","termplan","dplan","lessonrecommend"] },
-    { title:"السجلات", icon:"🗂️", color:"#9333ea", ids:["tchnotes","stlogins","achrec","stulv","comreg","pgrec","pfadm","teacherreports","trepadm","audit"] },
+    { title:"السجلات", icon:"🗂️", color:"#9333ea", ids:["tchnotes","stlogins","achrec","stulv","comreg","pgrec","pfadm","trepadm","audit"] },
     { title:"الحضور والدوام", icon:"🗓️", color:"#0d9488", ids:["hdisc","dwm","quickadd","liveops","holidays","morningboard","morningattend","attendstats","morninglate","asmfollow","admtasks","duty","periodfollow","periodnotes","attendance","student-absence","absfix","absaction","studentexcuses"] },
     { title:"الطلاب", icon:"🎓", color:"#2563eb", ids:["forms","stunotes","uniform","quran","notices","ualerts","behavior","conduct","students","studentclassify","raffle","luckywheel"] },
     { title:"المعلمون", icon:"👨‍🏫", color:"#7c3aed", ids:["duties","ethics","tvoice","plcr","stulv","show","classvisits","peerx","prepadm","teacherperfeval","perfresults","teachereval","prolicense","aiteacher","lessonprep","strategies"] },
@@ -12668,18 +12666,6 @@ function SchoolWebsiteInner() {
         {page === "suggestions"    && <SuggestionsAdminPage />}
         {page === "prolicense"     && <ProfessionalLicensePage />}
         {page === "dailyattend"    && <DailyAttendanceTrackerPage teachers={teachers} />}
-        {page === "teacherreports" && <TeacherReportsAdminPage teachers={teachers} week={week} />}
-                {page === "teacherreports" && <TeacherReportsAdminPage teachers={teachers} week={week} />}
-                {page === "perfresults"    && <PerfReviewAdmin api={prvApi()} by={user?.name || "الإدارة"} />}
-        {page === "suggestions"    && <SuggestionsAdminPage />}
-        {page === "prolicense"     && <ProfessionalLicensePage />}
-        {page === "dailyattend"    && <DailyAttendanceTrackerPage teachers={teachers} />}
-                {page === "suggestions"    && <SuggestionsAdminPage />}
-        {page === "prolicense"     && <ProfessionalLicensePage />}
-        {page === "dailyattend"    && <DailyAttendanceTrackerPage teachers={teachers} />}
-                {page === "prolicense"     && <ProfessionalLicensePage />}
-        {page === "dailyattend"    && <DailyAttendanceTrackerPage teachers={teachers} />}
-                {page === "dailyattend"    && <DailyAttendanceTrackerPage teachers={teachers} />}
                 {page === "assessment"     && <AssessmentPage teachers={teachers} />}
                 {page === "studentexcuses" && <StudentExcusePortal isAdmin={true} siteFont={siteFont} />}
                 {page === "settings"       && <SettingsPage teachers={teachers} setTeachers={setTeachers} saveTeachers={saveTeachers} week={week} setWeek={setWeek} saveWeek={saveWeek} users={users} siteFont={siteFont} setSiteFont={setSiteFont} saveSiteFont={saveSiteFont} weekArchive={weekArchive} archiveCurrentWeek={archiveCurrentWeek} />}
