@@ -1,7 +1,9 @@
 // ⚙️ صفحات مُستخرجة من App.jsx تُحمَّل عند فتحها فقط (تخفيف الموقع)
 import React, { useEffect, useRef, useState } from "react";
 const XtBannerL = React.lazy(() => import("../XTable.jsx").then(m => ({ default: m.XtBanner })));
-import { AbsAction, BK2, BK2_LBL, BK2_META, BK2_NODES, BN_DEF, BN_NODE, DB, DC_STU, FG_TEACHERS_DEFAULT, FIREBASE_URL, HD_CFG, HD_DEF, HD_NODE, HD_T, HIJRI_MONTHS, HdUpReminder, IN_CFG, IN_DEF, IN_LV, InBar, LIC_CSS, LIC_IMG_NODE, LIC_NODE, LIC_REASONS, LIC_SPECS, LV_DEF, LV_NODE, LV_TERMS, MA_ATT, MA_CSS, MA_IDX, MA_LATE, MA_LV, MA_META, MA_ROSTER, MOE_LOGO, MaOffCard, NQ_SCHOOL, PAM_EDU_SVG, PAM_QUOTES, PT_PREP, PeriodStudent, RD_WAIT, ROS_LEFT, ROS_LOG, RetentionAlert, SCHOOL_LOGO, SC_DIMS, SD_CR, SIDX, SIDX_META, SP, SchoolLogo, TT_ABS, TT_LOG, TT_NODE, absApi, asmHij, bk2Run, bnCat, cx, dbFirebasePut, fbPatch, fbRange, hdDay, hdDur, hdFarisMark, hdWeekDays, hdWeekLbl, hdWeekOf, hdWeekStars, hubShade, idMapGet, idMapPut, inBadges, inCertHTML, inCompute, inHdr, inLvChip, inOpen, inPct, inPortal, inSig, ldLoad, licCompressImage, licGet, licHash, licId, licNormId, licParseStaffFile, licStatus, licToAr, loadXLSX, maAr, maArr, maClassName, maClasses, maDate, maDay, maGet, maGreg, maHijri, maId, maKey, maNormDay, maOff, maPad, maPut, maWorkDay, mlFmtT, mlToMin, pLabel, perApi, printWindow, ptCan, ptEsc, ptObj, ptReadRosters, ptStaffLogin, ptVals, ptWhen, pushSend, readFileAsync, rosAllOf, rosApply, rosItems, rosLog, rosNN, rosPlan, rosSum, sdDate, sdIn, sdPL, sdRange, sidxAbs, sidxRebuild, sttFindMe, sttPlan, sttWkLoad, stuHash, trPrintCss, trWho, ttAbsRng, ttDayIdx, ttFresh, ttK, weekLabel, wkEnd, wkStart } from "../App.jsx";
+import { inCertOpen, vApi, AbsAction, BK2, BK2_LBL, BK2_META, BK2_NODES, BN_DEF, BN_NODE, DB, DC_STU, FG_TEACHERS_DEFAULT, FIREBASE_URL, HD_CFG, HD_DEF, HD_NODE, HD_T, HIJRI_MONTHS, HdUpReminder, IN_CFG, IN_DEF, IN_LV, InBar, LIC_CSS, LIC_IMG_NODE, LIC_NODE, LIC_REASONS, LIC_SPECS, LV_DEF, LV_NODE, LV_TERMS, MA_ATT, MA_CSS, MA_IDX, MA_LATE, MA_LV, MA_META, MA_ROSTER, MOE_LOGO, MaOffCard, NQ_SCHOOL, PAM_EDU_SVG, PAM_QUOTES, PT_PREP, PeriodStudent, RD_WAIT, ROS_LEFT, ROS_LOG, RetentionAlert, SCHOOL_LOGO, SC_DIMS, SD_CR, SIDX, SIDX_META, SP, SchoolLogo, TT_ABS, TT_LOG, TT_NODE, absApi, asmHij, bk2Run, bnCat, cx, dbFirebasePut, fbPatch, fbRange, hdDay, hdDur, hdFarisMark, hdWeekDays, hdWeekLbl, hdWeekOf, hdWeekStars, hubShade, idMapGet, idMapPut, inBadges, inCertHTML, inCompute, inHdr, inLvChip, inOpen, inPct, inPortal, inSig, ldLoad, licCompressImage, licGet, licHash, licId, licNormId, licParseStaffFile, licStatus, licToAr, loadXLSX, maAr, maArr, maClassName, maClasses, maDate, maDay, maGet, maGreg, maHijri, maId, maKey, maNormDay, maOff, maPad, maPut, maWorkDay, mlFmtT, mlToMin, pLabel, perApi, printWindow, ptCan, ptEsc, ptObj, ptReadRosters, ptStaffLogin, ptVals, ptWhen, pushSend, readFileAsync, rosAllOf, rosApply, rosItems, rosLog, rosNN, rosPlan, rosSum, sdDate, sdIn, sdPL, sdRange, sidxAbs, sidxRebuild, sttFindMe, sttPlan, sttWkLoad, stuHash, trPrintCss, trWho, ttAbsRng, ttDayIdx, ttFresh, ttK, weekLabel, wkEnd, wkStart } from "../App.jsx";
+import { useVoice, VoiceBoard, WeekCert } from "../StuVoice.jsx";
+let _vps = null; const VPS = () => _vps || (_vps = vApi(true));
 const AbsBoardL = React.lazy(() => import("../StuAnal.jsx").then(m => ({ default: m.AbsBoard })));
 const StuAllResultsL = React.lazy(() => import("./p06.jsx").then(m => ({ default: m.StuAllResults })));
 
@@ -35,6 +37,10 @@ function InRank({ D, by }) {
   );
 }
 
+
+// 🗣️ في ملف الطالب لدى الإدارة: نفس ما يراه ولي الأمر من كلام المعلمين، وشهادة الأسبوع من أيام الفترة المختارة
+function InVoice({ s, D }) { const bn = React.useMemo(() => { const c = D.bcats || BN_DEF; const A = s.bn.map(r => { const k = bnCat(c, r.cat); return { ...r, ct: `${k.ic || ""} ${k.t}`, neg: !k.pos }; }); Object.values(D.dc || {}).forEach(o => Object.values(o || {}).forEach(r => { if (r && r.k !== "c" && String(r.sid) === String(s.sid)) { const k = DC_STU.find(x => x.k === r.cat); A.push({ ...r, ct: k ? `${k.ic} ${k.t}` : r.other || r.cat || "ملاحظة", neg: true, dc: 1 }); } })); return A; }, [s.sid, D]);
+  const V = useVoice({ api: VPS(), me: s, bn }); const X = React.useMemo(() => { const days = Object.keys(D.att || {}).filter(k => D.att[k] && D.att[k][s.ck]); return { days, abs: s.abs, exc: s.absE || [], late: s.late }; }, [s.sid, D]); return <><WeekCert api={VPS()} V={V} me={s} X={X} showLog /><VoiceBoard api={VPS()} V={V} me={s} /></>; }
 
 function InStudent({ D, sid, setSid, by }) {
   const { S, days } = D.R; const [q, setQ] = useState(""); const [idm, setIdm] = useState(idMapGet); const [imp, setImp] = useState("");
@@ -79,7 +85,7 @@ function InStudent({ D, sid, setSid, by }) {
       ${s.sd.notes.length ? `<h3>📒 ملاحظات المعلمين</h3><table><thead><tr><th>التاريخ</th><th>المادة</th><th>الملاحظة</th></tr></thead><tbody>${s.sd.notes.slice(-15).map(n => `<tr><td>${maHijri(sdDate(n.dk))}</td><td>${ptEsc(n.subject)}</td><td class="r">${ptEsc(n.txt)}</td></tr>`).join("")}</tbody></table>` : ""}
       ${inSig(by)}</section>`, "ملف الطالب");
   };
-  const cert = () => { const c = inCertHTML(s.name, s.ck, B, D.f, D.t); inOpen(c.body, "شهادة تميز", c.css); };
+  const cert = () => { const c = inCertHTML(s.name, s.ck, B, D.f, D.t); inCertOpen([c], "شهادة تميز"); };
   return (
     <div className="grid gap-3">
       <div className="ma-card p-4" style={{ borderTop: `5px solid ${lc}` }}>
@@ -97,20 +103,11 @@ function InStudent({ D, sid, setSid, by }) {
         {s.flags.length > 0 && <div className="flex gap-1 flex-wrap mt-3">{s.flags.map((x, i) => <span key={i} className="in-fl" style={{ background: x[2] === "r" ? "#fee2e2" : "#fef3c7", color: x[2] === "r" ? "#b91c1c" : "#92400e" }}>{x[0]} {x[1]}</span>)}</div>}
       </div>
       {B.length > 0 && <div className="ma-card p-4"><b style={{ fontSize: 15 }}>🏅 الأوسمة خلال الفترة</b><div className="flex gap-2 flex-wrap mt-3">{B.map(b => <div key={b[1]} className="in-badge" style={{ "--c": b[3] }}><span>{b[0]}</span><b>{b[1]}</b><small>{b[2]}</small></div>)}</div></div>}
+      <InVoice key={"v" + s.sid} s={s} D={D} />
       <React.Suspense fallback={RD_WAIT}><AbsBoardL key={"ab" + s.sid} s={s} D={D} h={{ maHijri }} /></React.Suspense>
       <React.Suspense fallback={RD_WAIT}><StuAllResultsL key={s.sid} school me={{ sid: s.sid, ck: s.ck, nh: s.nh, name: s.name }} /></React.Suspense>
-      {(!s.bn.length || !dcL.length || !s.sc) && <div className="ma-card p-3 flex gap-2 flex-wrap items-center">{!s.bn.length && <span className="in-fl" style={{ background: "#dcfce7", color: "#166534", fontSize: 13 }}>🌟 لا ملاحظات سلوكية</span>}{!dcL.length && <span className="in-fl" style={{ background: "#dcfce7", color: "#166534", fontSize: 13 }}>🌟 لا مخالفات داخل الفصل</span>}{!s.sc && <span className="in-fl" style={{ background: "#f1f5f9", color: "#475569", fontSize: 13 }}>🏷️ لم يصنّفه المعلمون بعد</span>}</div>}
+      {(!s.bn.length || !dcL.length) && <div className="ma-card p-3 flex gap-2 flex-wrap items-center">{!s.bn.length && <span className="in-fl" style={{ background: "#dcfce7", color: "#166534", fontSize: 13 }}>🌟 لا ملاحظات سلوكية</span>}{!dcL.length && <span className="in-fl" style={{ background: "#dcfce7", color: "#166534", fontSize: 13 }}>🌟 لا مخالفات داخل الفصل</span>}</div>}
       <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))" }}>
-        {s.sc && <div className="ma-card p-4"><b style={{ fontSize: 15 }}>🏷️ تصنيف المعلمين</b>
-          {s.sc ? <div className="grid gap-2 mt-3">{SC_DIMS.map(dm => { const v = s.sc[dm.k]; const L = v != null ? dm.lv[v] : null; return <div key={dm.k} className="flex items-center gap-2" style={{ background: dm.soft, borderRadius: 12, padding: "7px 10px" }}><b style={{ color: dm.ac, flex: 1 }}>{dm.ic} {dm.t}</b>{L ? <span className="sc-badge" style={{ background: L[2], color: L[1] }}>{L[0]}</span> : "—"}</div>; })}
-            <div className="grid gap-1 mt-1">{s.sc.subj.slice(0, 8).map((r, i) => <div key={i} style={{ fontSize: 11.5, fontWeight: 700, color: "#475569" }}>📚 {r.subject} — 👤 {r.teacher} <small style={{ color: "#7c3aed" }}>{pLabel(r.pm, r.pk)}</small></div>)}</div>
-            {s.sc.notes.slice(0, 6).map((n, i) => <div key={i} style={{ fontSize: 12.5, fontWeight: 700, background: "#f8fafc", borderRadius: 10, padding: "6px 9px" }}>📝 {n.subject} ({n.dim}): {n.txt}</div>)}</div>
-            : null}
-        </div>}
-        {SD_CR.some(cr => s.sd.k[cr.k].length) && <div className="ma-card p-4"><b style={{ fontSize: 15 }}>📒 المتابعة اليومية</b>
-          <div className="grid gap-2 mt-3">{SD_CR.map(cr => { const a = s.sd.k[cr.k]; const good = a.filter(v => v === 0).length; return <div key={cr.k}><div className="flex justify-between" style={{ fontSize: 12.5, fontWeight: 800 }}><span>{cr.ic} {cr.t}</span><span style={{ color: "#64748b" }}>{a.length ? `${maAr(good)} من ${maAr(a.length)} ممتاز` : "—"}</span></div><InBar v={good} max={a.length || 1} c={cr.ac} /></div>; })}</div>
-          <div className="grid gap-1 mt-3" style={{ maxHeight: 220, overflow: "auto" }}>{[...s.sd.notes].reverse().slice(0, 20).map((n, i) => <div key={i} style={{ fontSize: 12, fontWeight: 700, borderRight: "3px solid #0d9488", padding: "4px 8px", background: "#f0fdfa", borderRadius: 8 }}><small style={{ color: "#64748b" }}>{sdPL(n.dk)} • {n.subject}</small><div>{n.txt}</div></div>)}</div>
-        </div>}
         {s.bn.length > 0 && <div className="ma-card p-4"><b style={{ fontSize: 15 }}>📝 الملاحظات السلوكية ({maAr(s.bn.length)})</b>
           <div className="grid gap-1 mt-3" style={{ maxHeight: 260, overflow: "auto" }}>{[...s.bn].sort((a, b) => (b.at || 0) - (a.at || 0)).map(r => { const c = bnCat(D.bcats || BN_DEF, r.cat); return <div key={r.id} style={{ fontSize: 12.5, fontWeight: 700, background: c.c + "12", borderRight: `3px solid ${c.c}`, borderRadius: 10, padding: "6px 9px" }}>{c.ic} {c.t}{r.note ? " — " + r.note : ""}<div style={{ fontSize: 11, color: "#64748b" }}>{maDay(maDate(r.dk))} {maHijri(maDate(r.dk))} • {r.by}</div></div>; })}</div>
         </div>}
@@ -360,7 +357,7 @@ function InWeekly({ by }) {
     const css = `.cd{border:2px solid #0d9488;border-radius:16px;padding:10px 14px;margin-bottom:8px;page-break-inside:avoid}.cd h4{margin:0;font-size:14px}.bd span{display:inline-block;color:#fff;border-radius:999px;padding:2px 10px;font-size:10.5px;font-weight:900;margin:2px}`;
     inOpen(`<section class="pg">${inHdr(`التقرير الأسبوعي — ${maClassName(ck)}`, `من ${maHijri(maDate(wk))}<br>إلى ${maHijri(maDate(we))}`)}${L.map(s => { const B = inBadges(s, nD); return `<div class="cd"><h4>👦 ${ptEsc(s.name)}</h4><div style="font-size:11.5px;font-weight:700;margin-top:4px">🚫 الغياب: ${s.abs.length ? maAr(s.abs.length) + " يوم" : "لا يوجد ✅"} &nbsp; ⏰ التأخر: ${s.late.length ? maAr(s.late.length) : "لا يوجد ✅"} &nbsp; 📒 إيجابية ${maAr(s.sd.pos)} • تحتاج اهتماماً ${maAr(s.sd.neg)}</div>${B.length ? `<div class="bd">${B.map(b => `<span style="background:${b[3]}">${b[0]} ${b[1]}</span>`).join("")}</div>` : ""}${s.sd.notes.slice(-2).map(n => `<div style="font-size:10.5px;color:#475569">• ${ptEsc(n.subject)}: ${ptEsc(n.txt)}</div>`).join("")}</div>`; }).join("")}${inSig(by, "رائد الفصل")}</section>`, "التقرير الأسبوعي", css);
   };
-  const certs = () => { const W = L.map(s => ({ s, B: inBadges(s, nD) })).filter(x => x.B.length >= 2); if (!W.length) { alert("لا يوجد طلاب حصلوا على وسامين فأكثر هذا الأسبوع"); return; } const all = W.map(x => inCertHTML(x.s.name, x.s.ck, x.B, wk, we)); inOpen(all.map(c => c.body).join(""), "شهادات التميز", all[0].css); };
+  const certs = () => { const W = L.map(s => ({ s, B: inBadges(s, nD) })).filter(x => x.B.length >= 2); if (!W.length) { alert("لا يوجد طلاب حصلوا على وسامين فأكثر هذا الأسبوع"); return; } const all = W.map(x => inCertHTML(x.s.name, x.s.ck, x.B, wk, we)); inCertOpen(all, "شهادات التميز"); };
   return (
     <div className="grid gap-3">
       <div className="ma-card p-3 flex gap-2 items-center flex-wrap"><b>🗓️ الأسبوع:</b><button className="ma-btn" onClick={() => shift(-1)}>→ السابق</button><b style={{ fontSize: 13.5, color: "#0f766e" }}>{maHijri(maDate(wk))} – {maHijri(maDate(we))}</b><button className="ma-btn" onClick={() => shift(1)}>التالي ←</button></div>

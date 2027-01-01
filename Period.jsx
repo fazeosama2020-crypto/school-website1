@@ -7,6 +7,7 @@
 //   school-per/d/{pid}/{nh}     { n, ck, g, c, sid, att, bp, bx, S:{ k:{ s, m, t, tm, q, qm } } }   (nh = بصمة رقم الهوية — لا يُحفظ الرقم)
 //   school-per/sum/{pid}        ملخص الفصول والصفوف لمقارنة الطالب بزملائه
 // ══════════════════════════════════════════════════════════════════════════════
+import { certBody, CERT_CSS } from "./stuCert.js";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 
 const NODE = "school-per";
@@ -157,7 +158,7 @@ function radar(L, size = 300) { const n = L.length; if (n < 3) return ""; const 
     ${L.map((x, i) => { const [px, py] = pt(i, 122); return `<text x="${px}" y="${py}" text-anchor="middle" dominant-baseline="middle" font-size="11" font-weight="700" fill="#334155">${esc(x.t)}</text>`; }).join("")}</svg>`; }
 
 // ─────────── تنسيق التقارير (A4) ───────────
-const CSS = `@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap');
+const CSS = `@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Amiri:wght@400;700&family=Cairo:wght@600;800;900&display=swap');
 .pr{font-family:Tajawal,Tahoma,Arial,sans-serif;direction:rtl;color:#13314a;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pr *{box-sizing:border-box}.pr .pg{width:210mm;min-height:297mm;background:#fff;margin:0 auto 14px;position:relative;overflow:hidden;padding:0 0 16mm;box-shadow:0 10px 40px -18px rgba(15,23,42,.35)}
 .pr .pg:last-child{margin-bottom:0}.pr .in{padding:6mm 11mm 0}.pr .bar{height:9mm}.pr .ft{position:absolute;bottom:5mm;right:11mm;left:11mm;border-top:1px solid #e2e8f0;padding-top:2.5mm;display:flex;justify-content:space-between;align-items:center;font-size:9.5px;color:#64748b}
@@ -195,7 +196,7 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@
 .pr.fluid .pg{width:100%;max-width:210mm;min-height:0}
 @container pa (max-width:720px){.pr.fluid .pg{padding-bottom:12px;border-radius:18px}.pr.fluid .in{padding:12px}.pr.fluid .sh{padding:16px 14px 26px}.pr.fluid .sh .top{flex-direction:column;gap:2px}.pr.fluid .sh .who{flex-direction:column;text-align:center;gap:8px}.pr.fluid .chips{justify-content:center}.pr.fluid .sh .who h3{font-size:21px}
 .pr.fluid .sk{grid-template-columns:1fr 1fr;margin:-16px 12px 10px}.pr.fluid .sub3,.pr.fluid .g2,.pr.fluid .sx{grid-template-columns:1fr}.pr.fluid .ft{position:static;margin:12px 12px 0;flex-direction:column;gap:4px;text-align:center}.pr.fluid .sc .a b{font-size:14px}.pr.fluid .ok li,.pr.fluid .wk li{font-size:13px}.pr.fluid .rd{font-size:12.5px}}
-@media print{.pr .pg{box-shadow:none;margin:0;page-break-after:always}.pr .pg:last-child{page-break-after:auto}}`;
+${CERT_CSS}@media print{.pr .pg{box-shadow:none;margin:0;page-break-after:always}.pr .pg:last-child{page-break-after:auto}}`;
 const PRINT = (title, body) => `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4;margin:0}html,body{margin:0;background:#e9eef3}${CSS}@media print{html,body{background:#fff}}</style></head><body><div class="pr">${body}</div><script>document.fonts&&document.fonts.ready.then(()=>setTimeout(()=>window.print(),350))</script></body></html>`;
 
 // ─────────── التقرير التحليلي للمدرسة ───────────
@@ -417,12 +418,7 @@ export function studentCompare(r1, r2, M1, M2, cfg) {
       <div class="g2" style="margin-top:4mm"><div class="ok"><b style="color:#15803d">📈 ما تحسّن</b><ul>${up.length ? up.sort((x, y) => y.d - x.d).slice(0, 5).map(x => `<li><b>${T(x.k)}</b> من ${f1(x.p1)}% إلى ${f1(x.p2)}%</li>`).join("") : "<li>لم تتحسن مادة بفارق واضح بعد.</li>"}</ul></div><div class="wk"><b style="color:#c2410c">📉 يحتاج انتباهاً</b><ul>${dn.length ? dn.sort((x, y) => x.d - y.d).slice(0, 5).map(x => `<li><b>${T(x.k)}</b> من ${f1(x.p1)}% إلى ${f1(x.p2)}% — ${TIP[x.k] || "راجع الدروس مع معلم المادة."}</li>`).join("") : "<li>لا توجد مادة انخفضت — أحسنت 👏</li>"}</ul></div></div>
       <div style="font-size:9.5px;color:#64748b;margin-top:4mm;text-align:center">المقارنة بين إشعاري ${esc(P1)} و${esc(P2)} من نظام نور، وليست النتيجة النهائية. فرق ${ar(DTH)} نقاط فأكثر يُعدّ تغيّراً.</div></div>
     <div class="ft"><span>${esc(cfg.school)} · مقارنة نتائج الفترتين</span><span>${esc(cfg.principal ? "قائد المدرسة: " + cfg.principal : "")}</span></div></div>`;
-  if (cert) html += `<div class="pg" style="display:flex;align-items:center;justify-content:center;background:#fffdf6"><div style="position:absolute;inset:9mm;border:3px solid #13314a;border-radius:18px"></div><div style="position:absolute;inset:12mm;border:1.5px solid #d4a72c;border-radius:14px"></div>
-    <div style="text-align:center;padding:0 24mm;position:relative"><div class="logo" style="margin:0 auto;background:#13314a"><img src="${cfg.logo}"></div><div style="font-size:12px;color:#64748b;margin-top:4mm">المملكة العربية السعودية · وزارة التعليم · ${esc(cfg.region)}<br><b style="color:#13314a">${esc(cfg.school)}</b></div>
-      <div style="font-size:46px;font-weight:900;color:#13314a;margin:10mm 0 2mm;font-family:'Amiri','Noto Naskh Arabic',serif">شهادة ${star ? "تميّز" : "شكر وتقدير"}</div><div style="width:160px;height:4px;background:linear-gradient(90deg,transparent,#d4a72c,transparent);margin:0 auto 8mm"></div>
-      <div style="font-size:17px;line-height:2.3;color:#13314a">تتقدّم إدارة المدرسة بالشكر والتقدير للطالب<br><b style="font-size:28px;color:#0f7c6c">${esc(r2.n)}</b><br>من الصف ${GNAME[r2.g] || ""} المتوسط · الفصل ${clsL(r2.ck)}<br>${star ? `لتميّزه في نتائج ${esc(P2)} بمتوسط <b>${pc(b)}</b> في المواد الأساسية` : `لتحسّن مستواه الدراسي بين ${esc(P1)} و${esc(P2)} بمقدار <b>${f1(d)}</b> نقطة`}</div>
-      <div style="font-size:24px;font-weight:900;color:#d4a72c;margin-top:6mm">أحسنت، بارك الله فيك ونفع بك</div><div style="font-size:13px;color:#64748b;margin-top:3mm">متمنين لك دوام التوفيق والنجاح</div>
-      <div style="display:flex;justify-content:space-between;margin-top:16mm;font-size:13px;color:#13314a"><div>التاريخ: ${esc(M2.year || "")}هـ</div><div>قائد المدرسة<br><b>${esc(cfg.principal)}</b><br>التوقيع: ............</div></div></div></div>`;
+  if (cert) html += `<div class="pg" style="padding:0;min-height:0">${certBody({ mode: "p", title: star ? "شهادة تميّز" : "شهادة شكر وتقدير", sub: star ? `لتميّزه في نتائج ${P2}` : "لتحسّن مستواه الدراسي", ic: star ? "🏆" : "📈", name: r2.n, cls: `الصف ${GNAME[r2.g] || ""} المتوسط، الفصل ${clsL(r2.ck)}`, text: star ? `لتميّزه في نتائج ${esc(P2)} بمتوسط <b>${pc(b)}</b> في المواد الأساسية، سائلين الله له دوام التوفيق والنجاح.` : `لتحسّن مستواه الدراسي بين ${esc(P1)} و${esc(P2)} بمقدار <b>${f1(d)}</b> نقطة، سائلين الله له دوام التوفيق والنجاح.`, badges: [star && d != null && d >= 0 ? "تميّز وثبات" : "", up.length ? `تحسّن في ${up.length > 2 ? `${ar(up.length)} مواد` : up.length === 2 ? "مادتين" : "مادة"}` : ""].filter(Boolean), date: `العام الدراسي ${M2.year || ""}هـ`, pal: star ? 1 : 0, region: cfg.region, school: cfg.school, logo: cfg.logo, principal: cfg.principal })}</div>`;
   return html;
 }
 // مهام المعلم بحسب مستوى الفصل واتجاهه
