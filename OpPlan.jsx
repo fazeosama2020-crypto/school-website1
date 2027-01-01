@@ -424,7 +424,9 @@ async function printPro(api, list, cfg) {
   const out = []; const sign = api.evSign ? await api.evSign().catch(() => ({})) : {};
   for (const p of list) { const src = Object.keys(obj(p.imgs)).length ? obj(await api.maGet(`${N.IMG}/${p.id}`)) : {}; out.push(proHtml(api, p, cfg, src));
     for (const k of Object.keys(obj(p.evg))) { const g = await api.maGet(`${EV_NODE}/${k}`).catch(() => null); if (g && g.body) out.push(evPage(g, { school: api.school, principal: api.mgr, logo: api.logo, moe: api.moe, inds: [`برنامج الخطة التشغيلية: ${p.t}`] }, sign)); } }
-  api.print(out.join(""), list.length === 1 ? `تقرير برنامج — ${list[0].t}` : "تقارير البرامج", PCSS2 + EG_CSS + "@page{size:A4;margin:9mm 0 11mm}@page ev{size:A4;margin:0}.eg-pg{page:ev;break-before:page;page-break-after:auto;margin:0}");
+  // ضغط الشاهد الذي يزيد قليلاً عن صفحة حتى لا ينفرد التوقيع بصفحة
+  const fit = `<script>(function(){function f(){document.querySelectorAll(".eg-pg").forEach(function(e){e.style.zoom="";e.style.width="";e.style.minHeight="";var w=e.offsetWidth,H=w*297/210,h=e.scrollHeight;if(h>H+2&&h<H*1.42){var z=(H-4)/h;e.dataset.z=1;e.style.zoom=z;e.style.width=(210/z)+"mm";e.style.minHeight="0"}})}f();window.addEventListener("load",f);window.addEventListener("beforeprint",f);[150,500,1500].forEach(function(t){setTimeout(f,t)});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(f)})()<\/script>`;
+  api.print(out.join("") + fit, list.length === 1 ? `تقرير برنامج — ${list[0].t}` : "تقارير البرامج", PCSS2 + EG_CSS + "@page{size:A4;margin:9mm 0 11mm}@page ev{size:A4;margin:0}.eg-pg{page:ev;break-before:page;page-break-after:auto;margin:0}");
 }
 
 // ══════════ الصفحة الرئيسية ══════════
