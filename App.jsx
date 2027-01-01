@@ -507,6 +507,7 @@ const SigBankPage = React.lazy(() => import("./SigBank.jsx").then(m => ({ defaul
 const MdrRasdAdmin = React.lazy(() => import("./MdrRasd.jsx").then(m => ({ default: m.MdrRasdAdmin })));
 const MdrRasdMine = React.lazy(() => import("./MdrRasd.jsx").then(m => ({ default: m.MdrRasdMine })));
 const MathReview = React.lazy(() => import("./MathReview.jsx"));
+const CxReview = React.lazy(() => import("./CxReview.jsx"));
 const ExamPlan = React.lazy(() => import("./ExamPlan.jsx").then(m => ({ default: m.ExamPlan })));
 const ExamDutyMini = React.lazy(() => import("./ExamPlan.jsx").then(m => ({ default: m.ExamDutyMini })));
 const ExamPlanMine = React.lazy(() => import("./ExamPlan.jsx").then(m => ({ default: m.ExamPlanMine })));
@@ -11739,6 +11740,7 @@ function SchoolWebsiteInner() {
   const [plrsPortal, setPlrsPortal] = useState(() => /^#plrs\b/.test(window.location.hash));
   const [f9Portal, setF9Portal] = useState(() => /^#f9(=|$)/.test(window.location.hash));
   const [cxPortal] = useState(() => /^#central$/.test(String(window.location.hash)));
+  const [rvPortal] = useState(() => /^#review[23]?$/.test(String(window.location.hash)));
   const [seP] = useState(() => /^#supeval\b/.test(String(window.location.hash)));
   const [meetPortal] = useState(() => { const m = String(window.location.hash).match(/^#meet(?:=([\w-]+))?$/); return m ? (m[1] || "") : null; });
   const [attPortal, setAttPortal] = useState(() => ["attend", "absence", "ghiab"].includes(window.location.hash.replace("#", "")));
@@ -12074,6 +12076,7 @@ function SchoolWebsiteInner() {
   if (hfxPortal) return <HfxTeacherPortal onBack={() => { setHfxPortal(false); window.location.hash = ""; }} />;
   if (circPortal) return <CircDirect onBack={() => { setCircPortal(false); window.location.hash = ""; }} />;
   if (plrsPortal) return <PlrsDirect onBack={() => { setPlrsPortal(false); window.location.hash = ""; }} />;
+  if (rvPortal) return <React.Suspense fallback={RD_WAIT}><CxReview /></React.Suspense>;
   if (cxPortal) return <React.Suspense fallback={RD_WAIT}><CxStudent api={meetApi()} /></React.Suspense>;
   if (seP) return <React.Suspense fallback={RD_WAIT}><SupEvalPublic api={seApi()} /></React.Suspense>;
   if (meetPortal !== null) return <React.Suspense fallback={RD_WAIT}><MeetPublic api={meetApi()} id={meetPortal || null} /></React.Suspense>;
