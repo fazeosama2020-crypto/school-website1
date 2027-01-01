@@ -8405,16 +8405,18 @@ const hdDateK = v => { if (v instanceof Date && !isNaN(v)) return maKey(v); if (
   return ""; };
 const hdTm = v => { if (typeof v === "number") { const f = v - Math.floor(v); if (!f && v >= 1) return ""; const mm = Math.round(f * 1440) % 1440; return `${String(Math.floor(mm / 60)).padStart(2, "0")}:${String(mm % 60).padStart(2, "0")}`; } return hdT24(v); };
 // قراءة تقرير «حضوري»
+// مدد «حضوري» المحسوبة بالدقائق: p الاستئذان، s النقص عن ٧ ساعات، l تأخير الحضور، e الانصراف المبكر، w الدوام الفعلي
+const hdXm = (r, C) => { const o = {}; [["p", "xp"], ["s", "xs"], ["l", "xl"], ["e", "xe"], ["w", "xw"]].forEach(([k, c]) => { if (C[c] < 0) return; const v = r[C[c]]; const m = typeof v === "number" ? Math.round(v * 1440) : hdMin(hdDig(v)); if (m != null && m >= 0 && m < 1440) o[k] = m; }); return o; };
 async function hdParse(file) {
   const XLSX = await loadXLSX(); const nm0 = String(file && file.name || ""); const wb = /\.csv$/i.test(nm0) ? XLSX.read(await file.text(), { type: "string", raw: true }) : XLSX.read(await file.arrayBuffer()); const out = []; let from = "", to = "";
   wb.SheetNames.forEach(sn => {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "", raw: true }); let hi = -1, C = {};
     for (let i = 0; i < Math.min(rows.length, 60) && hi < 0; i++) { const r = rows[i].map(x => String(x ?? "").trim()); const f = re => r.findIndex(x => re.test(x));
-      if (f(/السجل المدني|رقم الهوية|الهوية|الإقامة|الاقامة/) >= 0 && f(/التاريخ|اليوم/) >= 0 && f(/حالة|الحالة/) >= 0) { hi = i; C = { id: f(/السجل المدني|رقم الهوية|الهوية|الإقامة|الاقامة/), n: f(/الإسم|الاسم/), job: f(/المسمى/), dt: (() => { const j = f(/التاريخ/); return j >= 0 ? j : f(/اليوم/); })(), st: f(/حالة|الحالة/), a: f(/توقيت الحضور/), pl: f(/مكان الحضور/), d: f(/توقيت الإنصراف|توقيت الانصراف/), po: f(/مكان الانصراف|مكان الإنصراف/) }; } }
+      if (f(/السجل المدني|رقم الهوية|الهوية|الإقامة|الاقامة/) >= 0 && f(/التاريخ|اليوم/) >= 0 && f(/حالة|الحالة/) >= 0) { hi = i; C = { id: f(/السجل المدني|رقم الهوية|الهوية|الإقامة|الاقامة/), n: f(/الإسم|الاسم/), job: f(/المسمى/), dt: (() => { const j = f(/التاريخ/); return j >= 0 ? j : f(/اليوم/); })(), st: f(/حالة|الحالة/), a: f(/توقيت الحضور/), pl: f(/مكان الحضور/), d: f(/توقيت الإنصراف|توقيت الانصراف/), po: f(/مكان الانصراف|مكان الإنصراف/), xp: f(/^الاستئذانات|^الإستئذانات/), xs: f(/النقص في الدوام/), xl: f(/تأخير حضور/), xe: f(/انصراف مبكر/), xw: f(/الدوام الفعلي/) }; } }
     if (hi < 0) return;
     rows.slice(hi + 1).forEach(r => { const nid = licNormId(r[C.id]); if (nid.length !== 10) return; const dk = hdDateK(r[C.dt]);
       if (!dk) return; const g = k => C[k] >= 0 ? String(r[C[k]] ?? "").trim() : ""; const tm = k => C[k] >= 0 ? hdTm(r[C[k]]) : "";
-      out.push({ nid, n: g("n").replace(/\s+/g, " "), job: g("job"), dk, st: g("st"), a: tm("a"), d: tm("d"), pl: g("pl").replace(/^-$/, ""), po: g("po").replace(/^-$/, "") });
+      out.push({ nid, n: g("n").replace(/\s+/g, " "), job: g("job"), dk, st: g("st"), a: tm("a"), d: tm("d"), pl: g("pl").replace(/^-$/, ""), po: g("po").replace(/^-$/, ""), ...(C.xp >= 0 ? { h: hdXm(r, C) } : {}) });
       if (!from || dk < from) from = dk; if (!to || dk > to) to = dk; });
   });
   if (out.length) return { rows: out, from, to, kind: "full", fn: nm0 };
