@@ -2477,85 +2477,7 @@ function DutyTodayHome({ navigate }) {
 }
 
 
-function HonorBoardPage({ classList }) {
-  const [honorStudents, setHonorStudents] = useState([]);
-  const [form, setForm] = useState({ name:"", class:"", reason:"", badge:"🏆" });
-  const [showForm, setShowForm] = useState(false);
-  const badges = ["🏆","⭐","🥇","🎖️","🌟","💎","🔥","👑","🎯","✨"];
 
-  useEffect(() => {
-    DB.get("school-honor-board", []).then(d => setHonorStudents(Array.isArray(d)?d:[]));
-  }, []);
-
-  const save = (v) => { setHonorStudents(v); DB.set("school-honor-board", v); };
-
-  const add = () => {
-    if (!form.name.trim()) { alert("أدخل اسم الطالب"); return; }
-    save([{ ...form, id: Date.now(), date: new Date().toLocaleDateString("ar-SA") }, ...honorStudents]);
-    setForm({ name:"", class:"", reason:"", badge:"🏆" }); setShowForm(false);
-  };
-
-  const print = () => {
-    printWindow(`<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"/><title>لوحة الشرف</title>
-    <style>body{font-family:sans-serif;direction:rtl;padding:30px;text-align:center;background:#fffbeb;} h1{color:#0d9488;font-size:22px;margin-bottom:4px;} .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-top:24px;} .card{background:white;border:2px solid #fde68a;border-radius:12px;padding:16px;} .badge{font-size:36px;} .name{font-weight:bold;font-size:14px;margin:8px 0 4px;} .class{font-size:12px;color:#666;} .reason{font-size:11px;color:#0d9488;margin-top:6px;}</style>
-    </head><body>
-    <h1>🏫 لوحة الشرف</h1><p style="color:#666;font-size:13px;">${SP.name}</p>
-    <div class="grid">${honorStudents.map(s=>`<div class="card"><div class="badge">${s.badge}</div><div class="name">${s.name}</div><div class="class">${s.class}</div><div class="reason">${s.reason||""}</div></div>`).join("")}</div>
-    </body></html>`);
-  };
-
-  return (
-    <div>
-      <div className="page-header-bar mb-6" style={{background:"linear-gradient(135deg,#d97706,#b45309)"}}>
-        <h2 className="text-2xl font-black">🏆 لوحة الشرف</h2>
-        <p className="opacity-80 text-sm mt-1">كرّم طلابك المتميزين</p>
-      </div>
-      <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
-        <span className="text-sm font-bold text-gray-500">{honorStudents.length} طالب متميز</span>
-        <div className="flex gap-2">
-          {honorStudents.length>0 && <button onClick={print} className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-sm">🖨️ طباعة</button>}
-          <button onClick={() => setShowForm(!showForm)} className="px-4 py-2 rounded-xl bg-amber-600 text-white font-bold text-sm hover:bg-amber-700">
-            {showForm?"✕ إلغاء":"+ إضافة طالب"}
-          </button>
-        </div>
-      </div>
-      {showForm && (
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-amber-100 mb-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-            <input value={form.name} onChange={e => setForm(f=>({...f,name:e.target.value}))} placeholder="اسم الطالب"
-              className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-amber-400 focus:outline-none text-sm" />
-            <input value={form.class} onChange={e => setForm(f=>({...f,class:e.target.value}))} placeholder="الفصل"
-              className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-amber-400 focus:outline-none text-sm" />
-          </div>
-          <input value={form.reason} onChange={e => setForm(f=>({...f,reason:e.target.value}))} placeholder="سبب التكريم (اختياري)"
-            className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-amber-400 focus:outline-none text-sm mb-3" />
-          <div className="flex gap-2 flex-wrap mb-3">
-            {badges.map(b => (
-              <button key={b} onClick={() => setForm(f=>({...f,badge:b}))}
-                className={"text-2xl p-2 rounded-xl border-2 transition-all " + (form.badge===b?"border-amber-400 bg-amber-50":"border-transparent hover:border-gray-200")}>
-                {b}
-              </button>
-            ))}
-          </div>
-          <button onClick={add} className="w-full py-3 rounded-2xl bg-amber-600 text-white font-black hover:bg-amber-700">✨ إضافة للوحة الشرف</button>
-        </div>
-      )}
-      {honorStudents.length === 0 && !showForm && <div className={cx.empty}><div className="text-5xl mb-2">🏆</div><p className="font-bold">لوحة الشرف فارغة</p></div>}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-        {honorStudents.map(s => (
-          <div key={s.id} className="bg-white rounded-2xl p-4 text-center shadow-sm border-2 border-amber-200 hover:shadow-md transition-all relative group">
-            <button onClick={() => save(honorStudents.filter(x=>x.id!==s.id))} className="absolute top-2 left-2 text-xs text-red-400 opacity-0 group-hover:opacity-100 font-bold">✕</button>
-            <div className="text-4xl mb-2">{s.badge}</div>
-            <p className="font-black text-gray-800 text-sm">{s.name}</p>
-            <p className="text-xs text-gray-400 mt-0.5">{s.class}</p>
-            {s.reason && <p className="text-xs text-teal-600 mt-1 font-bold">{s.reason}</p>}
-            <p className="text-xs text-gray-300 mt-1">{s.date}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 
 function InMonthly({ D, by }) {
@@ -2664,7 +2586,7 @@ function InMorning({ go }) {
 const navHash = p => { try { window.location.hash = p; } catch {} };
 
 
-export { GuardianPortal, GuardianTT, GuardianWeek, HdAdminPage, HdPeriodReport, HdRepTeacherPage, HdTeacherView, HfxEditor, HfxPage, HfxTeacherPortal, HomeHub, HomePage, HonorBoardPage, InMonthly, InMorning };
+export { GuardianPortal, GuardianTT, GuardianWeek, HdAdminPage, HdPeriodReport, HdRepTeacherPage, HdTeacherView, HfxEditor, HfxPage, HfxTeacherPortal, HomeHub, HomePage, InMonthly, InMorning };
 
 
 // ═════ ✍️ ملاحظات المعلمين: ولي الأمر يطّلع ويوقّع — ويرى المعلم ذلك في صفحته

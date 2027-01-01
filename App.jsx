@@ -24,9 +24,7 @@ const SingleAnnouncementPage = lzC(() => import("./pages/p11.jsx"), "SingleAnnou
 const PollPage = lzC(() => import("./pages/p09.jsx"), "PollPage");
 const TeacherPPTAI = lzC(() => import("./pages/p13.jsx"), "TeacherPPTAI");
 const SurveysPage = lzC(() => import("./pages/p13.jsx"), "SurveysPage");
-const BroadcastPage = lzC(() => import("./pages/p02.jsx"), "BroadcastPage");
 const TimetablePage = lzC(() => import("./pages/p14.jsx"), "TimetablePage");
-const HonorBoardPage = lzC(() => import("./pages/p06.jsx"), "HonorBoardPage");
 const TeacherPeriodNotesView = lzC(() => import("./pages/p13.jsx"), "TeacherPeriodNotesView");
 const AdminMegaNav = lzC(() => import("./pages/p01.jsx"), "AdminMegaNav");
 const MRail = lzC(() => import("./pages/p07.jsx"), "MRail");
@@ -73,8 +71,6 @@ const AdminAttendancePage = lzC(() => import("./pages/p01.jsx"), "AdminAttendanc
 const StudentExcusePortal = lzC(() => import("./pages/p12.jsx"), "StudentExcusePortal");
 const ParentPortal = lzC(() => import("./pages/p09.jsx"), "ParentPortal");
 const StrategiesPage = lzC(() => import("./pages/p11.jsx"), "StrategiesPage");
-const GalleryPage = lzC(() => import("./pages/p05.jsx"), "GalleryPage");
-const CertificatesPage = lzC(() => import("./pages/p02.jsx"), "CertificatesPage");
 const StudentRafflePortal = lzC(() => import("./pages/p12.jsx"), "StudentRafflePortal");
 const RafflePage = lzC(() => import("./pages/p10.jsx"), "RafflePage");
 const TeacherAttendanceView = lzC(() => import("./pages/p13.jsx"), "TeacherAttendanceView");
@@ -97,7 +93,6 @@ const StudentAbsencePage = lzC(() => import("./pages/p11.jsx"), "StudentAbsenceP
 const ProgramReportPage = lzC(() => import("./pages/p10.jsx"), "ProgramReportPage");
 const MonthlyReportPage = lzC(() => import("./pages/p07.jsx"), "MonthlyReportPage");
 const GradeAnalysisPage = lzC(() => import("./pages/p05.jsx"), "GradeAnalysisPage");
-const DailyQuizPage = lzC(() => import("./pages/p03.jsx"), "DailyQuizPage");
 const AITeacherPage = lzC(() => import("./pages/p01.jsx"), "AITeacherPage");
 const LessonPrepPage = lzC(() => import("./pages/p07.jsx"), "LessonPrepPage");
 const AssessmentPage = lzC(() => import("./pages/p02.jsx"), "AssessmentPage");
@@ -118,7 +113,6 @@ const LicenseTeacherPortal = lzC(() => import("./pages/p07.jsx"), "LicenseTeache
 const ProfessionalLicensePage = lzC(() => import("./pages/p10.jsx"), "ProfessionalLicensePage");
 const TeacherLicenseTab = lzC(() => import("./pages/p13.jsx"), "TeacherLicenseTab");
 const DailyAttendanceTrackerPage = lzC(() => import("./pages/p03.jsx"), "DailyAttendanceTrackerPage");
-const QuizPage = lzC(() => import("./pages/p10.jsx"), "QuizPage");
 const StudentDrawWheel = lzC(() => import("./pages/p12.jsx"), "StudentDrawWheel");
 const PerfectStu = lzC(() => import("./pages/p12.jsx"), "PerfectStu");
 const LuckyWheelManual = lzC(() => import("./pages/p07.jsx"), "LuckyWheelManual");
@@ -1566,13 +1560,13 @@ const HUB_GROUPS = [
   { title:"الحضور والدوام", desc:"متابعة الحضور والغياب والتقارير اليومية", icon:"🗓️", c:"#2563eb", tint:"#e0edff",
     tools:[{id:"liveops",label:"غرفة العمليات اللحظية",icon:"🛰️"},{id:"holidays",label:"الإجازات والأيام المستثناة",icon:"🏖️"},{id:"morningboard",label:"شاشة الصباح",icon:"📺"},{id:"morningattend",label:"غياب الطلاب — المعلمون",icon:"📋"},{id:"morninglate",label:"سجل التأخر الصباحي",icon:"🌅"},{id:"asmfollow",label:"حضور المعلمين للطابور",icon:"🎺"},{id:"admtasks",label:"المهام اليومية للإداريين",icon:"📌"},{id:"duty",label:"الإشراف اليومي والمناوبة",icon:"🛡️"},{id:"periodfollow",label:"متابعة الحصص اليومية",icon:"🗓️"},{id:"periodnotes",label:"حصر ملاحظات الحصص (مباشر)",icon:"📡"},{id:"attendance",label:"الحضور اليومي",icon:"📅"},{id:"staffdisc",label:"متابعة أداء انضباط المعلمين والإداريين",icon:"🏅"},{id:"student-absence",label:"غياب الطلاب",icon:"🎒"},{id:"studentexcuses",label:"أعذار الطلاب",icon:"📄"},{id:"absfix",label:"تعديل الغياب وتحويله بعذر",icon:"✏️"}] },
   { title:"الطلاب", desc:"إدارة شؤون الطلاب والتقارير والبيانات", icon:"🎓", c:"#7c3aed", tint:"#f0e7ff",
-    tools:[{id:"stunotes",label:"حصر الطلاب ذوي الملاحظات",icon:"🎓"},{id:"diag",label:"الاختبارات التشخيصية (قبلي/بعدي)",icon:"🧪"},{id:"dplan",label:"خطة وسجل الانضباط المدرسي",icon:"📘"},{id:"nafes",label:"منصة الاختبارات التدريبية",icon:"🎯"},{id:"treasureadm",label:"رحلة الكنز إلى نافس",icon:"🗺️"},{id:"nafsbooks",label:"مراجع نافس – متابعة الإنجاز",icon:"📚"},{id:"studentperf",label:"متابعة أداء الطلاب",icon:"🎓"},{id:"behavior",label:"الملاحظات السلوكية اليومية",icon:"📝"},{id:"conduct",label:"متابعة السلوك اليومي",icon:"🚸"},{id:"students",label:"تقييم الطلاب",icon:"🎓"},{id:"formative",label:"التقويم التكويني",icon:"📘"},{id:"studentclassify",label:"تصنيف الطلاب",icon:"🏷️"},{id:"stulevels",label:"سجل مستويات الطلاب",icon:"📊"},{id:"stlogins",label:"سجل دخول الطلاب",icon:"🪪"},{id:"readweak",label:"حصر الضعف القرائي",icon:"📖"},{id:"weeklyplan",label:"الخطة الأسبوعية",icon:"🗓️"},{id:"termplan",label:"الخطة الفصلية",icon:"📚"},{id:"gradeanalysis",label:"تحليل درجات الطلاب",icon:"📈"},{id:"assessment",label:"بطاقة التشخيص",icon:"🔍"},{id:"lessonrecommend",label:"الخطط العلاجية",icon:"🩺"},{id:"quiz",label:"اختبارات الطلاب",icon:"📝"},{id:"dailyquiz",label:"الاختبار اليومي",icon:"🎯"},{id:"honorboard",label:"لوحة الشرف",icon:"🌟"},{id:"certificates",label:"الشهادات الرقمية",icon:"🏅"},{id:"raffle",label:"سحب الطلاب",icon:"🎰"},{id:"luckywheel",label:"عجلة الحظ",icon:"🎡"}] },
+    tools:[{id:"stunotes",label:"حصر الطلاب ذوي الملاحظات",icon:"🎓"},{id:"diag",label:"الاختبارات التشخيصية (قبلي/بعدي)",icon:"🧪"},{id:"dplan",label:"خطة وسجل الانضباط المدرسي",icon:"📘"},{id:"nafes",label:"منصة الاختبارات التدريبية",icon:"🎯"},{id:"treasureadm",label:"رحلة الكنز إلى نافس",icon:"🗺️"},{id:"nafsbooks",label:"مراجع نافس – متابعة الإنجاز",icon:"📚"},{id:"studentperf",label:"متابعة أداء الطلاب",icon:"🎓"},{id:"behavior",label:"الملاحظات السلوكية اليومية",icon:"📝"},{id:"conduct",label:"متابعة السلوك اليومي",icon:"🚸"},{id:"students",label:"تقييم الطلاب",icon:"🎓"},{id:"formative",label:"التقويم التكويني",icon:"📘"},{id:"studentclassify",label:"تصنيف الطلاب",icon:"🏷️"},{id:"stulevels",label:"سجل مستويات الطلاب",icon:"📊"},{id:"stlogins",label:"سجل دخول الطلاب",icon:"🪪"},{id:"readweak",label:"حصر الضعف القرائي",icon:"📖"},{id:"weeklyplan",label:"الخطة الأسبوعية",icon:"🗓️"},{id:"termplan",label:"الخطة الفصلية",icon:"📚"},{id:"gradeanalysis",label:"تحليل درجات الطلاب",icon:"📈"},{id:"assessment",label:"بطاقة التشخيص",icon:"🔍"},{id:"lessonrecommend",label:"الخطط العلاجية",icon:"🩺"},{id:"raffle",label:"سحب الطلاب",icon:"🎰"},{id:"luckywheel",label:"عجلة الحظ",icon:"🎡"}] },
   { title:"المعلمون", desc:"إدارة شؤون المعلمين والأداء المهني", icon:"👨‍🏫", c:"#059669", tint:"#d6f5e6",
     tools:[{id:"plcr",label:"مجتمعات التعلّم المهنية",icon:"🤝"},{id:"pgrec",label:"سجل النمو المهني",icon:"📗"},{id:"classvisits",label:"الزيارات الصفية ١٤٤٨",icon:"🎯"},{id:"peerx",label:"تبادل الزيارات بين المعلمين",icon:"🤝"},{id:"prepadm",label:"تحليل تحضير المعلمين",icon:"📘"},{id:"teacherperfeval",label:"استمارة أداء المعلم",icon:"📋"},{id:"perfresults",label:"تقويم الأداء",icon:"📈"},{id:"teachereval",label:"قياس أداء المعلم",icon:"🎖️"},{id:"poll",label:"تميّز المعلم",icon:"🏆"},{id:"pfadm",label:"ملفات الأداء الوظيفي",icon:"🏅"},{id:"prolicense",label:"الرخصة المهنية",icon:"🎫"},{id:"aiteacher",label:"مساعد المعلم الذكي",icon:"🤖"},{id:"lessonprep",label:"تحضير الدرس الذكي",icon:"✏️"},{id:"strategies",label:"الاستراتيجيات",icon:"🧠"}] },
   { title:"التواصل والإعلام", desc:"الرسائل والإعلانات والبث المدرسي", icon:"📣", c:"#d97706", tint:"#ffedd5",
-    tools:[{id:"parentinbox",label:"طلبات أولياء الأمور",icon:"📨"},{id:"portals",label:"بوابات الدخول والصلاحيات",icon:"🔐"},{id:"announcements",label:"الإعلانات",icon:"📣"},{id:"messages",label:"رسائل الأهالي",icon:"💌"},{id:"sms",label:"رسائل SMS",icon:"📲"},{id:"broadcast",label:"الإذاعة المدرسية",icon:"🎙️"},{id:"suggestions",label:"آراء ومقترحات",icon:"💬"}] },
+    tools:[{id:"parentinbox",label:"طلبات أولياء الأمور",icon:"📨"},{id:"portals",label:"بوابات الدخول والصلاحيات",icon:"🔐"},{id:"announcements",label:"الإعلانات",icon:"📣"},{id:"messages",label:"رسائل الأهالي",icon:"💌"},{id:"sms",label:"رسائل SMS",icon:"📲"},{id:"suggestions",label:"آراء ومقترحات",icon:"💬"}] },
   { title:"الأنشطة والفعاليات", desc:"إدارة الأنشطة والبرامج والفعاليات", icon:"🎉", c:"#e11d48", tint:"#ffe4ea",
-    tools:[{id:"activities",label:"الأنشطة",icon:"🎯"},{id:"healthplan",label:"البرامج الصحية",icon:"🩺"},{id:"gallery",label:"معرض الأنشطة",icon:"🖼️"},{id:"meetings",label:"الاجتماعات",icon:"🤝"},{id:"committeemeeting",label:"اجتماعات اللجان",icon:"👔"}] },
+    tools:[{id:"activities",label:"الأنشطة",icon:"🎯"},{id:"healthplan",label:"البرامج الصحية",icon:"🩺"},{id:"meetings",label:"الاجتماعات",icon:"🤝"},{id:"committeemeeting",label:"اجتماعات اللجان",icon:"👔"}] },
   { title:"التقارير والأدوات العامة", desc:"التقارير والإحصائيات والأدوات العامة", icon:"📊", c:"#6366f1", tint:"#e7e9ff",
     tools:[{id:"statshub",label:"مركز البحث والإحصاء",icon:"🔎"},{id:"tchreport",label:"تقرير المعلم الشامل",icon:"👨‍🏫"},{id:"monthlyreport",label:"التقرير الشهري",icon:"📑"},{id:"report",label:"تقرير برنامج",icon:"📋"},{id:"qiyas",label:"قياس الأثر",icon:"📏"},{id:"surveys",label:"الاستبيانات",icon:"📊"},{id:"hfx",label:"نماذج متابعة الدوام (حضوري)",icon:"📑"},{id:"hdisc",label:"سجل الانضباط اليومي (حضوري)",icon:"📈"},{id:"circulars",label:"التعاميم",icon:"📜"},{id:"circdaily",label:"التعاميم اليومية",icon:"📨"},{id:"timetable",label:"الجدول المدرسي",icon:"🗓️"},{id:"smarttt",label:"الجدول المدرسي الذكي",icon:"🧠"},{id:"trash",label:"سلة المحذوفات والاسترجاع",icon:"🗃️"},{id:"audit",label:"سجل التدقيق",icon:"🕵️"},{id:"settings",label:"الإعدادات",icon:"🛠️"}] },
 ];
@@ -3986,14 +3980,14 @@ const NAV_TOOL_DESC = {
   attendancereport:"تحليل بيانات الحضور", "student-absence":"تسجيل غياب الطلاب", studentexcuses:"استقبال أعذار الغياب",
   absencestats:"مؤشرات وإحصاءات الغياب",
   students:"رصد تقييم الطلاب", formative:"جدول عرضي ملوّن وفق اللائحة", gradeanalysis:"تحليل النتائج والدرجات", assessment:"بطاقة تشخيص المستوى",
-  lessonrecommend:"خطط علاجية مقترحة", quiz:"بناء اختبارات الطلاب", dailyquiz:"سؤال يومي تفاعلي",
-  honorboard:"تكريم المتميزين", certificates:"إصدار شهادات رقمية", raffle:"سحب عشوائي للطلاب", luckywheel:"عجلة تحفيزية للفصل",
+  lessonrecommend:"خطط علاجية مقترحة", 
+  raffle:"سحب عشوائي للطلاب", luckywheel:"عجلة تحفيزية للفصل",
   teacherperfeval:"استمارة الأداء الوظيفي", perfresults:"نتائج تقويم الأداء", teachereval:"قياس الأداء بالمعايير",
   poll:"تصويت المعلم المتميز", prolicense:"متابعة الرخصة المهنية",
   aiteacher:"مساعد ذكي للمعلم", lessonprep:"تحضير الدروس بالذكاء", strategies:"استراتيجيات التدريس",
   announcements:"إعلانات وتعاميم المدرسة", messages:"التواصل مع أولياء الأمور", sms:"إرسال رسائل نصية",
-  broadcast:"برامج الإذاعة الصباحية", suggestions:"آراء ومقترحات المجتمع",
-  absaction:"إجراءات معالجة غياب الطلاب", activities:"خطة الأنشطة والبرامج", healthplan:"الخطة المشتركة للبرامج الصحية المدرسية 1448هـ", gallery:"صور ومعرض الأنشطة", meetings:"محاضر الاجتماعات", committeemeeting:"اجتماعات اللجان المدرسية",
+  suggestions:"آراء ومقترحات المجتمع",
+  absaction:"إجراءات معالجة غياب الطلاب", activities:"خطة الأنشطة والبرامج", healthplan:"الخطة المشتركة للبرامج الصحية المدرسية 1448هـ", meetings:"محاضر الاجتماعات", committeemeeting:"اجتماعات اللجان المدرسية",
   monthlyreport:"التقرير الشهري الشامل", report:"توثيق تقارير البرامج", qiyas:"قياس أثر البرامج",
   conduct:"مخالفات الطلاب والفصول مع الصور والتقرير", alreport:"الفصول الأكثر غياباً وتأخراً والطلاب المتكررون", trash:"استرجاع أي شيء حُذف أو استُبدل", audit:"من عدّل ماذا ومتى في كل أقسام الموقع", liveops:"متابعة اليوم الدراسي لحظياً مع تنبيهات ذكية",
   surveys:"استبيانات ونماذج رأي", hfx:"مساءلات الدوام طبق الأصل + واتساب + توقيع المعلم", dwm:"غياب كل معلم وتأخره: يومي وأسبوعي وشهري • متابعة فارس • أرشيف السنة السابقة", hdisc:"رفع تقرير حضوري ونسبة انضباط كل معلم ومؤشرات الفعالية", circulars:"تعاميم بالصور وPDF مع توقيع المعلمين والأرشفة", timetable:"الجدول المدرسي", settings:"إعدادات النظام",
@@ -11798,7 +11792,7 @@ function SchoolWebsiteInner() {
       if (hash === "teacherportal") { setTeacherProfilePortal(true); return; }
       if (hash === "cxadm") { setTeacherProfilePortal(false); setPage("central"); return; }
       if (hash === "show" || hash.startsWith("show=")) { setPage("show"); return; }
-      if (["duties","ethics","rasd","dbm","sigbank","stulv","xplan","xlj","xtk","mr2","hfx","hdisc","dwm","stdtests","schoolstats","brief","quickadd","excel","statshub","perfect","supeval","home","strategies","forms","uniform","remedial","eesup","stunotes","tchreport","moesheet","talent","voice","madrasati","command","schoolsetup","datahealth","initiatives","stumeet","stuvisits","pulse","attendance","announcements","activities","healthplan","absaction","settings","students","messages","surveys","qiyas","sms","report","gradeanalysis","monthlyreport","absencestats","attendancereport","student-absence","strategies","gallery","certificates","poll","raffle","broadcast","quiz","luckywheel","timetable","smarttt","lcover","sbsign","comreg","pfadm","tint","achrec","honorboard","dailyquiz","aiteacher","lessonprep","lessonrecommend","meetings","committeemeeting","teachereval","assessment","studentexcuses","perfresults","suggestions","dailyattend","teacherperfeval","staffdisc","studentperf","periodnotes"].concat(["readlab","gradebook","nafes","treasureadm","nafsbooks","liveops","audit","stlogins","duty","asmfollow","termplan","classvisits","insights","behavior","conduct","alreport","trash","ttnow","morningboard","periodfollow","admtasks","prepadm","morninglate","weeklyplan","portals","parentinbox","dplan","peerx","holidays","diag","pgrec","plcr","studentclassify","stulevels","stlogins","readweak","morningattend","attendstats","formative","prolicense","perfresults","suggestions","dailyattend","admin-attendance","hfx","hdisc","circulars","circdaily","trepadm","absxadm","exteval","opplan","ipadmin","stusearch","notices","period","absref","absfix","rmtadm","execweek","actcards","quran","ualerts"]).includes(hash)) { setTeacherProfilePortal(false); setPage(hash); }
+      if (["duties","ethics","rasd","dbm","sigbank","stulv","xplan","xlj","xtk","mr2","hfx","hdisc","dwm","stdtests","schoolstats","brief","quickadd","excel","statshub","perfect","supeval","home","strategies","forms","uniform","remedial","eesup","stunotes","tchreport","moesheet","talent","voice","madrasati","command","schoolsetup","datahealth","initiatives","stumeet","stuvisits","pulse","attendance","announcements","activities","healthplan","absaction","settings","students","messages","surveys","qiyas","sms","report","gradeanalysis","monthlyreport","absencestats","attendancereport","student-absence","strategies","poll","raffle","luckywheel","timetable","smarttt","lcover","sbsign","comreg","pfadm","tint","achrec","aiteacher","lessonprep","lessonrecommend","meetings","committeemeeting","teachereval","assessment","studentexcuses","perfresults","suggestions","dailyattend","teacherperfeval","staffdisc","studentperf","periodnotes"].concat(["readlab","gradebook","nafes","treasureadm","nafsbooks","liveops","audit","stlogins","duty","asmfollow","termplan","classvisits","insights","behavior","conduct","alreport","trash","ttnow","morningboard","periodfollow","admtasks","prepadm","morninglate","weeklyplan","portals","parentinbox","dplan","peerx","holidays","diag","pgrec","plcr","studentclassify","stulevels","stlogins","readweak","morningattend","attendstats","formative","prolicense","perfresults","suggestions","dailyattend","admin-attendance","hfx","hdisc","circulars","circdaily","trepadm","absxadm","exteval","opplan","ipadmin","stusearch","notices","period","absref","absfix","rmtadm","execweek","actcards","quran","ualerts"]).includes(hash)) { setTeacherProfilePortal(false); setPage(hash); }
     };
     window.addEventListener("hashchange", h); h();
     return () => window.removeEventListener("hashchange", h);
@@ -11975,8 +11969,6 @@ function SchoolWebsiteInner() {
               teacherLeaves:  await DB.get("school-teacher-leaves", {}),
               studentAbsences:await DB.get("school-student-absences", {}),
               tasks:          await DB.get("school-tasks", []),
-              certificates:   await DB.get("school-certificates", []),
-              honorBoard:     await DB.get("school-honor-board", []),
             };
             // احتفظ بآخر 52 أسبوع
             const prevWeekly = await DB.get("school-backup-weekly", {});
@@ -12188,8 +12180,6 @@ function SchoolWebsiteInner() {
     { id: "periodnotes", label: "حصر ملاحظات الحصص (مباشر)", icon: "📡" },
     { id: "attendstats",    label: "إحصائيات الغياب والتأخر", icon: "📊" },
     { id: "strategies",     label: "الاستراتيجيات",      icon: "🧠" },
-    { id: "broadcast",      label: "الإذاعة المدرسية",   icon: "🎙️" },
-    { id: "quiz",           label: "اختبارات الطلاب",    icon: "📝" },
     { id: "luckywheel",     label: "عجلة الحظ",            icon: "🎡" },
     { id: "perfect",        label: "المميزون بلا غياب ولا تأخر", icon: "💎" },
     { id: "timetable",      label: "الجدول المدرسي",       icon: "🗓️" },
@@ -12201,13 +12191,10 @@ function SchoolWebsiteInner() {
     { id: "comreg",         label: "سجل اللجان والفرق المدرسية", icon: "📁" },
     { id: "achrec",         label: "سجل التحصيل الدراسي", icon: "📚" },
     { id: "stulv",          label: "مستويات الطلاب — جلسة مراجعة (رياضيات • علوم • لغتي)", icon: "🔎" },
-    { id: "dailyquiz",      label: "الاختبار اليومي",      icon: "🎯" },
     { id: "raffle",         label: "سحب الطلاب",           icon: "🎰" },
     { id: "aiteacher",      label: "مساعد المعلم الذكي",   icon: "🤖" },
     { id: "lessonprep",     label: "تحضير الدرس الذكي",    icon: "✏️" },
     { id: "lessonrecommend",label: "الخطط العلاجية المكتوبة",       icon: "🩺" },
-    { id: "gallery",        label: "معرض الأنشطة",         icon: "🖼️" },
-    { id: "certificates",   label: "الشهادات الرقمية",     icon: "🏅" },
   ];
   // ── تقارير وإدارة
   const reportPages = [
@@ -12218,7 +12205,6 @@ function SchoolWebsiteInner() {
     { id: "report",         label: "تقرير برنامج",         icon: "📋" },
     { id: "assessment",     label: "بطاقة التشخيص",        icon: "🔍" },
     { id: "studentexcuses", label: "أعذار الطلاب",         icon: "📄" },
-    { id: "honorboard",     label: "لوحة الشرف",           icon: "🌟" },
     { id: "gradeanalysis",  label: "تحليل درجات الطلاب",   icon: "📈" },
     { id: "monthlyreport",  label: "التقرير الشهري",        icon: "📑" },
     { id: "absencestats",   label: "إحصائيات الغياب",      icon: "📉" },
@@ -12288,16 +12274,16 @@ function SchoolWebsiteInner() {
   const pageById = Object.fromEntries([...pages, ...classToolPages, ...reportPages].map(p => [p.id, p]));
   const navGroupsAll = [
     { title:"البحث والإحصائيات", icon:"🔎", color:"#0ea5e9", ids:["brief","statshub","quickadd","attendstats","stusearch","command","pulse","period","studentperf","absxadm","absref","staffdisc","tchreport","monthlyreport","qiyas","datahealth"], feat:1 },
-    { title:"التميز", icon:"🏆", color:"#d4a017", ids:["excel","poll","honorboard","certificates","perfect"], feat:1 },
+    { title:"التميز", icon:"🏆", color:"#d4a017", ids:["excel","poll","perfect"], feat:1 },
     { title:"التقويم الخارجي والتشغيلية والتحسين", icon:"🎯", color:"#c9a227", ids:["exteval","opplan","ipadmin","eesup","supeval","initiatives"], feat:1 },
-    { title:"الاختبارات والتدريبات ونتائج الطلاب", icon:"📝", color:"#e11d48", ids:["xplan","xlj","xtk","mr2","central","stdtests","nafes","nafsbooks","treasureadm","diag","assessment","quiz","dailyquiz","readlab","readweak","remedial","gradebook","formative","moesheet","gradeanalysis","stulevels"] },
+    { title:"الاختبارات والتدريبات ونتائج الطلاب", icon:"📝", color:"#e11d48", ids:["xplan","xlj","xtk","mr2","central","stdtests","nafes","nafsbooks","treasureadm","diag","assessment","readlab","readweak","remedial","gradebook","formative","moesheet","gradeanalysis","stulevels"] },
     { title:"الخطط", icon:"📘", color:"#16a34a", ids:["weeklyplan","termplan","dplan","lessonrecommend"] },
     { title:"السجلات", icon:"🗂️", color:"#9333ea", ids:["tchnotes","stlogins","achrec","stulv","comreg","pgrec","pfadm","trepadm","audit"] },
     { title:"الحضور والدوام", icon:"🗓️", color:"#0d9488", ids:["hdisc","dwm","quickadd","liveops","holidays","morningboard","morningattend","attendstats","morninglate","asmfollow","admtasks","duty","periodfollow","periodnotes","attendance","student-absence","absfix","absaction","studentexcuses"] },
     { title:"الطلاب", icon:"🎓", color:"#2563eb", ids:["forms","stunotes","uniform","quran","notices","ualerts","behavior","conduct","students","studentclassify","raffle","luckywheel"] },
     { title:"المعلمون", icon:"👨‍🏫", color:"#7c3aed", ids:["duties","ethics","tvoice","plcr","stulv","show","classvisits","peerx","prepadm","teacherperfeval","perfresults","teachereval","prolicense","aiteacher","lessonprep","strategies"] },
-    { title:"التواصل والإعلام", icon:"📣", color:"#db2777", ids:["meet","parentinbox","portals","announcements","messages","sms","broadcast","suggestions"] },
-    { title:"الأنشطة والفعاليات", icon:"🎉", color:"#d97706", ids:["stumeet","stuvisits","activities","healthplan","gallery","meetings","committeemeeting"] },
+    { title:"التواصل والإعلام", icon:"📣", color:"#db2777", ids:["meet","parentinbox","portals","announcements","messages","sms","suggestions"] },
+    { title:"الأنشطة والفعاليات", icon:"🎉", color:"#d97706", ids:["stumeet","stuvisits","activities","healthplan","meetings","committeemeeting"] },
     { title:"التقارير والأدوات العامة", icon:"📊", color:"#475569", ids:["schoolstats","talent","voice","rasd","dbm","sigbank","madrasati","execweek","rmtadm","report","surveys","circulars","circdaily","hfx","timetable","smarttt","lcover","sbsign","tint","ttnow","trash","schoolsetup","settings"] },
   ];
   const navGroups = navGroupsAll.map(g => ({ ...g, ids: g.ids.filter(id => !admOff[id] && !admUi.hide.includes(id)) }));
@@ -12628,22 +12614,16 @@ function SchoolWebsiteInner() {
                 {page === "sms"            && <SMSPage teachers={teachers} attendance={attendance} week={week} classList={classList} />}
                 {page === "report"         && <ProgramReportPage />}
                 {page === "strategies"     && <StrategiesHubWrap user={user} />}
-                {page === "gallery"        && <GalleryPage />}
-                {page === "certificates"   && <CertificatesPage teachers={teachers} attendance={attendance} week={week} classList={classList} />}
                 {page === "poll"           && <PollPage teachers={teachers} />}
                 {page === "raffle"         && <RafflePage />}
-                {page === "broadcast"      && <BroadcastPage />}
-                {page === "quiz"           && <QuizPage />}
                 {page === "luckywheel"     && <LuckyWheelPage />}
                 {page === "perfect"        && <PerfectStu />}
                 {page === "timetable"      && <SchoolTimetablePage by={user?.name || "الإدارة"} />}{page === "smarttt" && <SmartTimetableFrame hash={user?.hash} />}{page === "lcover" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><CoverAdmin api={lcApi()} by={user?.name || "الإدارة"} /></React.Suspense></div>}{page === "sbsign" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><SbAdmin api={sbApi()} by={user?.name || "الإدارة"} /></React.Suspense></div>}{page === "comreg" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><Committees api={comApi()} by={user?.name || "مدير المدرسة"} /></React.Suspense></div>}{page === "pfadm" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><Portfolio me={{ name: user?.name || "الإدارة", role: "principal" }} admin api={pfApi()} /></React.Suspense></div>}{page === "tint" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><Interviews me={{ name: user?.name || "مدير المدرسة", role: "principal" }} admin api={tintApi()} /></React.Suspense></div>}{page === "achrec" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><AchRecord me={{ name: user?.name || "مدير المدرسة" }} admin api={achApi()} /></React.Suspense></div>}
-                {page === "honorboard"     && <HonorBoardPage classList={classList} />}
                 {page === "absencestats"   && <AbsenceStatsPage teachers={teachers} attendance={attendance} week={week} weekArchive={weekArchive} />}
                 {page === "monthlyreport"  && <MonthlyReportPage teachers={teachers} attendance={attendance} week={week} weekArchive={weekArchive} classList={classList} announcements={announcements} activities={activities} />}
                 {page === "gradeanalysis"  && <GradeAnalysisPage />}
                 {page === "attendancereport"&& <AttendanceAnalysisPage />}
                 {page === "staffdisc" && <StaffDisciplinePage teachers={teachers} attendance={attendance} week={week} weekArchive={weekArchive} />}
-                {page === "dailyquiz"      && <DailyQuizPage classList={classList} />}
                 {page === "hfx" && <HfxPage by={user?.name || "الإدارة"} />}
                 {page === "tchnotes" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><TchNotesPage api={tnApi(user?.name || "الإدارة")} /></React.Suspense></div>}
                 {page === "central" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><CxStaff api={meetApi()} /></React.Suspense></div>}{page === "duties" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><Duties api={dtApi()} /></React.Suspense></div>}{page === "xplan" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><ExamPlan api={xpApi()} /></React.Suspense></div>}{page === "xlj" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><ExamPlan key="xlj" api={xpApi()} tab0="lj" /></React.Suspense></div>}{page === "xtk" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><ExamPlan key="xtk" api={xpApi()} tab0="tk" /></React.Suspense></div>}{page === "stdtests" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><StdAdmin api={{ ...meetApi(), xlsx: loadXLSX }} /></React.Suspense></div>}{page === "schoolstats" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><SchoolStats api={meetApi()} admin /></React.Suspense></div>}{page === "brief" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><BriefPage me={{ name: user?.name, hash: user?.hash }} go={pg => { setPage(pg); try { window.location.hash = pg; } catch {} }} get={maGet} put={maPut} hashId={licHash} /></React.Suspense></div>}
@@ -12817,22 +12797,16 @@ function SchoolWebsiteInner() {
         {page === "sms"           && <SMSPage teachers={teachers} attendance={attendance} week={week} classList={classList} />}
         {page === "report"        && <ProgramReportPage />}
         {page === "strategies"    && <StrategiesHubWrap user={user} />}
-        {page === "gallery"       && <GalleryPage />}
-        {page === "certificates"  && <CertificatesPage teachers={teachers} attendance={attendance} week={week} classList={classList} />}
         {page === "poll"          && <PollPage teachers={teachers} />}
         {page === "raffle"        && <RafflePage />}
-        {page === "broadcast"     && <BroadcastPage />}
-        {page === "quiz"          && <QuizPage />}
         {page === "luckywheel"    && <LuckyWheelPage />}
         {page === "perfect"       && <PerfectStu />}
         {page === "timetable"     && <SchoolTimetablePage by={user?.name || "الإدارة"} />}{page === "smarttt" && <SmartTimetableFrame hash={user?.hash} />}{page === "lcover" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><CoverAdmin api={lcApi()} by={user?.name || "الإدارة"} /></React.Suspense></div>}{page === "sbsign" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><SbAdmin api={sbApi()} by={user?.name || "الإدارة"} /></React.Suspense></div>}{page === "comreg" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><Committees api={comApi()} by={user?.name || "مدير المدرسة"} /></React.Suspense></div>}{page === "pfadm" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><Portfolio me={{ name: user?.name || "الإدارة", role: "principal" }} admin api={pfApi()} /></React.Suspense></div>}{page === "tint" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><Interviews me={{ name: user?.name || "مدير المدرسة", role: "principal" }} admin api={tintApi()} /></React.Suspense></div>}{page === "achrec" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><AchRecord me={{ name: user?.name || "مدير المدرسة" }} admin api={achApi()} /></React.Suspense></div>}
-        {page === "honorboard"    && <HonorBoardPage classList={classList} />}
         {page === "absencestats"  && <AbsenceStatsPage teachers={teachers} attendance={attendance} week={week} weekArchive={weekArchive} />}
         {page === "monthlyreport" && <MonthlyReportPage teachers={teachers} attendance={attendance} week={week} weekArchive={weekArchive} classList={classList} announcements={announcements} activities={activities} />}
         {page === "gradeanalysis" && <GradeAnalysisPage />}
         {page === "attendancereport" && <AttendanceAnalysisPage />}
         {page === "staffdisc" && <StaffDisciplinePage teachers={teachers} attendance={attendance} week={week} weekArchive={weekArchive} />}
-        {page === "dailyquiz"      && <DailyQuizPage classList={classList} />}
                 {page === "hfx" && <HfxPage by={user?.name || "الإدارة"} />}
                 {page === "tchnotes" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><TchNotesPage api={tnApi(user?.name || "الإدارة")} /></React.Suspense></div>}
                 {page === "central" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><CxStaff api={meetApi()} /></React.Suspense></div>}{page === "duties" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><Duties api={dtApi()} /></React.Suspense></div>}{page === "xplan" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><ExamPlan api={xpApi()} /></React.Suspense></div>}{page === "xlj" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><ExamPlan key="xlj" api={xpApi()} tab0="lj" /></React.Suspense></div>}{page === "xtk" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><ExamPlan key="xtk" api={xpApi()} tab0="tk" /></React.Suspense></div>}{page === "stdtests" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><StdAdmin api={{ ...meetApi(), xlsx: loadXLSX }} /></React.Suspense></div>}{page === "schoolstats" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><SchoolStats api={meetApi()} admin /></React.Suspense></div>}{page === "brief" && <div className="px-2 md:px-6 py-4"><React.Suspense fallback={RD_WAIT}><BriefPage me={{ name: user?.name, hash: user?.hash }} go={pg => { setPage(pg); try { window.location.hash = pg; } catch {} }} get={maGet} put={maPut} hashId={licHash} /></React.Suspense></div>}
