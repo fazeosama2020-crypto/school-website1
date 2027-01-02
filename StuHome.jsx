@@ -5,7 +5,7 @@
 // ══════════════════════════════════════════════════════════════════
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ar, r1, pc, mean, C, verdict, Chip, VCSS, DCSS, Area, Bars, Ring, Dumb } from "./Viz.jsx";
-import { XT_DAYS, XT_KIND, xtToday } from "./XTable.jsx";
+import { XT_DAYS, XT_KIND, XtRules, xtToday } from "./XTable.jsx";
 const O = v => (v && typeof v === "object" ? v : {}), A = v => (Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : []);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const SUB = [["ar", "لغتي", "📖"], ["ma", "الرياضيات", "📐"], ["sc", "العلوم", "🔬"], ["en", "الإنجليزية", "🔤"], ["is", "الإسلامية", "🕌"], ["so", "الاجتماعية", "🌍"], ["dg", "الرقمية", "💻"], ["cr", "التفكير الناقد", "🧠"]];
@@ -93,8 +93,8 @@ export function StuHome({ api, me, d, H, setTab, acts, children }) { const ref =
       <div className="sh-ax">{lv.X.map(x => <button key={x.k} type="button" onClick={() => go(x.k === "study" ? "sh-per" : x.k === "beh" ? "sh-beh" : "sh-att")}><small>{x.ic} {x.t}</small><b>{pc(x.v)}</b><i style={{ "--w": `${x.v || 0}%` }} /></button>)}</div>
       <div className="sh-q"><button className="sh-b g" onClick={print}>🖨️ طباعة تقرير المستوى</button>{acts}</div></section>
     {(showX || seat) && <section className="sh-c"><div className="sh-t"><h3>📝 الاختبارات النهائية</h3>{nx && <span className="vz-chip e" style={{ background: "#0b2d4a", color: "#fde68a" }}>{gap(today, nx.g) === 0 ? "اليوم" : gap(today, nx.g) === 1 ? "غداً" : `بعد ${dayW(gap(today, nx.g))}`}</span>}</div>
-      <div className="sh-2">{seat && <div className="sh-tk"><div className="no"><small>اللجنة</small><b>{ar(seat.i + 1)}</b></div><dl><dt>رقم الجلوس</dt><dd style={{ fontSize: 24 }}>{ar(seat.seat)}</dd>{seat.hall && <><dt>المقر</dt><dd>{ar(seat.hall)}</dd></>}<dt>البداية</dt><dd>٧:٣٠ صباحاً</dd></dl></div>}
-        {X.length > 0 && <div>{X.map((x, i) => { const [t, k] = x.x[g], K = XT_KIND[k] || {}; return <div key={x.g} className={`sh-x ${x.g < today ? "dn" : nx && x.g === nx.g ? "nx" : ""}`}><span className="n">{x.g < today ? "✓" : ar(i + 1)}</span><span><b>{t}</b><small>{api.dayTxt(x.g)}</small></span><span className="vz-chip" style={{ background: K.bg, color: K.c }}>{K.t}</span></div>; })}</div>}</div></section>}
+      <div className="sh-2">{seat && <div className="sh-tk"><div className="no"><small>اللجنة</small><b>{ar(seat.i + 1)}</b></div><dl><dt>رقم الجلوس</dt><dd style={{ fontSize: 24 }}>{ar(seat.seat)}</dd>{seat.hall && <><dt>المقر</dt><dd>{ar(seat.hall)}</dd></>}<dt>دخول القاعات</dt><dd>٧:١٥ صباحاً</dd><dt>البداية</dt><dd>٧:٣٠ صباحاً</dd></dl></div>}
+        {X.length > 0 && <div>{X.map((x, i) => { const [t, k] = x.x[g], K = XT_KIND[k] || {}; return <div key={x.g} className={`sh-x ${x.g < today ? "dn" : nx && x.g === nx.g ? "nx" : ""}`}><span className="n">{x.g < today ? "✓" : ar(i + 1)}</span><span><b>{t}</b><small>{api.dayTxt(x.g)}</small></span><span className="vz-chip" style={{ background: K.bg, color: K.c }}>{K.t}</span></div>; })}</div>}</div>{seat && X.some(x => x.g >= today) && <XtRules />}</section>}
     <div className="sh-act">{children}</div>
     <StuAlerts L={L} setTab={setTab} max={5} />
     {att && <section className="sh-c" id="sh-att"><div className="sh-t"><h3>🗓️ الحضور والالتزام</h3>{vA && <Chip v={vA} unit=" نقطة" />}<button className="sh-b e" onClick={() => setTab("abs")}>أيام الغياب والأعذار</button></div>

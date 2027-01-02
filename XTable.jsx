@@ -21,14 +21,23 @@ export const XT_DAYS = [
   { d: "الأربعاء", h: "1448/07/28", g: "2027-01-06", x: { 1: ["لغة إنجليزية", "m"], 2: ["لغة إنجليزية", "s"], 3: ["لغة إنجليزية", "m"] } },
 ];
 export const XT_TIPS = [
-  ["⏰", "الحضور المبكر", "الحضور إلى المدرسة مبكراً قبل بدء الاختبار بوقت كافٍ، والالتزام التام بالمواعيد المحددة في الجدول."],
+  ["⏰", "الحضور المبكر", "الحضور إلى المدرسة مبكراً بالزي الرسمي (الثوب)، إذ يبدأ الدخول إلى القاعات الساعة ٧:١٥ صباحاً، مع الالتزام التام بالمواعيد المحددة في الجدول."],
   ["🚪", "التأخر عن الاختبار", "من يتأخر عن بدء الاختبار حتى (١٥) دقيقة يُوقّع تعهداً، ولا يُسمح بالدخول بعد مضيّها، ولا يُسمح بالخروج قبل انتهاء نصف وقت الاختبار."],
   ["✏️", "الأدوات المناسبة", "للاختبارات الورقية: قلم رصاص (HB) أو (2B) للتظليل — وليس (H2B) — مع ممحاة ومبراة وقلم أزرق، والتظليل الكامل للدائرة دون تجاوز حدودها."],
   ["💻", "اختبارات المنصة", "الاختبارات الوزارية والمركزية تُؤدّى إلكترونياً عبر المنصة داخل المدرسة؛ احرص على معرفة بيانات الدخول، واقرأ كل سؤال بتأنٍّ قبل اختيار الإجابة."],
-  ["📵", "الممنوعات", "يُمنع اصطحاب الجوال أو الساعة الذكية أو أي أوراق ومذكرات إلى لجنة الاختبار."],
+  ["📵", "الممنوعات", "يُمنع إحضار الجوال نهائياً، والمدرسة غير مسؤولة عن فقدانه أو سرقته. كما تُمنع الساعة الذكية وأي أوراق ومذكرات في لجنة الاختبار."],
   ["📚", "الاستعداد المبكر", "المراجعة والمذاكرة المنتظمة قبل الاختبارات بوقت كافٍ، والنوم المبكر، وتناول وجبة الإفطار صباح يوم الاختبار."],
   ["📞", "الغياب بعذر", "عند الغياب لعذر قاهر يُبلَّغ وكيل شؤون الطلاب فوراً، ويُقدَّم العذر الرسمي في أقرب وقت."],
 ];
+// 📌 تعليمات دخول الاختبار: تظهر مع رقم الجلوس في كل مكان (بطاقة الاستعلام، بوابة ولي الأمر والطالب، رسائل واتساب)
+export const XT_RULES = [
+  ["🕢", "الحضور المبكر", "يبدأ الدخول إلى القاعات الساعة ٧:١٥ صباحاً، ويبدأ الاختبار ٧:٣٠."],
+  ["✏️", "الأدوات", "إحضار قلم أزرق وقلم رصاص."],
+  ["👔", "الزي الرسمي", "الحضور بالزي الرسمي (الثوب)."],
+  ["📵", "الجوال ممنوع نهائياً", "يُمنع إحضار الجوال نهائياً، والمدرسة غير مسؤولة عن فقدانه أو سرقته.", 1],
+];
+export const xtRulesTxt = () => `📌 تعليمات مهمة:\n${XT_RULES.map(([i, t, x]) => `${i} ${x}`).join("\n")}`;
+export function XtRules({ style }) { return <div dir="rtl" style={{ display: "grid", gap: 8, ...style }}><b style={{ color: "#0b2d4a", fontSize: 16, fontWeight: 900 }}>📌 تعليمات دخول الاختبار</b>{XT_RULES.map(([i, t, x, no]) => <div key={t} style={{ display: "flex", gap: 11, alignItems: "center", borderRadius: 15, padding: "10px 12px", background: no ? "#fef2f2" : "#f6f9fc", border: `1.5px solid ${no ? "#fca5a5" : "#dbe4ee"}`, breakInside: "avoid" }}><span style={{ fontSize: 24, flex: "none" }}>{i}</span><span style={{ minWidth: 0, lineHeight: 1.75 }}><b style={{ display: "block", fontSize: 15, fontWeight: 900, color: no ? "#b91c1c" : "#0b2d4a" }}>{t}</b><span style={{ fontSize: 14, fontWeight: 700, color: no ? "#7f1d1d" : "#334155" }}>{x}</span></span></div>)}</div>; }
 const ar = s => String(s ?? "").replace(/\d/g, x => "٠١٢٣٤٥٦٧٨٩"[x]);
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const hTxt = h => { const [y, m, d] = String(h).split("/"); return `${ar(+d)} / ${ar(+m)} / ${ar(y)}هـ`; };
@@ -103,5 +112,6 @@ export function XtSeat({ load, sid, name }) {
     <div style={{ width: 64, height: 64, borderRadius: "50%", flex: "none", display: "grid", placeContent: "center", textAlign: "center", background: "radial-gradient(circle at 35% 30%,#fde68a,#c9a227 60%,#a16207)", color: "#0b2d4a" }}><small style={{ fontSize: 10.5, fontWeight: 900, lineHeight: 1 }}>لجنة</small><b style={{ fontSize: 26, fontWeight: 900, lineHeight: 1 }}>{ar(x.i + 1)}</b></div>
     <div style={{ flex: "1 1 200px", minWidth: 0 }}><b style={{ display: "block", color: "#0b2d4a", fontSize: 15 }}>🪑 بيانات لجنة الاختبار</b><span style={{ fontSize: 12.5, fontWeight: 800, color: "#64748b" }}>{x.nm}</span></div>
     {[["رقم الجلوس", ar(x.seat), "#0b2d4a"], ["اللجنة", `( ${ar(x.i + 1)} )`, "#a16207"], ["القاعة", x.hall, "#0f766e"]].map(([l, v, c]) => <div key={l} style={{ textAlign: "center", background: "#fff", border: "1px solid #eef2f7", borderRadius: 14, padding: "6px 12px", minWidth: 90 }}><div style={{ fontSize: 11.5, fontWeight: 800, color: "#94a3b8" }}>{l}</div><b style={{ fontSize: 17, color: c }}>{v}</b></div>)}
+    <XtRules style={{ flex: "1 1 100%", borderTop: "1.5px dashed #e2c56b", paddingTop: 12 }} />
   </div>;
 }
