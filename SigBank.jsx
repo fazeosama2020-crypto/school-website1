@@ -18,7 +18,7 @@ const obj = v => (v && typeof v === "object" ? v : {});
 const STOP = new Set(["بن", "ابن", "بنت", "الاستاذ", "استاذ", "المعلم", "المعلمه", "الدكتور", "الشيخ", "المكرم"]);
 export function sbTok(s) {
   return String(s || "").replace(/\(.*?\)/g, " ").replace(/(^|[\s،,:])[أاإدم]\s*[\/.](?=\s*\S)/g, " ").replace(/[\u064B-\u0652\u0640]/g, "")
-    .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[^\u0621-\u064A\s]/g, " ").replace(/عبد\s+/g, "عبد").replace(/ابو\s+/g, "ابو")
+    .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/يحيي/g, "يحي").replace(/[^\u0621-\u064A\s]/g, " ").replace(/عبد\s+/g, "عبد").replace(/ابو\s+/g, "ابو")
     .split(/\s+/).filter(w => w.length > 1 && !STOP.has(w)); }
 const keyOf = n => sbTok(n).join("_").slice(0, 80) || "x";
 const isName = s => typeof s === "string" && /[\u0621-\u064A]/.test(s) && sbTok(s).length >= 2 && s.length < 60;
@@ -28,7 +28,7 @@ const isImg = s => typeof s === "string" && s.startsWith("data:image") && s.leng
 export const SB = { ready: false, auto: true, P: [], at: 0, maGet: null };
 const CACHE = "sb-cache-v1";
 function index(raw) { const p = obj(obj(raw).p); SB.auto = obj(obj(raw).cfg).auto !== false;
-  SB.P = Object.values(p).filter(x => x && x.img && x.n).map(x => ({ ...x, t: sbTok(x.n) })); SB.ready = true; SB.at = Date.now(); }
+  SB.P = Object.values(p).filter(x => x && x.img && x.n && x.img.length > 1200).map(x => ({ ...x, t: sbTok(x.n) })); SB.ready = true; SB.at = Date.now(); }
 export async function sbLoad(maGet, force) {
   if (maGet) SB.maGet = maGet; if (!SB.maGet) return SB;
   if (!force && SB.ready && Date.now() - SB.at < 15 * 60e3) return SB;
@@ -41,6 +41,10 @@ const dropCache = () => { try { sessionStorage.removeItem(CACHE); } catch {} };
 function findPerson(text) { const T = new Set(sbTok(text)); if (!T.size) return null; let best = null, bs = 0;
   SB.P.forEach(p => { const t = p.t; if (t.length < 2 || !T.has(t[0]) || !T.has(t[t.length - 1])) return; let s = 2 + t.filter(w => T.has(w)).length; if (s > bs) { bs = s; best = p; } });
   return best; }
+// التوقيع المحفوظ لشخص باسمه — للعرض مع وسم «محفوظ» أو ليستعمله صاحبه بنفسه عند الاعتماد
+export const sbFind = n => (n && sbTok(n).length > 1 ? findPerson(n) : null);
+// خلية توقيع: توقيع السجل نفسه إن وُجد، وإلا التوقيع المحفوظ موسوماً بأنه بانتظار اعتماد صاحبه
+export const sbCell = (own, n, h = 26, self) => own && own.img ? `<img data-sv="1" src="${own.img}" style="height:${h}px;max-width:110px;object-fit:contain;display:block;margin:auto">` : (p => p ? `<img data-sv="1" src="${p.img}" style="height:${h}px;max-width:110px;object-fit:contain;display:block;margin:auto${self ? `">` : `;opacity:.75"><small style="display:block;font-size:8.5px;line-height:1.3;color:#92400e">توقيع محفوظ — بانتظار الاعتماد</small>`}` : "")(sbFind(n));
 function findRole(text) { const hits = Object.entries(ROLES).filter(([, L]) => L.some(r => text.includes(r))); if (hits.length !== 1) return null; const k = hits[0][0];
   return SB.P.find(p => p.role === k) || null; }
 const DOTS = /^[\s.…_\-ـ•·:：]*$/;
@@ -49,7 +53,7 @@ function mkImg(doc, p, h = 34) { const i = doc.createElement("img"); i.src = p.i
 // ── الإدراج في مستند طباعة
 export function sbApply(doc) { if (!doc || !doc.body || !SB.auto || !SB.P.length) return 0; let n = 0;
   // ١) الجداول: عمود عنوانه «التوقيع» + اسم الشخص في الصف نفسه
-  doc.querySelectorAll("table").forEach(tb => { let cols = null; [...tb.rows].forEach(tr => { const cells = [...tr.cells]; if (!cells.length) return;
+  doc.querySelectorAll("table").forEach(tb => { if (tb.closest("[data-nosb]")) return; let cols = null; [...tb.rows].forEach(tr => { const cells = [...tr.cells]; if (!cells.length) return;
     const isHead = cells.every(c => c.tagName === "TH") || (tr.parentElement && tr.parentElement.tagName === "THEAD");
     if (isHead) { const idx = []; let col = 0; cells.forEach(c => { if (/توقيع/.test(c.textContent)) idx.push(col); col += c.colSpan || 1; }); cols = idx.length ? idx : cols; return; }
     if (!cols) return; let col = 0; const targets = []; let rowTxt = "";
@@ -58,7 +62,7 @@ export function sbApply(doc) { if (!doc || !doc.body || !SB.auto || !SB.P.length
     const p = findPerson(rowTxt); if (!p) return; empt.forEach(c => { c.textContent = ""; c.appendChild(mkImg(doc, p, 30)); n++; }); }); });
   // ٢) كتل التوقيع: «التوقيع: ......» بجوار اسم أو صفة
   const W = doc.createTreeWalker(doc.body, 4); const L = []; let t; while ((t = W.nextNode())) if (/توقيع[ه]?\s*[:：]?\s*[.…_ـ]{3,}/.test(t.data) || (/^[\s.…_ـ]{6,}$/.test(t.data) && /توقيع/.test((t.previousSibling && t.previousSibling.textContent) || ""))) L.push(t);
-  L.forEach(tn => { const box = tn.parentElement && tn.parentElement.closest("td,th,li,p,div,section"); if (!box || box.querySelector("img[data-sb],img.vs-i") || box.textContent.length > 400) return;
+  L.forEach(tn => { const box = tn.parentElement && tn.parentElement.closest("td,th,li,p,div,section"); if (!box || box.closest("[data-nosb]") || box.querySelector("img[data-sb],img.vs-i,img[data-sv]") || box.textContent.length > 400) return;
     // إذا تعددت خانات التوقيع في الكتلة نفسها: نأخذ النص الواقع بين الخانة السابقة وهذه فقط
     let txt = box.textContent; const many = (txt.match(/توقيع/g) || []).length > 1;
     if (many) { try { const r = doc.createRange(); r.setStart(box, 0); r.setEnd(tn, 0); const pre = r.toString(); const i = pre.lastIndexOf("توقيع"); txt = (i >= 0 ? pre.slice(i + 5) : pre) + " " + tn.data.split(/توقيع/)[0]; } catch {} }
