@@ -3,7 +3,7 @@
 //  (بتصميم الخطة الرسمية: وزارة التعليم • هيئة الصحة العامة «وقاية» • الصحة القابضة)
 // ═══════════════════════════════════════════════════════════════════════════
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { HP_PROGRAMS, HP_SECS, HP_GOALS, HP_STAGES, HP_TITLE, HP_YEAR } from "./hpSeed.js";
+import { HP_PROGRAMS, HP_SECS as SEC0, HP_GOALS, HP_STAGES, HP_TITLE, HP_YEAR } from "./hpSeed.js";
 import { HP_LOGOS } from "./hpLogos.js";
 
 const N = { CFG: "school-hp/cfg", R: "school-hp/r", IMG: "school-hp-img", PDF: "school-hp-pdf" };
@@ -18,6 +18,14 @@ const todayH = () => { try { return new Date().toLocaleDateString("ar-SA-u-ca-is
 const ST = { none: { t: "لم يبدأ", c: "#64748b", b: "#f1f5f9" }, run: { t: "قيد التنفيذ", c: "#b45309", b: "#fef3c7" }, done: { t: "منفّذ", c: "#15803d", b: "#dcfce7" } };
 // الشاهد متوفر إذا أُشّر عليه، أو تلقائياً: «صور» عند رفع صور، و«استمارة/محضر/نموذج» عند رفع ملف PDF
 const evOn = (r, x, i) => !!obj(r.ev)[i] || (/صور/.test(x) && Object.keys(obj(r.imgs)).length > 0) || (/استمار|محضر|نموذج|إشعار/.test(x) && Object.keys(obj(r.pdfs)).length > 0);
+// 🤝 الشراكات الصحية: مبادرات المدرسة مع جهات خارج الخطة المشتركة — لا تدخل في عدد برامج الخطة ولا في مؤشرها
+const HP_SECS = [...SEC0, { k: "part", t: "الشراكات المجتمعية الصحية", ic: "🤝", d: "شراكات المدرسة مع الجهات الصحية، إضافة إلى برامج الخطة المشتركة" }];
+const HP_PART = [{ sec: "part", id: "andalusia", t: "الشراكة المجتمعية الصحية مع مجموعة الأندلسية الطبية", st: { m: 1 }, tg: ["الطلاب", "المعلمون"], tgO: ["الطلاب", "الطالبات", "المعلمون", "المعلمات"], ex: ["مجموعة الأندلسية الطبية"], exO: ["مجموعة الأندلسية الطبية", "وزارة التعليم (الموجه الصحي)"], sp: ["متوسطة الأمير عبدالمجيد الأولى"], pr: { note: "العام الدراسي 1448هـ" },
+  d: "شراكة مجتمعية في التوعية الصحية مؤرخة في ٢٠/٣/١٤٤٨هـ ومدتها العام الدراسي ١٤٤٨هـ، تهدف إلى تعزيز التعاون بما يخدم المجتمع، ونشر الوعي الصحي ببرامج توعوية، وتحقيق مستهدفات الصحة المدرسية.",
+  how: ["استقبال الفريق الطبي وتهيئة المكان المناسب أثناء زيارته.", "تنفيذ فحوصات داخل المدرسة، مثل فحص النظر والأسنان.", "أخذ موافقة ولي الأمر قبل أي فحص للطالب.", "تنفيذ محاضرات وورش عمل للتوعية الصحية.", "تنظيم حملات للتوعية بالأمراض المعدية والوقاية منها.", "دعم العيادة المدرسية بالمستلزمات الطبية حسب الإمكانيات.", "قياس رضا المستفيدين وأولياء الأمور."], howSrc: "doc",
+  role: ["التنسيق المسبق مع الشريك قبل موعد أي زيارة أو نشاط.", "التحقق من أن المنفّذ كادر صحي مرخّص.", "المحافظة على سرية بيانات الطلاب ومعلوماتهم الصحية.", "حصر المستفيدين وتوثيق ما يُنفّذ."], roleSrc: "sug",
+  ev: ["وثيقة الشراكة المجتمعية (نموذج رقم ٥)", "صور من تنفيذ الكشف داخل المدرسة", "موافقات أولياء الأمور على الفحص", "كشف بأعداد الطلاب المستفيدين", "ما يثبت ترخيص الكادر الصحي المنفّذ", "نتائج قياس رضا المستفيدين وأولياء الأمور"] }];
+const HP_ALL = [...HP_PROGRAMS, ...HP_PART];
 const secOf = k => HP_SECS.find(s => s.k === k) || HP_SECS[0];
 
 // ضغط الصورة قبل الحفظ (أقصى بُعد 1400px)
@@ -106,7 +114,7 @@ export function HealthPlan({ api, me = {}, canEdit = true }) {
   const recOf = id => obj(R[id]);
   const saveRec = async (id, rec) => { const v = { ...rec, at: Date.now(), by: me.name || "" }; await api.maPut(`${N.R}/${id}`, v); setR(o => ({ ...o, [id]: v })); };
   const saveCfg = async c => { await api.maPut(N.CFG, c); setCfg(c); };
-  const L = useMemo(() => HP_PROGRAMS.filter(p => (!sec || p.sec === sec) && (!mine || p.st[stage]) && (!sf || (recOf(p.id).st || "none") === sf) && (!q || (p.t + p.d).includes(q.trim()))), [sec, mine, sf, q, R, stage]);
+  const L = useMemo(() => HP_ALL.filter(p => (!sec || p.sec === sec) && (!mine || p.st[stage]) && (!sf || (recOf(p.id).st || "none") === sf) && (!q || (p.t + p.d).includes(q.trim()))), [sec, mine, sf, q, R, stage]);
   const mineAll = HP_PROGRAMS.filter(p => p.st[stage]);
   const done = mineAll.filter(p => recOf(p.id).st === "done").length, run = mineAll.filter(p => recOf(p.id).st === "run").length;
   const ben = HP_PROGRAMS.reduce((a, p) => a + (+recOf(p.id).ben || 0), 0);
@@ -114,7 +122,7 @@ export function HealthPlan({ api, me = {}, canEdit = true }) {
   const kpi = cfg.total ? Math.min(100, Math.round(uniq / cfg.total * 100)) : null;
 
   const printOne = async p => { setBusy(p.id); try { await printExec(api, cfg, p, recOf(p.id)); } catch (e) { alert("تعذّر إعداد التقرير: " + (e.message || e)); } setBusy(""); };
-  const printAll = () => printLog(api, cfg, HP_PROGRAMS.filter(p => !mine || p.st[stage]), R);
+  const printAll = () => printLog(api, cfg, HP_ALL.filter(p => !mine || p.st[stage]), R);
 
   if (ld) return <div style={{ padding: 40, textAlign: "center", fontWeight: 900, color: TEAL2 }}>⏳ جارٍ تحميل الخطة الصحية…</div>;
   return <div className="hp"><style>{CSS}</style>
@@ -183,7 +191,7 @@ function CfgPanel({ cfg, onSave }) {
 function Prog({ p, rec, stage, cfg, api, canEdit, open, toggle, onSave, onPrint, busy }) {
   const [sub, setSub] = useState("how"); const s = ST[rec.st || "none"]; const tgt = !!p.st[stage];
   const ni = Object.keys(obj(rec.imgs)).length, np = Object.keys(obj(rec.pdfs)).length;
-  const SRC = k => k === "plan" ? <span className="hp-src" style={{ background: "#dcfce7", color: "#166534" }}>من الخطة</span> : <span className="hp-src" style={{ background: "#fef3c7", color: "#92400e" }}>مقترح — قابل للتوثيق</span>;
+  const SRC = k => k === "doc" ? <span className="hp-src" style={{ background: "#e0f2fe", color: "#075985" }}>من وثيقة الشراكة</span> : k === "plan" ? <span className="hp-src" style={{ background: "#dcfce7", color: "#166534" }}>من الخطة</span> : <span className="hp-src" style={{ background: "#fef3c7", color: "#92400e" }}>مقترح — قابل للتوثيق</span>;
   return <div className={"hp-card" + (tgt ? "" : " off")}>
     <div className="hp-name" onClick={toggle}><div className="l">اسم البرنامج</div><div className="t"><span style={{ flex: 1 }}>{p.t}</span>
       <span className="hp-pill" style={{ background: s.b, color: s.c }}>{s.t}</span>{rec.act ? <span className="hp-pill" style={{ background: "#e0f2fe", color: "#0369a1" }}>✓ مفعّل</span> : null}{!tgt && <span className="hp-pill" style={{ background: "#f1f5f9", color: "#64748b" }}>غير مستهدف لمرحلتكم</span>}<span style={{ fontSize: 13, color: "#64748b" }}>{open ? "▲" : "▼"}</span></div></div>
