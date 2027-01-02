@@ -206,7 +206,7 @@ function evPages(api, cfg, id, E) { const L = Object.values(E || {}).filter(x =>
 function sigPage(api, cfg, id, D, S) { const TT = teachersOf(id, D); const N = Object.keys(TT); if (!N.length) return []; return [page(api, cfg, `اعتماد المعلمين: ${DOC(id).t}`, `<table><tr><th>م</th><th>اسم المعلم</th><th>ما يخصه</th><th>التوقيع</th><th>التاريخ</th></tr>${N.map((n, i) => { const s = S[nk(n)]; return `<tr><td>${ar(i + 1)}</td><td>${esc(n)}</td><td style="text-align:right;font-size:10px">${TT[n].slice(0, 3).map(esc).join("<br>")}${TT[n].length > 3 ? "…" : ""}</td><td style="height:44px">${s && s.img ? `<img src="${s.img}" style="height:38px">` : ""}</td><td>${s && s.at ? esc(api.hijri(new Date(s.at))) : ""}</td></tr>`; }).join("")}</table>`, "")]; }
 
 // ══════════ الصفحة الرئيسية ══════════
-export function ActDocs({ api, me, canEdit }) {
+export function ActDocs({ api, me, canEdit, open0, onExit }) {
   const [seed, setSeed] = useState(null); const [DB, setDB] = useState({}); const [cfg, setCfg] = useState(null); const [mgrSig, setMgrSig] = useState(""); const [cl, setCl] = useState(null); // نسخ مفرّغة وموزونة من التوقيعات والختم (نفس بطاقات النشاط)
   const ldCl = () => { if (api.signs) api.signs().then(x => setCl(x || null)).catch(() => {}); };
   useEffect(() => { ldCl(); }, []);
@@ -214,7 +214,7 @@ export function ActDocs({ api, me, canEdit }) {
   const [E, setE] = useState({}); const [S, setS] = useState({}); const [R, setR] = useState({}); const [pr, setPr] = useState(false); const [stats, setStats] = useState({});
   const by = (me && me.name) || "رائد النشاط";
   useEffect(() => { (async () => { const [sd, all, c, ms] = await Promise.all([import("./ActDocsSeed.js").then(m => m.AD_SEED), api.maGet(NODE), api.maGet(CFG), api.mgrSig().catch(() => "")]); setSeed(sd); setDB(obj(all)); setCfg(obj(c)); setMgrSig(obj(c).mgrSig || ms || "");
-    const st = {}; await Promise.all(AD_DOCS.map(async d => { const [e, s] = await Promise.all([api.shallow(`${EV}/${d.id}`).catch(() => null), api.maGet(`${SIG}/${d.id}`).catch(() => null)]); st[d.id] = { ev: Object.keys(obj(e)).length, sig: Object.values(obj(s)).filter(x => x && x.img).length }; })); setStats(st); })(); }, []);
+    const st = {}; await Promise.all(AD_DOCS.map(async d => { const [e, s] = await Promise.all([api.shallow(`${EV}/${d.id}`).catch(() => null), api.maGet(`${SIG}/${d.id}`).catch(() => null)]); st[d.id] = { ev: Object.keys(obj(e)).length, sig: Object.values(obj(s)).filter(x => x && x.img).length }; })); setStats(st); })(); if (open0) openDoc(open0); }, []);
   const dataOf = id => (DB[id] && Object.keys(DB[id]).length ? DB[id] : seed && seed[id]) || {};
   const openDoc = async id => { setOpen(id); setEd(false); setDraft(null); setSec("cover"); setE({}); setS({}); setR({}); window.scrollTo({ top: 0, behavior: "smooth" }); const [e, s, r] = await Promise.all([api.maGet(`${EV}/${id}`), api.maGet(`${SIG}/${id}`), api.maGet(`${REQ}/${id}`)]); setE(obj(e)); setS(obj(s)); setR(obj(r)); };
   const save = async () => { setBusy(true); const ok = await api.maPut(`${NODE}/${open}`, { ...draft, _at: Date.now(), _by: by }); setBusy(false); if (!ok) { alert("⚠️ تعذّر الحفظ — قد يكون الملف كبيراً أو الاتصال ضعيفاً"); return; } setDB(o => ({ ...o, [open]: draft })); setEd(false); setDraft(null); };
@@ -226,7 +226,7 @@ export function ActDocs({ api, me, canEdit }) {
   if (open) { const d = DOC(open); const title = open === "sched" ? "جدول حصص النشاط الأسبوعية للمعلمين — الفصل الدراسي الأول ١٤٤٨هـ" : d.t;
     return <div className="ad"><style>{CSS}</style>
       <div className="ad-card" style={{ position: "sticky", top: 0, zIndex: 20, flexDirection: "row", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: 10 }}>
-        <button className="ad-btn sec" onClick={() => { if (ed && !window.confirm("الخروج دون حفظ التعديلات؟")) return; setOpen(null); setEd(false); setDraft(null); }}>→ ملفات النشاط</button>
+        <button className="ad-btn sec" onClick={() => { if (ed && !window.confirm("الخروج دون حفظ التعديلات؟")) return; if (onExit) { onExit(); return; } setOpen(null); setEd(false); setDraft(null); }}>{onExit ? "→ رجوع" : "→ ملفات النشاط"}</button>
         <b style={{ flex: 1, color: d.c, fontSize: 15.5 }}>{d.ic} {d.t}</b>
         {canEdit && !ed && <button className="ad-btn nv" onClick={() => { setDraft(clone(dataOf(open))); setEd(true); }}>✏️ تحرير</button>}
         {ed && <><button className="ad-btn" disabled={busy} onClick={save}>{busy ? "⏳" : "💾 حفظ"}</button><button className="ad-btn sec" onClick={() => { setEd(false); setDraft(null); }}>إلغاء</button></>}

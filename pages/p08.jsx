@@ -551,8 +551,8 @@ const nqRecApi = by => ({ maGet, maPut, sigReqSend, ROSTER: MA_ROSTER, RES: NQ_R
 
 const nqLink = id => { try { return location.origin + location.pathname + "#nafes" + (id ? "-" + id : ""); } catch { return "#nafes" + (id ? "-" + id : ""); } };
 
-function NafesAdminPage({ by = "الإدارة" }) {
-  const [ex, setEx] = useState(null); const [ros, setRos] = useState({}); const [counts, setCounts] = useState([6, 4, 4]); const [ed, setEd] = useState(null); const [scr, setScr] = useState("list"); const [cnt, setCnt] = useState({}); const [nt, setNt] = useState(""); const [msg, setMsg] = useState(""); const [resId, setResId] = useState(""); const [G, setG] = useState([]); const [gOpen, setGOpen] = useState(false);
+function NafesAdminPage({ by = "الإدارة", scr0, onExit }) {
+  const [ex, setEx] = useState(null); const [ros, setRos] = useState({}); const [counts, setCounts] = useState([6, 4, 4]); const [ed, setEd] = useState(null); const [scr, setScr] = useState(scr0 || "list"); const [cnt, setCnt] = useState({}); const [nt, setNt] = useState(""); const [msg, setMsg] = useState(""); const [resId, setResId] = useState(""); const [G, setG] = useState([]); const [gOpen, setGOpen] = useState(false);
   const load = async () => { const [e, r, m, g] = await Promise.all([maGet(NQ_EX), maGet(MA_ROSTER), maGet(MA_META), maGet(NQ_STU)]); setG([...nqSetG(g)]); const L = ptVals(e).sort((a, b) => (b.at || 0) - (a.at || 0)); setEx(L); setRos(ptObj(r)); if (m && Array.isArray(m.counts)) setCounts(m.counts.map(n => +n || 0)); const sh = await fetch(`${FIREBASE_URL}/school/${NQ_RES}.json?shallow=true`).then(x => x.json()).catch(() => null); const c = {}; await Promise.all(L.map(async x => { if (sh && sh[x.id]) { const s2 = await fetch(`${FIREBASE_URL}/school/${NQ_RES}/${x.id}.json?shallow=true`).then(y => y.json()).catch(() => null); c[x.id] = s2 ? Object.keys(s2).length : 0; } })); setCnt(c); };
   useEffect(() => { load(); }, []);
   // 🔄 تحديث أعداد المنجزين تلقائياً كل ١٥ ثانية دون إعادة تحميل الصفحة
@@ -574,14 +574,15 @@ function NafesAdminPage({ by = "الإدارة" }) {
     setMsg(`✅ استُورد ${maAr(n)} اختبار (مغلقة) — راجع كل اختبار ثم افتحه للطلاب`); } catch (e) { setMsg("⚠️ تعذّر قراءة الملف — تأكد أنه ملف اختبارات نافس (.json)"); } };
   const del = async x => { if (!window.confirm(`حذف «${x.title}» ونتائجه؟`)) return; await fetch(`${FIREBASE_URL}/school/${NQ_EX}/${x.id}.json`, { method: "DELETE" }).catch(() => {}); await fetch(`${FIREBASE_URL}/school/${NQ_RES}/${x.id}.json`, { method: "DELETE" }).catch(() => {}); setEx(L => L.filter(y => y.id !== x.id)); };
   if (!ex) return <div className="p-10 text-center font-bold text-gray-400">⏳</div>;
+  const bk = () => (onExit && scr === scr0 ? onExit() : setScr("list"));
   return <div className="nq px-2 md:px-6 py-3" dir="rtl"><style>{NQ_CSS}</style><div style={{ maxWidth: 820, margin: "0 auto" }} className="grid gap-3">
     {scr === "ed" && ed ? <NqEditor exam={ed} classes={classes} ros={ros} onSave={save} onBack={() => { setScr("list"); setEd(null); }} />
-      : scr === "res" ? <NqResults exams={ex} ros={ros} by={by} first={resId} onBack={() => setScr("list")} />
-      : scr === "track" ? <NqTrack exams={ex} ros={ros} by={by} onBack={() => setScr("list")} />
-      : scr === "pp" ? <NqPrePost exams={ex} onBack={() => setScr("list")} />
-      : scr === "doc" ? <NqLoginDoctor exams={ex} ros={ros} G={G} onBack={() => setScr("list")} />
-      : scr === "rec" ? <React.Suspense fallback={<div className="nq-card">⏳</div>}><NqRecord api={nqRecApi(by)} exams={ex} onBack={() => setScr("list")} /></React.Suspense>
-      : scr === "team" ? <React.Suspense fallback={<div className="nq-card">⏳</div>}><NafsTeam api={nqRecApi(by)} exams={ex} onBack={() => setScr("list")} /></React.Suspense>
+      : scr === "res" ? <NqResults exams={ex} ros={ros} by={by} first={resId} onBack={bk} />
+      : scr === "track" ? <NqTrack exams={ex} ros={ros} by={by} onBack={bk} />
+      : scr === "pp" ? <NqPrePost exams={ex} onBack={bk} />
+      : scr === "doc" ? <NqLoginDoctor exams={ex} ros={ros} G={G} onBack={bk} />
+      : scr === "rec" ? <React.Suspense fallback={<div className="nq-card">⏳</div>}><NqRecord api={nqRecApi(by)} exams={ex} onBack={bk} /></React.Suspense>
+      : scr === "team" ? <React.Suspense fallback={<div className="nq-card">⏳</div>}><NafsTeam api={nqRecApi(by)} exams={ex} onBack={bk} /></React.Suspense>
       : scr === "mx" ? <NqMathAudit exams={ex} onBack={() => setScr("list")} onEdit={x => { setEd(x); setScr("ed"); }} />
         : <>
           <div style={{ background: "linear-gradient(135deg,#1e3a8a,#1d4ed8 60%,#d97706)", borderRadius: 20, padding: "18px 20px", color: "#fff" }}><div style={{ fontSize: 12.5, fontWeight: 800, opacity: .85 }}>{NQ_SCHOOL}</div><div style={{ fontSize: 22, fontWeight: 900 }}>🎯 منصة التدريب على اختبارات نافس والمركزية</div><div style={{ fontSize: 13, fontWeight: 700, opacity: .9 }}>اختبارات إلكترونية • طلاب المدرسة من كشوف الفصول • تحليل فوري للنتائج • توليد أسئلة بالذكاء الاصطناعي</div></div>
