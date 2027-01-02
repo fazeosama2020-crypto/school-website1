@@ -3,6 +3,8 @@ import React, { useEffect, useRef, useState } from "react";
 const XtBannerG = React.lazy(() => import("../XTable.jsx").then(m => ({ default: m.XtBanner })));
 import { StuHome, StuAlerts, useStuHome } from "../StuHome.jsx";
 const XtSeatG = React.lazy(() => import("../XTable.jsx").then(m => ({ default: m.XtSeat })));
+import { HyHome } from "../HfYear.jsx";
+const HfYearL = React.lazy(() => import("../HfYear.jsx").then(m => ({ default: m.HfYear })));
 import { useVoice, VoiceBoard, WeekCert } from "../StuVoice.jsx";
 let _vpi = null; const VPI = () => _vpi || (_vpi = vApi());
 const ExamBoardL = React.lazy(() => import("../StuAnal.jsx").then(m => ({ default: m.ExamBoard })));
@@ -1886,8 +1888,10 @@ function HfxDash({ cases, onOpen, onFilter }) {
   </div>;
 }
 
-function HfxPage({ by = "الإدارة" }) {
-  const [tab, setTab] = useState("dash"); const [cfg, setCfg] = useState(null); const [T, setT] = useState(null); const [cases, setCases] = useState(null);
+// اليوم الذي تخصه المساءلة: يوم الواقعة، ثم تاريخ النموذج، ثم وقت إنشائه — به تُفصل السنة عن الأرشيف
+const hfxDk = c => { const m = String(c.src || "").match(/(\d{4}-\d{2}-\d{2})$/); const v = ptObj(c.v); return (m && m[1]) || [v.d1, v.f2, v.hd].find(x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || ""))) || maKey(new Date(c.at || Date.now())); };
+function HfxPage({ by = "الإدارة", go }) {
+  const [tab, setTab] = useState(() => { try { const t = localStorage.getItem("hfx-tab"); if (t) { localStorage.removeItem("hfx-tab"); return t; } } catch {} return "day"; }); const [sec, setSec] = useState("new"); const [ys, setYs] = useState("2027-01-03"); useEffect(() => { maGet(HD_CFG).then(c => setYs(hdYr(ptObj(c)).s)).catch(() => {}); }, []); const [cfg, setCfg] = useState(null); const [T, setT] = useState(null); const [cases, setCases] = useState(null);
   const [ttT, setTtT] = useState(null); useEffect(() => { maGet(TT_NODE).then(a => setTtT(ttFresh(a))).catch(() => {}); }, []);
   const [ed, setEd] = useState(null); const [pick, setPick] = useState(null); const [q, setQ] = useState(""); const [flt, setFlt] = useState("all"); const [msg, setMsg] = useState(""); const [sig, setSig] = useState(false); const [imp, setImp] = useState(null); const [pe, setPe] = useState(null);
   const toast = t => { setMsg(t); setTimeout(() => setMsg(""), 3200); };
@@ -1909,8 +1913,9 @@ function HfxPage({ by = "الإدارة" }) {
   const ids = hfxIds();
   const saveCfg = async p => { const n = { ...cfg, ...p }; setCfg(n); await maPut(HFX_CFG, n); toast("✅ حُفظت الإعدادات"); };
   const newCase = (fk, t, pv) => { const prof = t || {}; setEd({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tok: hfxTok(), f: fk, tk: prof.k, n: prof.n, h: prof.h || "", n4: prof.n4 || "", ph: prof.ph || "", st: "draft", at: Date.now(), by, v: { hd: maKey(new Date()), sp: prof.sp || (ttT ? hfxSpec(ttT, prof.n) : ""), lv: prof.lv || "", jn: prof.jn || "", wk: prof.wk || "معلم", ttl: prof.ttl || "معلم", kd: "t", msig: true, ...(pv || {}) }, tv: {} }); setPick(null); setTab("ed"); };
-  const L = cases.filter(c => (flt === "all" || (flt === "nofaris" ? !c.faris : flt === "faris" ? !!c.faris : flt === "wait" ? ["sent", "opened"].includes(c.st) : flt === "rep" ? c.st === "replied" : c.st === flt)) && (!q || cvNorm(c.n || "").includes(cvNorm(q)) || (HFX_F[c.f] && HFX_F[c.f].n.includes(q))));
-  const cnt = s => cases.filter(c => s === "nofaris" ? !c.faris : s === "faris" ? !!c.faris : s === "wait" ? ["sent", "opened"].includes(c.st) : s === "rep" ? c.st === "replied" : c.st === s).length;
+  const CS = cases.filter(c => (sec === "arch") === (hfxDk(c) < ys)), nOld = cases.length - cases.filter(c => hfxDk(c) >= ys).length;
+  const L = CS.filter(c => (flt === "all" || (flt === "nofaris" ? !c.faris : flt === "faris" ? !!c.faris : flt === "wait" ? ["sent", "opened"].includes(c.st) : flt === "rep" ? c.st === "replied" : c.st === flt)) && (!q || cvNorm(c.n || "").includes(cvNorm(q)) || (HFX_F[c.f] && HFX_F[c.f].n.includes(q))));
+  const cnt = s => CS.filter(c => s === "nofaris" ? !c.faris : s === "faris" ? !!c.faris : s === "wait" ? ["sent", "opened"].includes(c.st) : s === "rep" ? c.st === "replied" : c.st === s).length;
   const printC = c => hfxPrint([{ fk: c.f, c, x: { cfg, nid: hfxNid(c.h) } }], ((HFX_F[c.f] || {}).n || "نموذج") + " — " + (c.n || ""));
   // لا إخفاء للمساءلات: تبقى حتى تُدخل في «فارس»، ثم يُتاح الحذف بتأكيدين (وتُنقل للأرشيف احتياطاً)
   const setFaris = async (c, on) => { const v = on ? { at: Date.now(), by } : null; const ok = await maPut(`${HFX_NODE}/${c.id}/faris`, v); if (!ok) { toast("⚠️ تعذّر الحفظ — تحقق من الاتصال"); return; } setCases(L => L.map(x => x.id === c.id ? { ...x, faris: v || undefined } : x)); toast(on ? "✅ سُجّل: أُدخل في «فارس»" : "↩️ أُلغيت علامة «فارس»"); };
@@ -1936,13 +1941,15 @@ function HfxPage({ by = "الإدارة" }) {
   return <div className="hfx px-2 md:px-6 py-3" dir="rtl"><style>{HFX_CSS + HFM_CSS}</style>
     <div className="grid gap-3" style={{ maxWidth: 1300, margin: "0 auto" }}>
       <div className="hfx-hero"><h2>📑 نماذج متابعة دوام الموظفين (حضوري)</h2><p>النماذج الرسمية طبق الأصل • تعبئة تلقائية من بيانات المعلمين • إرسال بالواتساب • تعبئة وتوقيع المعلم من جواله</p></div>
-      <div className="hfx-tabs">{[["dash", "📊 لوحة الأداء"], ["list", `📂 السجل (${maAr(cases.length)})`], ["new", "➕ نموذج جديد"], ["tch", `👥 المعلمون (${maAr(T.length)})`], ["cfg", "⚙️ الإعدادات"]].map(([k, l]) => <button key={k} className={`hfx-tab ${tab === k || (k === "new" && tab === "ed") ? "on" : ""}`} onClick={() => { setTab(k); setPick(null); }}>{l}</button>)}</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(260px,100%),1fr))", gap: 10 }}>{[["new", "📅 ٢٠٢٧م – ١٤٤٨هـ", `السنة الجديدة، من ${maDay(maDate(ys))} ${maHijri(maDate(ys))}`, CS.length && sec === "new" ? CS.length : cases.length - nOld], ["arch", "🗄️ الأرشيف", "كل ما قبل ذلك: المساءلات والتحليل والعدّادات", nOld]].map(([k, l, d, n]) => { const on = sec === k; return <button key={k} type="button" aria-pressed={on} onClick={() => { setSec(k); setFlt("all"); setPick(null); if (["ed", "new", "tch", "cfg"].includes(tab)) setTab(k === "new" ? "day" : "list"); }} style={{ font: "inherit", textAlign: "right", cursor: "pointer", borderRadius: 20, padding: "14px 18px", border: `2px solid ${on ? "#d3a63a" : "#dbe4ee"}`, background: on ? (k === "new" ? "linear-gradient(135deg,#071b33,#0e4f6b)" : "linear-gradient(135deg,#3f3a33,#6b6254)") : "#fff", color: on ? "#fff" : "#0b2545" }}><b style={{ fontSize: 19, display: "block" }}>{l}</b><span style={{ fontSize: 13, fontWeight: 700, opacity: .9 }}>{d} • {maAr(n)} مساءلة</span></button>; })}</div>
+      <div className="hfx-tabs">{[["day", "📊 تحليل اليوم"], ["week", "🗓️ تحليل الأسبوع"], ["far", "🚫 عدّاد الغياب وفارس"], ["late", "⏱️ عدّاد التأخر"], ["dash", "📈 لوحة المساءلات"], ["list", `📂 سجل المساءلات (${maAr(CS.length)})`], ...(sec === "new" ? [["new", "➕ نموذج جديد"], ["tch", `👥 بيانات الموظفين (${maAr(T.length)})`], ["cfg", "⚙️ الإعدادات"]] : [])].map(([k, l]) => <button key={k} className={`hfx-tab ${tab === k || (k === "new" && tab === "ed") ? "on" : ""}`} onClick={() => { setTab(k); setPick(null); }}>{l}</button>)}</div>
+      {["day", "week", "far", "late"].includes(tab) && <React.Suspense fallback={<div className="hfx-pane" style={{ textAlign: "center" }}>⏳ جارٍ التحميل…</div>}><HfYearL key={sec} api={dwApi()} by={by} go={go} arch={sec === "arch"} view={tab} onView={setTab} onNew={(fk, x, pv) => { const t = T.find(z => z.h && hdK(z.h) === x.hk) || T.find(z => cvNorm(z.n) === cvNorm(x.n)); if (t) newCase(fk, t, pv); else { toast("⚠️ أضف بيانات هذا الموظف من «بيانات الموظفين» أولاً"); setTab("tch"); setQ(String(x.n).split(" ")[0]); } }} /></React.Suspense>}
 
-      {tab === "dash" && <HfxDash cases={cases} onOpen={c => { setEd(JSON.parse(JSON.stringify(c))); setTab("ed"); }} onFilter={k => { setFlt(k); setTab("list"); }} />}
+      {tab === "dash" && <HfxDash cases={CS} onOpen={c => { setEd(JSON.parse(JSON.stringify(c))); setTab("ed"); }} onFilter={k => { setFlt(k); setTab("list"); }} />}
       {tab === "list" && <div className="grid gap-2">
-        {(() => { const U = (cases || []).filter(c => cmNew(c.id).length); if (!U.length) return null; return <div className="hfx-pane" style={{ borderColor: "#fca5a5", background: "linear-gradient(90deg,#fef2f2,#fff)" }}><b style={{ color: "#991b1b" }}>🔔 تعليقات واعتراضات جديدة من المعلمين ({maAr(U.reduce((a, c) => a + cmNew(c.id).length, 0))})</b>
+        {(() => { const U = CS.filter(c => cmNew(c.id).length); if (!U.length) return null; return <div className="hfx-pane" style={{ borderColor: "#fca5a5", background: "linear-gradient(90deg,#fef2f2,#fff)" }}><b style={{ color: "#991b1b" }}>🔔 تعليقات واعتراضات جديدة من المعلمين ({maAr(U.reduce((a, c) => a + cmNew(c.id).length, 0))})</b>
           <div className="grid gap-1">{U.map(c => { const N = cmNew(c.id); const o = N.some(m => m.k === "obj"); return <button key={c.id} className="hfx-opt" style={{ justifyContent: "space-between" }} onClick={() => { setEd(JSON.parse(JSON.stringify(c))); setTab("ed"); }}><span>{o ? "⚖️" : "💬"} أ. {c.n} — {(HFX_F[c.f] || {}).n}</span><span style={{ fontSize: 12, color: o ? "#b91c1c" : "#0369a1" }}>{maAr(N.length)} جديد • فتح ←</span></button>; })}</div></div>; })()}
-        <div className="flex gap-2 flex-wrap items-center">{[["all", "الكل", cases.length], ["draft", "مسودات", cnt("draft")], ["wait", "بانتظار المعلم", cnt("wait")], ["rep", "أعادها المعلم", cnt("rep")], ["ack", "اطّلع", cnt("ack")], ["closed", "مكتملة", cnt("closed")], ["nofaris", "⏳ لم تُدخل في فارس", cnt("nofaris")], ["faris", "☑️ أُدخلت في فارس", cnt("faris")]].map(([k, l, n]) => <button key={k} className={`hfx-tab ${flt === k ? "on" : ""}`} style={{ padding: "5px 12px", fontSize: 12.5 }} onClick={() => setFlt(k)}>{l} {maAr(n)}</button>)}
+        <div className="flex gap-2 flex-wrap items-center">{[["all", "الكل", CS.length], ["draft", "مسودات", cnt("draft")], ["wait", "بانتظار المعلم", cnt("wait")], ["rep", "أعادها المعلم", cnt("rep")], ["ack", "اطّلع", cnt("ack")], ["closed", "مكتملة", cnt("closed")], ["nofaris", "⏳ لم تُدخل في فارس", cnt("nofaris")], ["faris", "☑️ أُدخلت في فارس", cnt("faris")]].map(([k, l, n]) => <button key={k} className={`hfx-tab ${flt === k ? "on" : ""}`} style={{ padding: "5px 12px", fontSize: 12.5 }} onClick={() => setFlt(k)}>{l} {maAr(n)}</button>)}
           <input className="hfx-in" style={{ flex: "1 1 200px", maxWidth: 320 }} value={q} onChange={e => setQ(e.target.value)} placeholder="🔎 بحث باسم المعلم أو النموذج…" /></div>
         {!L.length ? <div className="hfx-pane" style={{ textAlign: "center", color: "#64748b", fontWeight: 800 }}>لا توجد نماذج بعد. ابدأ من «➕ نموذج جديد».</div> : L.map(c => { const F = HFX_F[c.f] || {}; const s = HFX_ST[c.st] || HFX_ST.draft; return <div key={c.id} className="hfx-row" style={{ borderInlineStart: `5px solid ${s.c}`, boxShadow: "0 10px 22px -20px #0b3d36" }}>
           <div style={{ width: 44, height: 44, borderRadius: 14, display: "grid", placeItems: "center", fontSize: 22, background: F.c + "18" }}>{F.ic}</div>
@@ -2308,6 +2315,7 @@ function HomePage({ teachers, announcements, activities, navigate, attendance, w
       `}</style>
       <LeadDash navigate={navigate} clock={clock} dayName={dayName} hijri={hijri} greg={greg} greet={greet} attendRate={attendRate} totalStudents={totalStudents} unreadMsgs={unreadMsgs} tN={teachers.length} tPresent={todayPresent} tAbsent={todayAbsent} tLate={todayLate} recentAnn={recentAnn} upcomingAct={upcomingAct} />
       <HdAbsAlert navigate={navigate} by={agendaUser} />
+      <HyHome api={dwApi()} go={navigate} />
       <HdQAlert onGo={() => { try { localStorage.setItem("hd-tab", "ana"); } catch {} navigate("hdisc"); }} />
       <AgendaBoard uk={agendaUser} teachers={teachers} navigate={navigate} />
       <TtNowBoard navigate={navigate} />
