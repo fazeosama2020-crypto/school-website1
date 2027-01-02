@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { xtHtml, XtTable, XT_DAYS, XT_KIND } from "./XTable.jsx";
 import BASE0 from "./ExamPlanData.json";
 import qrcode from "./qrgen.js";
+import { EvAdmin, EvMine, evPend, EV_T } from "./ExamEval.jsx";
 // محضر اجتماع المعلمين بشأن الاختبارات النهائية (يوقّعه جميع المعلمين — قائمة الحضور تُعبّأ تلقائياً)
 export const MEET_NO = 51;
 const MEET = { no: MEET_NO, tag: "محضر اجتماع", t: "محضر اجتماع منسوبي المدرسة بشأن الاختبارات النهائية للفصل الدراسي الأول", b: [
@@ -25,10 +26,10 @@ const obj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const arr = v => (Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : []);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ar = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
-const normN = s => String(s || "").replace(/^(أ\.|ا\.|الأستاذ|الاستاذ|أ\/)\s*/, "").replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, "");
+export const normN = s => String(s || "").replace(/^(أ\.|ا\.|الأستاذ|الاستاذ|أ\/)\s*/, "").replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, "");
 // «٣/١» يُعرض بترتيب الكتابة العربية (الصف ثم الشعبة) — بدون هذا يقلبه المتصفح إلى «١/٣»
 export const rtlN = s => String(s ?? "").replace(/([٠-٩0-9]+)\s*\/\s*([٠-٩0-9]+)/g, "$1\u200F/\u200F$2");
-const tidOf = s => normN(s).replace(/[.#$/\[\]]/g, "_") || "x";
+export const tidOf = s => normN(s).replace(/[.#$/\[\]]/g, "_") || "x";
 const clone = x => JSON.parse(JSON.stringify(x));
 const tok = s => String(s || "").replace(/^(أ\.|ا\.|الأستاذ|الاستاذ|أ\/)\s*/, "").replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim().split(/\s+/).filter(Boolean);
 export const xpSame = (a, b) => { if (!a || !b) return false; if (normN(a) === normN(b)) return true; const x = tok(a), y = tok(b); return x.length >= 2 && y.length >= 2 && x[0] === y[0] && x[x.length - 1] === y[y.length - 1]; };
@@ -336,7 +337,7 @@ export function ExamPlan({ api, ro = false, onBack, tab0 }) {
   const start = new Date(cfg.start + "T07:00:00"); const left = Math.ceil((start - Date.now()) / 864e5);
   const commDone = COMM.map(no => forms.find(f => f.no === no)).filter(Boolean).reduce((a, f) => { const s = signedOf(f); return [a[0] + s.done, a[1] + s.L.length]; }, [0, 0]);
   const curF = cur ? forms.find(f => f.no === cur) : null;
-  const TABS = [["cover", "🏛️ الغلاف"], ["xt", "🗓️ جدول الاختبارات"], ["upd", "🆕 مستجدات ١٤٤٨هـ"], ["team", "👥 فريق العمل واللجان"], ["lj", "🏫 توزيع اللجان والملاحظين"], ["tk", "📨 تكليف الأسئلة وإنهاء المنهج"], ["forms", "📋 النماذج"], ["pend", "🔗 من لم يوقّع"], ["gal", "📷 صور اللجان"]];
+  const TABS = [["cover", "🏛️ الغلاف"], ["xt", "🗓️ جدول الاختبارات"], ["upd", "🆕 مستجدات ١٤٤٨هـ"], ["team", "👥 فريق العمل واللجان"], ["lj", "🏫 توزيع اللجان والملاحظين"], ["tk", "📨 تكليف الأسئلة وإنهاء المنهج"], ["ev", "🧾 استمارة تقويم الأسئلة"], ["forms", "📋 النماذج"], ["pend", "🔗 من لم يوقّع"], ["gal", "📷 صور اللجان"]];
   const go = no => { setCur(no); setEd(null); setTab("forms"); setTimeout(() => { try { document.getElementById("xp-top").scrollIntoView({ behavior: "smooth" }); } catch {} }, 50); };
 
   return <div className="xp" id="xp-top"><style>{CSS + UI}</style>
@@ -348,7 +349,7 @@ export function ExamPlan({ api, ro = false, onBack, tab0 }) {
       {left > 0 && <div className="xp-cd">⏳ متبقٍ على الاختبارات {ar(left)} {left > 10 ? "يوماً" : "أيام"}</div>}{left <= 0 && left > -12 && <div className="xp-cd">📝 الاختبارات جارية — بالتوفيق لأبنائنا</div>}</div>
       <img className="xp-art" src={EX_ART_URI} alt="" /></div>
     </div>
-    <div className="xp-tabs">{TABS.filter(([k]) => !(ro && (k === "lj" || k === "tk" || k === "pend"))).map(([k, t]) => <button key={k} className={`xp-tab ${tab === k ? "on" : ""}`} onClick={() => { setTab(k); if (k !== "forms") setCur(null); }}>{t}</button>)}
+    <div className="xp-tabs">{TABS.filter(([k]) => !(ro && (k === "lj" || k === "tk" || k === "pend" || k === "ev"))).map(([k, t]) => <button key={k} className={`xp-tab ${tab === k ? "on" : ""}`} onClick={() => { setTab(k); if (k !== "forms") setCur(null); }}>{t}</button>)}
       <span style={{ flex: 1 }} />{!ro && <button className="xp-b g" disabled={!!busy} onClick={() => print([coverHtml(ctx), tocHtml(groups, forms, hide, ctx, signedOf), xtSheet(ctx), ...vis.flatMap(f => copiesOf(f))], "سجل خطة الاختبارات — متوسطة الأمير عبدالمجيد الأولى")}>🖨️ السجل كاملاً PDF</button>}</div>
     {msg && <div style={{ position: "fixed", bottom: 18, left: "50%", transform: "translateX(-50%)", background: "#0b2d4a", color: "#fde68a", padding: "10px 18px", borderRadius: 14, fontWeight: 900, zIndex: 90 }}>{msg}</div>}
 
@@ -362,7 +363,7 @@ export function ExamPlan({ api, ro = false, onBack, tab0 }) {
         <XpLink api={api} /></div>}
     </div>}
 
-    {tab === "pend" && !ro && <PendCard L={xpPending(vis, signedOf, sigs, D)} flash={flash} />}
+    {tab === "pend" && !ro && <PendCard L={xpPending(vis, signedOf, sigs, D, evPend(D, TT, sigs))} flash={flash} />}
     {tab === "upd" && <div className="xp-card"><div className="xp-h">🆕 مستجدات الاختبارات للعام ١٤٤٨هـ<span className="xp-pill" style={{ background: "#fef3c7", color: "#92400e" }}>تمت المراجعة: ٢ رجب–١٢ رجب ١٤٤٨هـ</span></div>
       <UpdEditor items={upd} ro={ro} onSave={v => save("upd", v).then(ok => ok && flash("✅ حُفظت المستجدات"))} onReset={() => save("upd", null).then(() => flash("↺ أُعيدت المستجدات الافتراضية"))} />
       <div style={{ marginTop: 10, fontSize: 12.5, fontWeight: 700, color: "#64748b", background: "#f8fafc", borderRadius: 12, padding: "8px 12px" }}>ℹ️ {UPD_SRC}</div></div>}
@@ -411,6 +412,7 @@ export function ExamPlan({ api, ro = false, onBack, tab0 }) {
             {!ro && <button className="xp-b r s" style={{ marginTop: 4 }} onClick={async () => { if (!window.confirm("حذف الصورة؟")) return; await api.maPut(`${NIMG}/${id}`, null); await save(`imgs/${id}`, null); }}>🗑️ حذف</button>}</figcaption></figure>)}</div>}
     </div>}
     {tab === "xt" && <div className="xp-card" style={{ display: "grid", gap: 10 }}><div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><b style={{ fontSize: 17, color: "#0b2d4a", flex: 1 }}>🗓️ جدول الاختبارات النهائية — المرحلة المتوسطة</b><button className="xp-b g" onClick={() => print([xtSheet(ctx)], "جدول الاختبارات النهائية — الفصل الدراسي الأول ١٤٤٨هـ")}>🖨️ طباعة الجدول / PDF</button></div><div style={{ overflowX: "auto" }}><XtTable /></div><div style={{ fontSize: 12.5, fontWeight: 700, color: "#64748b" }}>يظهر هذا الجدول تلقائياً في الصفحة الرئيسية للموقع وفي بوابة ولي الأمر والطالب، مع تنبيه قبل كل اختبار بيوم، ويُطبع ضمن سجل خطة الاختبارات بعد الفهرس.</div></div>}
+    {tab === "ev" && !ro && <EvAdmin api={api} D={D} sigs={sigs} TT={TT} setSigs={setSigs} setD={setD} cfg={cfg} staff={staff} flash={flash} />}
     {tab === "tk" && !ro && <TkTab api={api} staff={staff} TT={TT} sigs={sigs} aud={aud} forms={forms} ctx={ctx} busy={busy} print={print} sendAud={sendAud} copiesOf={copiesOf} />}
     {pick && <AudPicker f={pick.f} staff={staff} sel={pick.sel} busy={!!busy} onClose={() => setPick(null)} onSend={L => sendAud(pick.f, L)} />}
     {zoom && <div onClick={() => setZoom(null)} style={{ position: "fixed", inset: 0, background: "rgba(2,6,23,.85)", zIndex: 95, display: "grid", placeItems: "center", padding: 16, cursor: "zoom-out" }}><img src={zoom} alt="" style={{ maxWidth: "100%", maxHeight: "92vh", borderRadius: 14 }} /></div>}
@@ -552,9 +554,9 @@ const ljOf = D => { const L = obj(obj(D).lj), cm = arr(L.cm), sp = (Array.isArra
 export const dutyOf = (D, name) => { const L = ljOf(D); return L.find(x => normN(x.n) === normN(name)) || L.find(x => xpSame(x.n, name)) || null; };
 const dutySigned = (sigs, x) => { const g = obj(obj(obj(sigs).obs)[tidOf(x.n)]); return g.img && g.v === x.v ? g : null; };
 // من لم يوقّع: يُجمع لكل شخص ما بقي عليه من اللجان والنماذج وجدول المراقبة
-export const xpPending = (forms, signedOf, sigs, D) => { const P = []; const of = n => { let p = P.find(x => normN(x.n) === normN(n)) || P.find(x => xpSame(x.n, n) && !(tok(x.n).length > 2 && tok(n).length > 2 && !tok(x.n).slice(1, -1).some(t => tok(n).includes(t)))); if (!p) P.push(p = { n, L: [], duty: 0 }); else if (n.length > p.n.length) p.n = n; return p; };
+export const xpPending = (forms, signedOf, sigs, D, ev = []) => { const P = []; const of = n => { let p = P.find(x => normN(x.n) === normN(n)) || P.find(x => xpSame(x.n, n) && !(tok(x.n).length > 2 && tok(n).length > 2 && !tok(x.n).slice(1, -1).some(t => tok(n).includes(t)))); if (!p) P.push(p = { n, L: [], duty: 0 }); else if (n.length > p.n.length) p.n = n; return p; };
   forms.forEach(f => signedOf(f).L.forEach(x => { if (!x.n || obj(obj(obj(sigs)[f.no])[tidOf(x.n)]).img) return; const p = of(x.n); if (!p.L.some(y => y.no === f.no)) p.L.push({ no: f.no, t: f.t }); }));
-  ljOf(D).forEach(x => { if (!dutySigned(sigs, x)) of(x.n).duty = 1; }); return P.sort((a, b) => b.L.length + b.duty - a.L.length - a.duty || a.n.localeCompare(b.n, "ar")); };
+  ljOf(D).forEach(x => { if (!dutySigned(sigs, x)) of(x.n).duty = 1; }); ev.forEach(n => of(n).L.unshift({ no: "ev", t: `${EV_T} والتعهد` })); return P.sort((a, b) => b.L.length + b.duty - a.L.length - a.duty || a.n.localeCompare(b.n, "ar")); };
 const xpLink = () => { try { return location.origin + "/#teacher:xplan"; } catch { return "/#teacher:xplan"; } };
 export const xpPendMsg = (p, link = xpLink()) => `السلام عليكم ورحمة الله وبركاته\nالأستاذ / ${p.n}\n\nنأمل الاطلاع والتوقيع على ما يلي في اختبارات الفصل الدراسي الأول ١٤٤٨هـ:\n${[...(p.duty ? ["جدول المراقبة والاحتياط الخاص بك"] : []), ...p.L.map(x => x.t)].map(t => `• ${t}`).join("\n")}\n\n✍️ رابط التوقيع المباشر (الدخول برقم الهوية):\n${link}\n\nشاكرين تعاونك — إدارة المدرسة`;
 function PendCard({ L, flash }) { const [q, setQ] = useState(""); const copy = async t => { try { await navigator.clipboard.writeText(t); flash("✅ نُسخت الرسالة"); } catch { prompt("انسخ الرسالة", t); } }; const V = L.filter(x => !q || normN(x.n).includes(normN(q))); const all = `السلام عليكم ورحمة الله وبركاته\nالزملاء الكرام، نأمل ممن ورد اسمه إكمال التوقيع على لجان الاختبارات وجدول المراقبة:\n${L.map((p, i) => `${ar(i + 1)}. ${p.n}`).join("\n")}\n\n✍️ رابط التوقيع المباشر (الدخول برقم الهوية، ويظهر لكل معلم ما يخصه):\n${xpLink()}\n\nشاكرين تعاونكم — إدارة المدرسة`; const wa = t => `https://wa.me/?text=${encodeURIComponent(t)}`;
@@ -596,14 +598,15 @@ function ExamPlanMine0({ api, me = {} }) {
   const ctx = { cfg, team, sigs, staff, mgrSig: sgn.mgr || "", stamp: sgn.stamp || "", moeLogo: api.moeLogo, school: "متوسطة الأمير عبدالمجيد الأولى" };
   const sign = async (it, img) => { const k = tidOf(it.x.n); const g = { img, at: Date.now(), n: it.x.n, r: it.x.r || "", ...(it.ch ? { ch: it.ch, why: it.why || "" } : {}) }; const ok = await api.maPut(`${NSIG}/${it.f.no}/${k}`, g); if (ok === false) { alert("⚠️ تعذّر حفظ التوقيع — تحقق من الاتصال"); return; }
     setSigs(o => ({ ...o, [it.f.no]: { ...obj(o[it.f.no]), [k]: g } })); if (api.sigTk) { try { await api.maPut(`school-sigreq/${api.sigTk(me.name)}/xplan_${it.f.no}_${k}/st`, "done"); } catch {} } setMsg("✅ سُجّل توقيعك — شكراً لك"); setTimeout(() => setMsg(""), 2500); };
-  const duty = dutyOf(D, me.name), dutyOk = duty ? dutySigned(sigs, duty) : null; const left = mine.filter(it => !obj(obj(sigs[it.f.no])[tidOf(it.x.n)]).img); const need = left.length; const quick = left.filter(it => it.f.no !== 17); const nAll = quick.length + (duty && !dutyOk ? 1 : 0);
+  const duty = dutyOf(D, me.name), dutyOk = duty ? dutySigned(sigs, duty) : null; const left = mine.filter(it => !obj(obj(sigs[it.f.no])[tidOf(it.x.n)]).img); const need = left.length; const quick = left.filter(it => it.f.no !== 17); const nAll = quick.length + (duty && !dutyOk ? 1 : 0); const evN = evPend(D, TT, sigs).some(n => xpSame(n, me.name)) ? 1 : 0;
   const signDuty = async img => { const k = tidOf(duty.n), g = { img, at: Date.now(), n: duty.n, v: duty.v }; const ok = await api.maPut(`${NSIG}/obs/${k}`, g); if (ok === false) { alert("⚠️ تعذّر حفظ التوقيع — تحقق من الاتصال"); return false; } setSigs(o => ({ ...o, obs: { ...obj(o.obs), [k]: g } })); setMsg("✅ سُجّل توقيعك — شكراً لك"); setTimeout(() => setMsg(""), 2500); };
   const signAll = async img => { if (duty && !dutyOk && (await signDuty(img)) === false) return; for (const it of quick) await sign(it, img); };
   return <div className="xp xp-mn" style={{ maxWidth: 820 }}><style>{CSS + UI + ".xp-mn{grid-template-columns:minmax(0,1fr)}.xp-mn>*{min-width:0;max-width:100%}.xp-mn .xp-card>*{min-width:0;max-width:100%}.xp-mn .xp-h{flex-wrap:wrap}@media(max-width:560px){.xp-mn .xp-hero h1{font-size:21px!important;white-space:normal}}"}</style>
     <div className="xp-hero" style={{ padding: "18px 18px" }}><div className="tp"><div>متوسطة الأمير عبدالمجيد الأولى<br /><b>خطة الاختبارات — الفصل الدراسي {cfg.term} {ar(cfg.year)}هـ</b></div></div>
-      <h1 style={{ fontSize: 28 }}>✍️ تكليفاتي وتوقيعاتي في الاختبارات</h1><h3>أهلاً {me.name} — {mine.length || duty ? (need || (duty && !dutyOk) ? `بانتظار توقيعك: ${ar(need + (duty && !dutyOk ? 1 : 0))}` : "وقّعت على جميع ما يخصك ✔") : "لا توجد لجان أو محاضر باسمك حالياً"}</h3></div>
+      <h1 style={{ fontSize: 28 }}>✍️ تكليفاتي وتوقيعاتي في الاختبارات</h1><h3>أهلاً {me.name} — {mine.length || duty ? (need || evN || (duty && !dutyOk) ? `بانتظار توقيعك: ${ar(need + evN + (duty && !dutyOk ? 1 : 0))}` : "وقّعت على جميع ما يخصك ✔") : "لا توجد لجان أو محاضر باسمك حالياً"}</h3></div>
     {(nAll > 0 || need > 0) && SigPad && <div className="xp-card" style={{ border: "2.5px solid #dc2626", background: "linear-gradient(135deg,#fef2f2,#fff)" }}><div className="xp-h" style={{ color: "#991b1b" }}>✍️ المطلوب توقيعك الآن</div><div style={{ display: "grid", gap: 7 }}>{duty && !dutyOk && <b style={{ fontSize: 14.5, color: "#0b2d4a" }}>🛡️ جدول المراقبة والاحتياط{obj(obj(obj(sigs).obs)[tidOf(duty.n)]).img ? " (تغيّر بعد توقيعك السابق)" : ""}</b>}{left.map(it => <div key={it.f.no} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><b style={{ flex: "1 1 200px", fontSize: 14.5, color: "#0b2d4a" }}>🏛️ {it.f.t}</b><button className="xp-b s" onClick={() => setView(it.f)}>👁️ اطّلاع</button>{it.f.no === 17 && <button className="xp-b g s" onClick={() => setChs({ it, ch: "done", why: "" })}>✍️ الإقرار والتوقيع</button>}</div>)}</div>
       {nAll > 0 && <button className="xp-b g" style={{ width: "100%", marginTop: 11, minHeight: 48, fontSize: 16 }} onClick={() => setPad({ all: 1, f: { t: nAll > 1 ? `${ar(nAll)} مما يخصك في الاختبارات` : quick[0] ? quick[0].f.t : "جدول المراقبة" } })}>✍️ {nAll > 1 ? `اطّلعت وأوقّع على الكل (${ar(nAll)})` : "اطّلعت وأوقّع"}</button>}</div>}
+    <EvMine api={api} me={me} D={D} sigs={sigs} TT={TT} setSigs={setSigs} cfg={cfg} />
     {(() => { const Q = obj(sigs.qh), au7 = arr(AU[7]), my = au7.find(n => xpSame(n, me.name)), dep = qhIsDeputy(me.name, staff), depN = qhDeputy(staff); if (!my && !dep) return null;
       const put = async (k, side, g) => { const ok = await api.maPut(`${NSIG}/qh/${k}/${side}`, g); if (ok === false) { alert("⚠️ تعذّر الحفظ — تحقق من الاتصال"); return false; } setSigs(o => { const q = obj(o.qh); return { ...o, qh: { ...q, [k]: { ...obj(q[k]), [side]: g } } }; }); setMsg(side === "t" ? "✅ سُجّل تسليمك للأسئلة — أُرسل للوكيل للاستلام" : "✅ سُجّل استلامك للأسئلة"); setTimeout(() => setMsg(""), 2600); if (side === "t" && api.sigReqSend) { try { await api.sigReqSend(depN, { src: "xplan", key: `qh_${k}`, title: `📥 استلام أسئلة الأستاذ ${me.name}`, url: "#teacher:xplan" }); } catch {} } return true; };
       const step = (on, ic, t, sub, c) => <div style={{ flex: "1 1 150px", display: "flex", gap: 8, alignItems: "center", background: on ? `${c}14` : "#f8fafc", border: `1.5px solid ${on ? c : "#e2e8f0"}`, borderRadius: 14, padding: "8px 10px" }}><div style={{ width: 34, height: 34, borderRadius: "50%", display: "grid", placeItems: "center", background: on ? c : "#e2e8f0", color: "#fff", fontSize: 16, flex: "none" }}>{on ? "✓" : ic}</div><div style={{ minWidth: 0 }}><b style={{ fontSize: 13, color: on ? c : "#64748b" }}>{t}</b><div style={{ fontSize: 11.5, color: "#64748b", fontWeight: 700 }}>{sub}</div></div></div>;
